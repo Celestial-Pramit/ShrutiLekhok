@@ -257,7 +257,7 @@ export function ScribeProfileForm({
               <Button
                 type="button"
                 variant="outline"
-                disabled={busy}
+                disabled={busy || status === "VERIFIED" || status === "PENDING"}
                 onClick={handleVerify}
               >
                 Request Verification

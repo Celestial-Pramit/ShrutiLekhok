@@ -2,9 +2,12 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ApplicationReports } from "./application-reports";
 import { revealConfirmedContact } from "@/app/actions/contact";
-import { performNominationAction } from "@/app/actions/nominations";
-import { removeExamSession, upsertExamSession } from "@/app/actions/plans";
+import { replaceNominatedScribe } from "@/app/actions/inbox";
+import { findEligibleScribes, performNominationAction } from "@/app/actions/nominations";
+import { removeExamSession, updateExamPlan, upsertExamSession } from "@/app/actions/plans";
 import { reportAuthorityDecision, reportScribeHelp } from "@/app/actions/reporting";
 import { setChecklistItem, setPhaseComplete } from "@/app/actions/timeline";
 import { Badge } from "@/components/ui/badge";
@@ -38,10 +41,11 @@ export function PlanWorkspace({
   initialTimeline,
   progress,
 }: PlanWorkspaceProps) {
+  const router = useRouter();
+  const [complete, setComplete] = React.useState(initialPlan.scheduleComplete);
   const [sessions, setSessions] = React.useState(initialPlan.sessions);
-  const [nominations, setNominations] =
-    React.useState<StudentNominationItem[]>(initialNominations);
-  const [timeline, setTimeline] = React.useState(initialTimeline);
+  const nominations = initialNominations;
+  const timeline = initialTimeline;
   const [startLocal, setStartLocal] = React.useState("");
   const [endLocal, setEndLocal] = React.useState("");
   const [extraMins, setExtraMins] = React.useState(30);
@@ -49,7 +53,55 @@ export function PlanWorkspace({
     Record<string, { phone: string; whatsappUrl: string | null }>
   >({});
   const [feedback, setFeedback] = React.useState<string | null>(null);
-  const [busy, setBusy] = React.useState(false);
+  const [reasons, setReasons] = React.useState<Record<string, string>>({});
+  const [saving, setBusy] = React.useState(false);
+  const [refreshing, startRefresh] = React.useTransition();
+  const busy = saving || refreshing;
+  const [replacement, setReplacement] = React.useState<{
+    nominationId: string;
+    options: { scribe_id: string; display_name: string }[];
+  } | null>(null);
+  const matches = `/student/plans/${initialPlan.id}/matches`;
+
+  async function loadReplacements(nomination: StudentNominationItem) {
+    setBusy(true);
+    setReplacement(null);
+    setFeedback(null);
+    const result = await findEligibleScribes({
+      planId: initialPlan.id, requestedSlot: nomination.slot,
+    });
+    setBusy(false);
+    if (!result.ok) return setFeedback(result.error.message);
+    setReplacement({ nominationId: nomination.nominationId, options: result.data });
+  }
+
+  async function replace(nominationId: string, newScribeId: string) {
+    setBusy(true);
+    const result = await replaceNominatedScribe({ nominationId, newScribeId });
+    setBusy(false);
+    if (!result.ok) return setFeedback(result.error.message);
+    setReplacement(null);
+    setRevealed({});
+    setFeedback("Replacement invited. Confirm the new pair after acceptance.");
+    startRefresh(() => router.refresh());
+  }
+
+  async function confirmSchedule() {
+    if (busy || !sessions.length) return;
+    setBusy(true);
+    setFeedback(null);
+    try {
+      const result = await updateExamPlan({ planId: initialPlan.id, scheduleComplete: true });
+      if (!result.ok) {
+        setFeedback(result.error.message);
+        return;
+      }
+      setComplete(true);
+      router.push(matches);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function handleAddSession(e: React.FormEvent) {
     e.preventDefault();
@@ -69,7 +121,7 @@ export function PlanWorkspace({
       setFeedback(res.error.message);
       return;
     }
-    setSessions((prev) => [
+    setSessions((prev) => prev.some(s => s.id === res.data.sessionId) ? prev : [
       ...prev,
       {
         id: res.data.sessionId,
@@ -82,6 +134,7 @@ export function PlanWorkspace({
     setStartLocal("");
     setEndLocal("");
     setFeedback("Exam session added.");
+    startRefresh(() => router.refresh());
   }
 
   async function handleDeleteSession(sessionId: string) {
@@ -94,7 +147,9 @@ export function PlanWorkspace({
       return;
     }
     setSessions((prev) => prev.filter((s) => s.id !== sessionId));
+    setComplete(false);
     setFeedback("Exam session removed.");
+    startRefresh(() => router.refresh());
   }
 
   async function handleNominationOp(
@@ -109,17 +164,12 @@ export function PlanWorkspace({
       setFeedback(res.error.message);
       return;
     }
-    setNominations((prev) =>
-      prev.map((n) =>
-        n.nominationId === nominationId
-          ? {
-              ...n,
-              confirmationStatus: op === "CONFIRM" ? "CONFIRMED" : "CANCELLED",
-            }
-          : n,
-      ),
-    );
-    setFeedback(`Nomination ${op.toLowerCase()}ed.`);
+    if (op === "CANCEL") {
+      setRevealed({});
+      setReplacement(null);
+    }
+    setFeedback(op === "CONFIRM" ? "Nomination confirmed." : "Nomination cancelled.");
+    startRefresh(() => router.refresh());
   }
 
   async function handleRevealContact(nominationId: string) {
@@ -140,23 +190,25 @@ export function PlanWorkspace({
   ) {
     setBusy(true);
     setFeedback(null);
-    const res = await reportAuthorityDecision({ nominationId, decision });
+    const res = await reportAuthorityDecision({
+      nominationId, decision, reason: reasons[nominationId]?.trim() || null,
+    });
     setBusy(false);
     if (!res.ok) {
       setFeedback(res.error.message);
       return;
     }
-    setNominations((prev) =>
-      prev.map((n) =>
-        n.nominationId === nominationId
-          ? { ...n, authorityStatus: decision }
-          : n,
-      ),
-    );
+    setReasons(prev => ({ ...prev, [nominationId]: "" }));
+    setRevealed({});
     setFeedback(`Authority decision recorded as ${decision} (Student-reported).`);
+    startRefresh(() => router.refresh());
   }
 
   async function handleReportHelp(nominationId: string) {
+    if (sessions.some(s => Date.parse(s.endAt) + s.plannedExtraMinutes * 60000 > Date.now())) {
+      setFeedback("Report help after the final exam session and its extra time have ended.");
+      return;
+    }
     setBusy(true);
     setFeedback(null);
     const res = await reportScribeHelp({
@@ -173,6 +225,7 @@ export function PlanWorkspace({
 
   async function handleToggleChecklist(itemId: string, done: boolean) {
     setBusy(true);
+    setFeedback(null);
     const res = await setChecklistItem({
       planId: initialPlan.id,
       itemId,
@@ -183,24 +236,12 @@ export function PlanWorkspace({
       setFeedback(res.error.message);
       return;
     }
-    setTimeline((prev) =>
-      prev.map((phase) => ({
-        ...phase,
-        items: phase.items.map((item) =>
-          item.id === itemId
-            ? {
-                ...item,
-                completed_at: done ? new Date().toISOString() : null,
-                needs_review: false,
-              }
-            : item,
-        ),
-      })),
-    );
+    startRefresh(() => router.refresh());
   }
 
   async function handleTogglePhase(phaseId: string, done: boolean) {
     setBusy(true);
+    setFeedback(null);
     const res = await setPhaseComplete({
       planId: initialPlan.id,
       phaseId,
@@ -211,17 +252,7 @@ export function PlanWorkspace({
       setFeedback(res.error.message);
       return;
     }
-    setTimeline((prev) =>
-      prev.map((phase) =>
-        phase.id === phaseId
-          ? {
-              ...phase,
-              status: done ? "COMPLETED" : "IN_PROGRESS",
-              completed_at: done ? new Date().toISOString() : null,
-            }
-          : phase,
-      ),
-    );
+    startRefresh(() => router.refresh());
   }
 
   return (
@@ -248,10 +279,10 @@ export function PlanWorkspace({
 
         <div className="flex flex-wrap gap-2">
           <Link
-            href={`/student/plans/${initialPlan.id}/matches`}
+            href={complete ? matches : "#schedule"}
             className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
           >
-            Find &amp; Invite Scribes
+            {complete ? "Find & Invite Scribes" : "Review schedule"}
           </Link>
           <Link
             href="/student"
@@ -271,7 +302,7 @@ export function PlanWorkspace({
         </p>
       )}
 
-      <section className="space-y-4">
+      <section id="schedule" className="scroll-mt-24 space-y-4">
         <h2 className="text-lg font-semibold text-foreground">
           Exam Sessions ({sessions.length})
         </h2>
@@ -350,6 +381,14 @@ export function PlanWorkspace({
             ))}
           </div>
         )}
+        {!complete && (
+          <div className="space-y-3 rounded-lg border border-border bg-muted/40 p-4">
+            <p className="text-sm">Add every exam session and check the dates and extra time before matching.</p>
+            <Button disabled={busy || !sessions.length} onClick={confirmSchedule}>
+              Confirm schedule &amp; find scribes
+            </Button>
+          </div>
+        )}
       </section>
 
       <section className="space-y-4">
@@ -361,10 +400,10 @@ export function PlanWorkspace({
             <CardContent className="p-6 text-sm text-muted-foreground">
               No scribes invited yet.{" "}
               <Link
-                href={`/student/plans/${initialPlan.id}/matches`}
+                href={complete ? matches : "#schedule"}
                 className="font-medium text-primary underline underline-offset-2"
               >
-                Search eligible scribes
+                {complete ? "Search eligible scribes" : "Complete your schedule"}
               </Link>{" "}
               to send private invitations.
             </CardContent>
@@ -373,6 +412,7 @@ export function PlanWorkspace({
           <div className="grid gap-4 md:grid-cols-2">
             {nominations.map((n) => {
               const contact = revealed[n.nominationId];
+              const needsReason = ["APPROVED", "REJECTED"].includes(n.authorityStatus);
               return (
                 <Card key={n.nominationId}>
                   <CardHeader className="pb-3">
@@ -391,7 +431,7 @@ export function PlanWorkspace({
                   <CardContent className="space-y-3 text-sm">
                     <div className="flex flex-wrap gap-2">
                       {n.invitationStatus === "ACCEPTED" &&
-                        n.confirmationStatus !== "CONFIRMED" && (
+                        n.confirmationStatus === "NOT_CONFIRMED" && (
                           <Button
                             size="sm"
                             disabled={busy}
@@ -415,7 +455,7 @@ export function PlanWorkspace({
                           <Button
                             size="sm"
                             variant="secondary"
-                            disabled={busy}
+                            disabled={busy || n.authorityStatus !== "APPROVED" || !complete || !sessions.length}
                             onClick={() => handleReportHelp(n.nominationId)}
                           >
                             Report Scribe Helped
@@ -429,6 +469,12 @@ export function PlanWorkspace({
                         >
                           Messages
                         </Link>
+                      )}
+                      {complete && n.confirmationStatus !== "CANCELLED" && (
+                        <Button size="sm" variant="outline" disabled={busy}
+                          onClick={() => loadReplacements(n)}>
+                          Find replacement
+                        </Button>
                       )}
                       {n.confirmationStatus !== "CANCELLED" && (
                         <Button
@@ -444,6 +490,28 @@ export function PlanWorkspace({
                       )}
                     </div>
 
+                    {replacement?.nominationId === n.nominationId && (
+                      <form className="space-y-2 rounded-md bg-muted p-3" onSubmit={event => {
+                        event.preventDefault();
+                        const id = new FormData(event.currentTarget).get("replacement");
+                        if (typeof id === "string" && id) void replace(n.nominationId, id);
+                      }}>
+                        {replacement.options.length ? (
+                          <>
+                            <p>Replacing this scribe cancels the current arrangement and sends a new invitation.</p>
+                            <select name="replacement" aria-label="Replacement scribe" defaultValue="" required
+                              className="block h-9 w-full rounded border bg-card">
+                              <option value="">Choose a replacement</option>
+                              {replacement.options.map(option => (
+                                <option key={option.scribe_id} value={option.scribe_id}>{option.display_name}</option>
+                              ))}
+                            </select>
+                            <Button type="submit" size="sm" disabled={busy}>Replace and invite</Button>
+                          </>
+                        ) : <p>No other eligible scribes available for this slot.</p>}
+                        <Button type="button" variant="ghost" size="sm" onClick={() => setReplacement(null)}>Close</Button>
+                      </form>
+                    )}
                     {contact && (
                       <div className="rounded-md border border-border bg-muted/60 p-2.5 text-xs">
                         <p className="font-medium text-foreground">
@@ -467,6 +535,15 @@ export function PlanWorkspace({
                     )}
 
                     <div className="flex flex-wrap items-center gap-2 border-t border-border pt-2.5">
+                      {needsReason && (
+                        <label className="w-full text-xs">
+                          Reason for changing the {n.slot.toLowerCase()} decision (required)
+                          <input className="mt-1 h-9 w-full rounded-md border border-border px-2"
+                            maxLength={500} value={reasons[n.nominationId] ?? ""}
+                            onChange={event => setReasons({ ...reasons, [n.nominationId]: event.target.value })}
+                          />
+                        </label>
+                      )}
                       <span className="text-xs text-muted-foreground">
                         Student-reported authority decision:
                       </span>
@@ -478,7 +555,8 @@ export function PlanWorkspace({
                             variant={
                               n.authorityStatus === d ? "default" : "outline"
                             }
-                            disabled={busy}
+                            disabled={busy || n.confirmationStatus !== "CONFIRMED" ||
+                              d === n.authorityStatus || (needsReason && !reasons[n.nominationId]?.trim())}
                             onClick={() =>
                               handleAuthorityDecision(n.nominationId, d)
                             }
@@ -496,6 +574,7 @@ export function PlanWorkspace({
         )}
       </section>
 
+      <ApplicationReports plan={initialPlan} />
       <section className="space-y-4">
         <h2 className="text-lg font-semibold text-foreground">
           Preparation Timeline
@@ -523,7 +602,9 @@ export function PlanWorkspace({
                       variant={
                         phase.status === "COMPLETED" ? "outline" : "secondary"
                       }
-                      disabled={busy}
+                      disabled={busy || (phase.status !== "COMPLETED" && phase.items.some(
+                        item => item.is_required && item.is_applicable && (!item.completed_at || item.needs_review)
+                      ))}
                       onClick={() =>
                         handleTogglePhase(
                           phase.id,
@@ -539,7 +620,7 @@ export function PlanWorkspace({
                 </CardHeader>
                 <CardContent className="space-y-2">
                   {phase.items.map((item) => {
-                    const checked = Boolean(item.completed_at);
+                    const checked = Boolean(item.completed_at) && !item.needs_review;
                     return (
                       <label
                         key={item.id}
