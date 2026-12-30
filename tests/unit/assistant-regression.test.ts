@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { describe, expect, it, vi } from "vitest";
 import { handleDeterministicAssistant } from "@/lib/assistant/deterministic";
+import { validateGeneratedAnswer } from "@/lib/assistant/grounding-guard";
 import { getFaqBundle } from "@/lib/assistant/policy-faq";
 import { detectSensitiveData, hasSensitiveData } from "@/lib/assistant/privacy";
 import type { AppSupabaseClient } from "@/lib/supabase/rpc";
@@ -293,5 +294,106 @@ describe("POST /api/assistant route guards", () => {
     expect(json.data.status).toBe("OUT_OF_SCOPE");
     expect(json.data.toolsUsed).toEqual([]);
     expect(createClientSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("validateGeneratedAnswer grounding guard (EN & BN)", () => {
+  const samplePassages = [
+    {
+      title: "Public and Class Examination Scribe Service Policy 2025",
+      issue_date: "2025-12-10",
+      source_url:
+        "https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf",
+      section_ref: "§12 / Schedule 2",
+      locale: "en" as const,
+      reviewed_text: "The application checklist has 3 steps.",
+    },
+  ];
+
+  const sampleBnPassages = [
+    {
+      title: "সরকারি ও শ্রেণি পরীক্ষা শ্রুতিলেখক নীতিমালা ২০২৫",
+      issue_date: "2025-12-10",
+      source_url:
+        "https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf",
+      section_ref: "ধারা ১২ / তফসিল ২",
+      locale: "bn" as const,
+      reviewed_text: "আবেদন চেকলিস্টে ৩টি ধাপ রয়েছে।",
+    },
+  ];
+
+  it("rejects numerical hallucinations in both English and Bengali digits", () => {
+    expect(
+      validateGeneratedAnswer("The checklist has 99 steps.", samplePassages),
+    ).toEqual({ ok: false, reason: "INVENTED_NUMBER" });
+
+    expect(
+      validateGeneratedAnswer("চেকলিস্টে ৯৯টি ধাপ রয়েছে।", sampleBnPassages),
+    ).toEqual({ ok: false, reason: "INVENTED_NUMBER" });
+
+    expect(
+      validateGeneratedAnswer("The checklist has 3 steps.", samplePassages),
+    ).toEqual({ ok: true });
+
+    expect(
+      validateGeneratedAnswer("চেকলিস্টে ৩টি ধাপ রয়েছে।", sampleBnPassages),
+    ).toEqual({ ok: true });
+  });
+
+  it("rejects unsupported deadlines, educational limits, and extra time allocations", () => {
+    expect(
+      validateGeneratedAnswer(
+        "Submit your form 30 days before the exam.",
+        samplePassages,
+      ),
+    ).toEqual({ ok: false, reason: "INVENTED_NUMBER" });
+
+    expect(
+      validateGeneratedAnswer(
+        "Maximum qualification is Class 8 with 45 minutes extra time.",
+        samplePassages,
+      ),
+    ).toEqual({ ok: false, reason: "INVENTED_NUMBER" });
+
+    expect(
+      validateGeneratedAnswer(
+        "পরীক্ষার ১৫ দিন আগে আবেদন করুন এবং ২০ মিনিট অতিরিক্ত সময় পাবেন।",
+        sampleBnPassages,
+      ),
+    ).toEqual({ ok: false, reason: "INVENTED_NUMBER" });
+  });
+
+  it("rejects partial section and schedule matching (EN & BN)", () => {
+    expect(
+      validateGeneratedAnswer("See §1 for details.", samplePassages),
+    ).toEqual({ ok: false, reason: "INVENTED_SECTION" });
+
+    expect(
+      validateGeneratedAnswer("See §12 for details.", samplePassages),
+    ).toEqual({ ok: true });
+
+    expect(
+      validateGeneratedAnswer("ধারা ১ দেখুন।", sampleBnPassages),
+    ).toEqual({ ok: false, reason: "INVENTED_SECTION" });
+
+    expect(
+      validateGeneratedAnswer("ধারা ১২ দেখুন।", sampleBnPassages),
+    ).toEqual({ ok: true });
+
+    expect(
+      validateGeneratedAnswer("Per Schedule 1.", samplePassages),
+    ).toEqual({ ok: false, reason: "INVENTED_SCHEDULE" });
+
+    expect(
+      validateGeneratedAnswer("Per Schedule 2.", samplePassages),
+    ).toEqual({ ok: true });
+
+    expect(
+      validateGeneratedAnswer("তফসিল ১ অনুযায়ী।", sampleBnPassages),
+    ).toEqual({ ok: false, reason: "INVENTED_SCHEDULE" });
+
+    expect(
+      validateGeneratedAnswer("তফসিল ২ অনুযায়ী।", sampleBnPassages),
+    ).toEqual({ ok: true });
   });
 });
