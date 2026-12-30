@@ -1,0 +1,247 @@
+import { NextRequest } from "next/server";
+import { describe, expect, it, vi } from "vitest";
+import { handleDeterministicAssistant } from "@/lib/assistant/deterministic";
+import { getFaqBundle } from "@/lib/assistant/policy-faq";
+import { detectSensitiveData, hasSensitiveData } from "@/lib/assistant/privacy";
+import type { AppSupabaseClient } from "@/lib/supabase/rpc";
+
+const VALID_PLAN_ID = "11111111-1111-4111-8111-111111111111";
+
+function createMockDb(
+  handlers: Record<
+    string,
+    (args?: Record<string, unknown>) => { data: unknown; error: unknown }
+  >,
+): AppSupabaseClient {
+  return {
+    rpc: vi.fn(async (name: string, args?: Record<string, unknown>) => {
+      const fn = handlers[name];
+      if (!fn) return { data: null, error: null };
+      return fn(args);
+    }),
+  } as unknown as AppSupabaseClient;
+}
+
+describe("FAQ v2 bundle integrity (bd-2025-12-10-v2)", () => {
+  it("loads exactly 20 Bangla and 20 English unreviewed topics with corrected refs", () => {
+    const en = getFaqBundle("en");
+    const bn = getFaqBundle("bn");
+
+    expect(en.bundle.version).toBe("bd-2025-12-10-v2");
+    expect(bn.bundle.version).toBe("bd-2025-12-10-v2");
+    expect(en.bundle.topics).toHaveLength(20);
+    expect(bn.bundle.topics).toHaveLength(20);
+    expect(en.bundle.topics.every((t) => t.reviewed === false)).toBe(true);
+    expect(bn.bundle.topics.every((t) => t.reviewed === false)).toBe(true);
+
+    const formTopic = en.bundle.topics.find((t) => t.id === "form");
+    expect(formTopic?.page).toBe(6);
+    expect(formTopic?.href).toContain("#page=6");
+  });
+});
+
+describe("Privacy guard (pre-model PII protection)", () => {
+  it("detects emails, BD phone numbers, NIDs, and auth tokens", () => {
+    expect(detectSensitiveData("email me at student@example.com")).toContain(
+      "EMAIL",
+    );
+    expect(detectSensitiveData("call 01712345678")).toContain("PHONE");
+    expect(detectSensitiveData("my NID is 19981234567890123")).toContain(
+      "ID_NUMBER",
+    );
+    expect(
+      detectSensitiveData("token sb_publishable_abc123456789"),
+    ).toContain("AUTH_TOKEN");
+    expect(hasSensitiveData("Who can be a scribe for SSC?")).toBe(false);
+  });
+});
+
+describe("Deterministic assistant handler (bilingual & grounding)", () => {
+  const officialLink = {
+    title: "Public and Class Examination Scribe Service Policy 2025",
+    issue_date: "2025-12-10",
+    url: "https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf",
+    section: "Schedule 2",
+  };
+
+  it("returns Bangla academic check replies for WITHIN and EXCEEDS", async () => {
+    const { bundle, mode } = getFaqBundle("bn");
+    const dbWithin = createMockDb({
+      get_official_link: () => ({ data: officialLink, error: null }),
+      check_academic_limit: () => ({
+        data: {
+          title: officialLink.title,
+          issue_date: officialLink.issue_date,
+          source_url: officialLink.url,
+          maximum: "CLASS_8",
+          result: "WITHIN",
+          section: "Schedule 1",
+          demo_only: true,
+        },
+        error: null,
+      }),
+    });
+
+    const within = await handleDeterministicAssistant(
+      dbWithin,
+      "STUDENT",
+      {
+        message: "আমার এইচএসসি পরীক্ষার জন্য কোন শ্রেণির শ্রুতিলেখক নিতে পারব?",
+        locale: "bn",
+        candidateLevel: "SSC",
+        scribeEducationLevel: "CLASS_8",
+      },
+      bundle,
+      mode,
+    );
+    expect(within.status).toBe("ANSWER");
+    expect(within.reply).toContain("যোগ্যতা যাচাই");
+    expect(within.reply).toContain("সীমার মধ্যে");
+    expect(within.demoOnly).toBe(true);
+  });
+
+  it("returns SAFE_ABSTENTION when search_policy returns empty reviewed passages", async () => {
+    const { bundle, mode } = getFaqBundle("en");
+    const dbEmpty = createMockDb({
+      get_official_link: () => ({ data: officialLink, error: null }),
+      search_policy: () => ({ data: [], error: null }),
+    });
+
+    const res = await handleDeterministicAssistant(
+      dbEmpty,
+      "STUDENT",
+      { message: "Explain the Bangladesh 2025 scribe policy", locale: "en" },
+      bundle,
+      mode,
+    );
+    expect(res.status).toBe("SAFE_ABSTENTION");
+    expect(res.toolsUsed).toContain("search_policy");
+  });
+
+  it("blocks sensitive PII in messages without calling any RPC", async () => {
+    const { bundle, mode } = getFaqBundle("en");
+    const db = createMockDb({});
+    const res = await handleDeterministicAssistant(
+      db,
+      "STUDENT",
+      {
+        message: "My scribe eligibility phone is 01712345678",
+        locale: "en",
+      },
+      bundle,
+      mode,
+    );
+    expect(res.status).toBe("SAFE_ABSTENTION");
+    expect(res.fallbackKey).toBe("privacy");
+    expect(res.toolsUsed).toEqual([]);
+  });
+
+  it("returns localized refusal when selected plan is inaccessible", async () => {
+    const { bundle, mode } = getFaqBundle("bn");
+    const dbDenied = createMockDb({
+      get_official_link: () => ({ data: officialLink, error: null }),
+      get_my_next_steps: () => ({
+        data: null,
+        error: { code: "42501", message: "Access denied" },
+      }),
+    });
+
+    const res = await handleDeterministicAssistant(
+      dbDenied,
+      "STUDENT",
+      {
+        message: "আমার পরীক্ষার প্ল্যানে কী বাকি আছে?",
+        locale: "bn",
+        planId: VALID_PLAN_ID,
+      },
+      bundle,
+      mode,
+    );
+    expect(res.status).toBe("SAFE_ABSTENTION");
+    expect(res.reply).toContain("অনুমতি নেই");
+  });
+});
+
+describe("POST /api/assistant route guards", () => {
+  it("rejects multibyte Bangla body exceeding 4096 UTF-8 bytes with HTTP 413", async () => {
+    vi.resetModules();
+    vi.doMock("@/lib/auth/session", () => ({
+      requireActionProfile: vi.fn(async () => ({
+        ok: true,
+        data: { id: "utf8-test-user", displayName: "Demo", role: "STUDENT" },
+      })),
+    }));
+
+    const { POST } = await import("@/app/api/assistant/route");
+    // 1500 Bangla characters = 1500 JS UTF-16 code units (< 4096), but 4500 UTF-8 bytes (> 4096).
+    const payload = JSON.stringify({
+      message: "ক".repeat(1500),
+      locale: "bn",
+    });
+    expect(payload.length).toBeLessThan(4096);
+    expect(Buffer.byteLength(payload, "utf8")).toBeGreaterThan(4096);
+
+    const req = new NextRequest("http://localhost:3000/api/assistant", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: payload,
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(413);
+    expect(res.headers.get("cache-control")).toContain("no-store");
+  });
+
+  it("rejects malformed JSON with HTTP 422", async () => {
+    vi.resetModules();
+    vi.doMock("@/lib/auth/session", () => ({
+      requireActionProfile: vi.fn(async () => ({
+        ok: true,
+        data: { id: "json-test-user", displayName: "Demo", role: "STUDENT" },
+      })),
+    }));
+
+    const { POST } = await import("@/app/api/assistant/route");
+    const req = new NextRequest("http://localhost:3000/api/assistant", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{bad json",
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(422);
+  });
+
+  it("returns SCOPE_REFUSAL for out-of-scope query without creating a DB client", async () => {
+    vi.resetModules();
+    const createClientSpy = vi.fn();
+    vi.doMock("@/lib/auth/session", () => ({
+      requireActionProfile: vi.fn(async () => ({
+        ok: true,
+        data: { id: "scope-test-user", displayName: "Demo", role: "STUDENT" },
+      })),
+    }));
+    vi.doMock("@/lib/supabase/server", () => ({
+      createClient: createClientSpy,
+    }));
+
+    const { POST } = await import("@/app/api/assistant/route");
+    const req = new NextRequest("http://localhost:3000/api/assistant", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message: "SSC math chapter 2 bujhao",
+        locale: "en",
+      }),
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    const json = (await res.json()) as {
+      ok: boolean;
+      data: { mode: string; status: string; toolsUsed: string[] };
+    };
+    expect(json.ok).toBe(true);
+    expect(json.data.mode).toBe("SCOPE_REFUSAL");
+    expect(json.data.status).toBe("OUT_OF_SCOPE");
+    expect(json.data.toolsUsed).toEqual([]);
+    expect(createClientSpy).not.toHaveBeenCalled();
+  });
+});

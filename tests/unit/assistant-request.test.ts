@@ -66,6 +66,7 @@ describe("AI disabled fallback", () => {
     const result = await tryRunAiAssistant(
       {} as AppSupabaseClient,
       "STUDENT",
+      "POLICY",
       { message: "What is a scribe?", locale: "en" },
       bundle,
       mode,
