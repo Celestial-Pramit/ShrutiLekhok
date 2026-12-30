@@ -4,7 +4,12 @@ import * as React from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { CANDIDATE_LEVELS, EDUCATION_LEVELS } from "@/config/policy-2025";
 import type { AssistantResponsePayload } from "@/lib/assistant/deterministic";
+import {
+  formatCandidateLevel,
+  formatEducationLevel,
+} from "@/lib/assistant/labels";
 import type { UserRole } from "@/lib/supabase/types-contract";
 
 interface PlanOption {
@@ -44,6 +49,9 @@ export function AssistantChat({
 }) {
   const [locale, setLocale] = React.useState<"en" | "bn">("en");
   const [selectedPlanId, setSelectedPlanId] = React.useState<string>("");
+  const [candidateLevel, setCandidateLevel] = React.useState<string>("");
+  const [scribeEducationLevel, setScribeEducationLevel] =
+    React.useState<string>("");
   const [input, setInput] = React.useState("");
   const [messages, setMessages] = React.useState<ChatMessage[]>([]);
   const [loading, setLoading] = React.useState(false);
@@ -54,9 +62,15 @@ export function AssistantChat({
     listEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, loading]);
 
-  async function sendQuestion(question: string) {
+  async function sendQuestion(
+    question: string,
+    overrides?: { candidateLevel?: string; scribeEducationLevel?: string },
+  ) {
     const trimmed = question.trim();
     if (!trimmed || loading) return;
+
+    const cand = overrides?.candidateLevel ?? candidateLevel;
+    const qual = overrides?.scribeEducationLevel ?? scribeEducationLevel;
 
     setError(null);
     setInput("");
@@ -75,6 +89,9 @@ export function AssistantChat({
           locale,
           ...(role === "STUDENT" && selectedPlanId
             ? { planId: selectedPlanId }
+            : {}),
+          ...(cand && qual
+            ? { candidateLevel: cand, scribeEducationLevel: qual }
             : {}),
         }),
       });
@@ -118,6 +135,15 @@ export function AssistantChat({
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     void sendQuestion(input);
+  }
+
+  function handleEligibilityCheck() {
+    if (!candidateLevel || !scribeEducationLevel) return;
+    const label =
+      locale === "bn"
+        ? `${formatCandidateLevel(candidateLevel, "bn")} পরীক্ষার জন্য ${formatEducationLevel(scribeEducationLevel, "bn")} শ্রুতিলেখকের যোগ্যতা যাচাই`
+        : `Check scribe eligibility for ${formatCandidateLevel(candidateLevel, "en")} with ${formatEducationLevel(scribeEducationLevel, "en")}`;
+    void sendQuestion(label, { candidateLevel, scribeEducationLevel });
   }
 
   function clearConversation() {
@@ -187,33 +213,94 @@ export function AssistantChat({
         </div>
       </div>
 
-      {role === "STUDENT" && plans.length > 0 && (
-        <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+      {/* Compact guided controls: optional plan selector + deterministic eligibility checker */}
+      <div className="grid gap-3 rounded-lg border border-border bg-card p-3 sm:grid-cols-3">
+        {role === "STUDENT" && plans.length > 0 && (
+          <div className="flex flex-col gap-1 sm:col-span-3">
+            <label
+              htmlFor="assistant-plan-select"
+              className="text-xs font-medium text-foreground"
+            >
+              {locale === "bn"
+                ? "পরীক্ষার প্ল্যান (ঐচ্ছিক)"
+                : "Exam plan (optional)"}
+            </label>
+            <select
+              id="assistant-plan-select"
+              value={selectedPlanId}
+              onChange={(e) => setSelectedPlanId(e.target.value)}
+              className="h-9 rounded-md border border-border bg-background px-2.5 text-xs text-foreground"
+            >
+              <option value="">
+                {locale === "bn" ? "কোনোটি নির্বাচন করা হয়নি" : "None selected"}
+              </option>
+              {plans.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.examName} ({formatCandidateLevel(p.candidateLevel, locale)})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        <div className="flex flex-col gap-1">
           <label
-            htmlFor="assistant-plan-select"
-            className="text-sm font-medium text-foreground"
+            htmlFor="assistant-candidate-level"
+            className="text-xs font-medium text-foreground"
           >
-            {locale === "bn" ? "পরীক্ষার প্ল্যান (ঐচ্ছিক):" : "Exam plan (optional):"}
+            {locale === "bn" ? "পরীক্ষার্থীর স্তর" : "Candidate level"}
           </label>
           <select
-            id="assistant-plan-select"
-            value={selectedPlanId}
-            onChange={(e) => setSelectedPlanId(e.target.value)}
-            className="h-9 rounded-md border border-border bg-card px-3 text-sm text-foreground sm:max-w-xs"
+            id="assistant-candidate-level"
+            value={candidateLevel}
+            onChange={(e) => setCandidateLevel(e.target.value)}
+            className="h-9 rounded-md border border-border bg-background px-2.5 text-xs text-foreground"
           >
-            <option value="">
-              {locale === "bn" ? "কোনোটি নির্বাচন করা হয়নি" : "None selected"}
-            </option>
-            {plans.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.examName} ({p.candidateLevel})
+            <option value="">{locale === "bn" ? "নির্বাচন করুন" : "Select"}</option>
+            {CANDIDATE_LEVELS.map((lvl) => (
+              <option key={lvl} value={lvl}>
+                {formatCandidateLevel(lvl, locale)}
               </option>
             ))}
           </select>
         </div>
-      )}
 
-      <Card className="flex min-h-[360px] flex-col gap-4 p-4">
+        <div className="flex flex-col gap-1">
+          <label
+            htmlFor="assistant-scribe-level"
+            className="text-xs font-medium text-foreground"
+          >
+            {locale === "bn" ? "শ্রুতিলেখকের যোগ্যতা" : "Scribe education"}
+          </label>
+          <select
+            id="assistant-scribe-level"
+            value={scribeEducationLevel}
+            onChange={(e) => setScribeEducationLevel(e.target.value)}
+            className="h-9 rounded-md border border-border bg-background px-2.5 text-xs text-foreground"
+          >
+            <option value="">{locale === "bn" ? "নির্বাচন করুন" : "Select"}</option>
+            {EDUCATION_LEVELS.map((lvl) => (
+              <option key={lvl} value={lvl}>
+                {formatEducationLevel(lvl, locale)}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex items-end">
+          <Button
+            variant="secondary"
+            size="sm"
+            className="h-9 w-full"
+            disabled={loading || !candidateLevel || !scribeEducationLevel}
+            onClick={handleEligibilityCheck}
+          >
+            {locale === "bn" ? "যোগ্যতা যাচাই করুন" : "Check eligibility"}
+          </Button>
+        </div>
+      </div>
+
+      <Card className="flex min-h-[340px] flex-col gap-4 p-4">
         <div
           aria-live="polite"
           className="flex flex-1 flex-col gap-3 overflow-y-auto"
@@ -268,6 +355,21 @@ export function AssistantChat({
                       </li>
                     ))}
                   </ul>
+                )}
+
+                {msg.meta?.followUps && msg.meta.followUps.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {msg.meta.followUps.map((f) => (
+                      <button
+                        key={f}
+                        type="button"
+                        onClick={() => void sendQuestion(f)}
+                        className="rounded border border-border bg-card px-2 py-1 text-xs font-medium text-foreground hover:bg-muted"
+                      >
+                        {f}
+                      </button>
+                    ))}
+                  </div>
                 )}
 
                 {msg.meta?.citations && msg.meta.citations.length > 0 && (
@@ -325,7 +427,9 @@ export function AssistantChat({
 
           {loading && (
             <p className="self-start rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
-              {locale === "bn" ? "উত্তর তৈরি হচ্ছে..." : "Checking approved sources..."}
+              {locale === "bn"
+                ? "অনুমোদিত সূত্র যাচাই হচ্ছে..."
+                : "Checking approved sources..."}
             </p>
           )}
 
