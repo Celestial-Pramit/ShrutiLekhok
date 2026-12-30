@@ -77,6 +77,20 @@ export function AssistantChat({
     ]);
     setLoading(true);
 
+    const history = messages
+      .filter((m) =>
+        m.role === "user"
+          ? true
+          : m.meta?.mode === "AI_WITH_TOOLS" ||
+            (m.meta?.mode === "DETERMINISTIC_FALLBACK" &&
+              m.meta.status === "ANSWER"),
+      )
+      .slice(-6)
+      .map((m) => ({
+        role: m.role,
+        content: m.text.slice(0, 400),
+      }));
+
     try {
       const response = await fetch("/api/assistant", {
         method: "POST",
@@ -84,6 +98,7 @@ export function AssistantChat({
         body: JSON.stringify({
           message: trimmed,
           locale,
+          ...(history.length > 0 ? { history } : {}),
           ...(role === "STUDENT" && selectedPlanId
             ? { planId: selectedPlanId }
             : {}),
@@ -231,7 +246,15 @@ export function AssistantChat({
             <select
               id="assistant-plan-select"
               value={selectedPlanId}
-              onChange={(e) => setSelectedPlanId(e.target.value)}
+              onChange={(e) => {
+                const nextId = e.target.value;
+                setSelectedPlanId(nextId);
+                // Reset conversation context when switching plans so prior plan answers cannot bleed across.
+                if (nextId !== selectedPlanId && messages.length > 0) {
+                  setMessages([]);
+                  setError(null);
+                }
+              }}
               className="h-9 rounded-md border border-border bg-background px-2.5 text-xs text-foreground"
             >
               <option value="">
@@ -338,6 +361,42 @@ export function AssistantChat({
                     : "self-start border border-border bg-muted/50 text-foreground"
                 }`}
               >
+                {msg.role === "assistant" && msg.meta && (
+                  <div className="mb-2 flex flex-wrap items-center gap-1.5">
+                    <Badge
+                      variant={
+                        msg.meta.mode === "AI_WITH_TOOLS"
+                          ? "default"
+                          : "outline"
+                      }
+                      className="text-[10px]"
+                    >
+                      {msg.meta.mode === "AI_WITH_TOOLS"
+                        ? msg.meta.provider === "gemini"
+                          ? "Agentic AI · Gemini"
+                          : "Agentic AI · DeepSeek"
+                        : msg.meta.mode === "SCOPE_REFUSAL"
+                          ? "Scope Guard"
+                          : "Deterministic Fallback"}
+                    </Badge>
+                    {msg.meta.draftPolicyUsed && (
+                      <Badge variant="outline" className="text-[10px]">
+                        {locale === "bn"
+                          ? "খসড়া নীতিমালা · পর্যালোচনা বাকি"
+                          : "Draft Reference · Review pending"}
+                      </Badge>
+                    )}
+                    {msg.meta.toolsUsed.map((t) => (
+                      <span
+                        key={t}
+                        className="rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground"
+                      >
+                        {t}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
                 <p className="whitespace-pre-wrap">{msg.text}</p>
 
                 {msg.meta?.notice && (

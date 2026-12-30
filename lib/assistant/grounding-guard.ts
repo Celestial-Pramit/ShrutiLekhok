@@ -70,13 +70,94 @@ function stripDates(text: string, dates: string[]): string {
   return out;
 }
 
-function extractNumbers(text: string, stripDateValues: string[] = []): Set<string> {
-  const cleaned = stripDates(text, stripDateValues).replace(URL_RE, " ");
+function stripListMarkers(text: string): string {
+  return text.replace(/^\s*[\d০-৯]+[.)]\s+/gm, " ");
+}
+
+function extractNumbers(
+  text: string,
+  stripDateValues: string[] = [],
+  ignoreListMarkers = false,
+): Set<string> {
+  const prepared = ignoreListMarkers ? stripListMarkers(text) : text;
+  const cleaned = stripDates(prepared, stripDateValues).replace(URL_RE, " ");
   const nums = new Set<string>();
   for (const raw of cleaned.match(NUMBER_RE) ?? []) {
     nums.add(raw);
   }
   return nums;
+}
+
+/**
+ * Validates model-generated text against combined CURRENT-TURN tool evidence.
+ * Normalizes Bangla digits (০-৯ -> 0-9), ignores ordinary list numbering (1. 2. 3.),
+ * and permits numbers echoed from the user's own current question.
+ * Never pass client conversation history as evidence.
+ */
+export function validateAgainstEvidence(
+  text: string,
+  allowedUrls: Set<string>,
+  evidenceText: string,
+  options?: { issueDates?: string[]; userMessage?: string },
+): { ok: true } | { ok: false; reason: GroundingFailureReason } {
+  const issueDates = options?.issueDates ?? [];
+  const normalizedAllowedUrls = new Set(
+    [...allowedUrls].map((u) => u.split("#")[0]!.toLowerCase()),
+  );
+
+  // 1. Reject any URL whose base is not in the current-turn allowed URLs.
+  const urls = text.match(URL_RE) ?? [];
+  for (const rawUrl of urls) {
+    const base = rawUrl.replace(/[.,;:!?]+$/, "").split("#")[0]!.toLowerCase();
+    if (!normalizedAllowedUrls.has(base)) {
+      return { ok: false, reason: "INVENTED_URL" };
+    }
+  }
+
+  // 2. Reject any section or sub-clause reference (§N, §N(sub), ধারা N(sub)) not grounded in evidence.
+  const allowedSectionRefs = extractSectionRefs(evidenceText);
+  const allowedSectionBases = new Set(allowedSectionRefs.map((r) => r.base));
+  const allowedSectionExact = new Set(
+    allowedSectionRefs
+      .filter((r) => r.sub !== undefined)
+      .map((r) => `${r.base}(${r.sub})`),
+  );
+  const citedSectionRefs = extractSectionRefs(text);
+  for (const ref of citedSectionRefs) {
+    if (ref.sub !== undefined) {
+      if (!allowedSectionExact.has(`${ref.base}(${ref.sub})`)) {
+        return { ok: false, reason: "INVENTED_SECTION" };
+      }
+    } else if (!allowedSectionBases.has(ref.base)) {
+      return { ok: false, reason: "INVENTED_SECTION" };
+    }
+  }
+
+  // 3. Reject any Schedule N / তফসিল N reference not matching an exact evidence identifier.
+  const allowedSchedules = extractScheduleIds(evidenceText);
+  const citedSchedules = extractScheduleIds(text);
+  for (const schedId of citedSchedules) {
+    if (!allowedSchedules.has(schedId)) {
+      return { ok: false, reason: "INVENTED_SCHEDULE" };
+    }
+  }
+
+  // 4. Reject ungrounded standalone numbers (after BN digit normalization, list-marker strip,
+  //    and allowing numbers directly echoed from the user's own current question).
+  const allowedNumbers = extractNumbers(evidenceText, issueDates, false);
+  if (options?.userMessage) {
+    for (const userNum of extractNumbers(options.userMessage, issueDates, false)) {
+      allowedNumbers.add(userNum);
+    }
+  }
+  const citedNumbers = extractNumbers(text, issueDates, true);
+  for (const num of citedNumbers) {
+    if (!allowedNumbers.has(num)) {
+      return { ok: false, reason: "INVENTED_NUMBER" };
+    }
+  }
+
+  return { ok: true };
 }
 
 /**
@@ -98,52 +179,7 @@ export function validateGeneratedAnswer(
     .map((p) => `${p.title} ${p.section_ref} ${p.reviewed_text}`)
     .join(" ");
 
-  // 1. Reject any URL whose base is not in the retrieved approved passages.
-  const urls = text.match(URL_RE) ?? [];
-  for (const rawUrl of urls) {
-    const base = rawUrl.replace(/[.,;:!?]+$/, "").split("#")[0]!.toLowerCase();
-    if (!allowedUrls.has(base)) {
-      return { ok: false, reason: "INVENTED_URL" };
-    }
-  }
-
-  // 2. Reject any section or sub-clause reference (§N, §N(sub), ধারা N(sub)) not grounded in evidence.
-  const allowedSectionRefs = extractSectionRefs(evidenceCombined);
-  const allowedSectionBases = new Set(allowedSectionRefs.map((r) => r.base));
-  const allowedSectionExact = new Set(
-    allowedSectionRefs
-      .filter((r) => r.sub !== undefined)
-      .map((r) => `${r.base}(${r.sub})`),
-  );
-  const citedSectionRefs = extractSectionRefs(text);
-  for (const ref of citedSectionRefs) {
-    if (ref.sub !== undefined) {
-      if (!allowedSectionExact.has(`${ref.base}(${ref.sub})`)) {
-        return { ok: false, reason: "INVENTED_SECTION" };
-      }
-    } else if (!allowedSectionBases.has(ref.base)) {
-      return { ok: false, reason: "INVENTED_SECTION" };
-    }
-  }
-
-  // 3. Reject any Schedule N / তফসিল N reference not matching an exact evidence identifier.
-  const allowedSchedules = extractScheduleIds(evidenceCombined);
-  const citedSchedules = extractScheduleIds(text);
-  for (const schedId of citedSchedules) {
-    if (!allowedSchedules.has(schedId)) {
-      return { ok: false, reason: "INVENTED_SCHEDULE" };
-    }
-  }
-
-  // 4. Reject any standalone numeric claim (EN or BN digits) not present in retrieved evidence.
-  //    Full exact issue_date strings (e.g. 2025-12-10) remain allowed.
-  const allowedNumbers = extractNumbers(evidenceCombined, issueDates);
-  const citedNumbers = extractNumbers(text, issueDates);
-  for (const num of citedNumbers) {
-    if (!allowedNumbers.has(num)) {
-      return { ok: false, reason: "INVENTED_NUMBER" };
-    }
-  }
-
-  return { ok: true };
+  return validateAgainstEvidence(text, allowedUrls, evidenceCombined, {
+    issueDates,
+  });
 }

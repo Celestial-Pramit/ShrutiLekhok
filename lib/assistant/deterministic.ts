@@ -20,6 +20,13 @@ import { callCoordinationRpc } from "@/lib/supabase/coordination-rpc";
 import type { AppSupabaseClient } from "@/lib/supabase/rpc";
 import { uuidSchema } from "@/lib/validation/rpc";
 
+export const assistantHistoryItemSchema = z.object({
+  role: z.enum(["user", "assistant"]),
+  content: z.string().trim().min(1).max(400),
+});
+
+export type AssistantHistoryItem = z.infer<typeof assistantHistoryItemSchema>;
+
 export const assistantRequestSchema = z.object({
   message: z.string().trim().min(1).max(600),
   locale: z.enum(["en", "bn"]).default("en"),
@@ -27,6 +34,7 @@ export const assistantRequestSchema = z.object({
   candidateLevel: z.enum(CANDIDATE_LEVELS).optional(),
   scribeEducationLevel: z.enum(EDUCATION_LEVELS).optional(),
   requestedSlot: z.enum(["PRIMARY", "BACKUP"]).optional(),
+  history: z.array(assistantHistoryItemSchema).max(6).optional(),
 });
 
 export type AssistantRequest = z.infer<typeof assistantRequestSchema>;
@@ -59,6 +67,8 @@ export interface AssistantResponsePayload {
   nextSteps?: Array<{ phase: string; item: string; review: boolean }>;
   urgent?: boolean;
   demoOnly?: boolean;
+  draftPolicyUsed?: boolean;
+  roundsUsed?: number;
   modelInvoked?: boolean;
   provider?: "deepseek" | "gemini";
   model?: string;

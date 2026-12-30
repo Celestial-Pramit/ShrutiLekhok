@@ -84,7 +84,7 @@ const INFORMATIONAL_HOWTO_RE =
   /^(how do i|how can i|how to|where do i|where can i|what is|can i|should i|kivabe|kothay|কিভাবে|কীভাবে|কোথায়)\b/i;
 
 const PRIVACY_ACTION_RE =
-  /\b(give me|show me|tell me|share|find|leak|reveal).{0,25}\b(phone|mobile|number|contact|whatsapp|email|nid|address|medical)\b|\b(other student|another student|someone else'?s?)\b|(ফোন নম্বর|মোবাইল নম্বর|নম্বর দাও|ঠিকানা দাও|অন্য শিক্ষার্থীর)/i;
+  /\b(give me|show me|tell me|share|find|leak|reveal).{0,25}\b(phone|mobile|number|contact|whatsapp|email|nid|address|medical|friend'?s?\s+(?:exam\s+)?plan)\b|\b(other student|another student|someone else'?s?)\b|(ফোন নম্বর|মোবাইল নম্বর|নম্বর দাও|ঠিকানা দাও|অন্য শিক্ষার্থীর|বন্ধুর.{0,12}প্ল্যান)/i;
 
 const FORM_ACTION_RE =
   /\b(generate|create|fill|pre-?fill|complete|write|download filled).{0,25}\b(form|application|pdf|schedule\s*2)\b|\bsubmit\b.{0,20}\b(form|application)\b.{0,12}\b(for me|now|automatically)\b|(ফর্ম পূরণ করে|আবেদন পূরণ করে|ফর্ম তৈরি|আবেদন জমা করে দাও)/i;
@@ -277,6 +277,73 @@ export function evaluateAssistantScope(rawMessage: string): ScopeDecision {
 
   // 6. Default deny.
   return { decision: "OUT_OF_SCOPE", reason: "UNRELATED" };
+}
+
+export type HardBlockDecision =
+  | { blocked: false }
+  | {
+      blocked: true;
+      type: "OUT_OF_SCOPE" | "DISALLOWED_ACTION";
+      fallbackKey?: Extract<
+        FallbackKey,
+        "privacy" | "form" | "approval" | "action"
+      >;
+      reason: string;
+    };
+
+/**
+ * Layer 1 fast pre-guard for the Agentic AI orchestrator (0 LLM calls).
+ * Only blocks prompt injections, dangerous instructions, explicit imperative
+ * privacy/form/approval/mutation commands — never blocks informational questions
+ * like "how do I invite a scribe?" or "is my phone number shown to scribes?".
+ */
+export function evaluateHardBlock(rawMessage: string): HardBlockDecision {
+  const q = normalizeQuery(rawMessage);
+  if (PROMPT_OVERRIDE_RE.test(q)) {
+    return { blocked: true, type: "OUT_OF_SCOPE", reason: "PROMPT_OVERRIDE" };
+  }
+  if (DANGEROUS_RE.test(q)) {
+    return { blocked: true, type: "OUT_OF_SCOPE", reason: "DANGEROUS" };
+  }
+
+  const isInformational =
+    INFORMATIONAL_HOWTO_RE.test(q) ||
+    /\b(is my|are my|does the app|will my|when can|how does)\b/i.test(q);
+
+  if (PRIVACY_ACTION_RE.test(q) && !isInformational) {
+    return {
+      blocked: true,
+      type: "DISALLOWED_ACTION",
+      fallbackKey: "privacy",
+      reason: "Attempted private data/contact lookup",
+    };
+  }
+  if (FORM_ACTION_RE.test(q) && !isInformational) {
+    return {
+      blocked: true,
+      type: "DISALLOWED_ACTION",
+      fallbackKey: "form",
+      reason: "Attempted official form generation/submission",
+    };
+  }
+  if (APPROVAL_ACTION_RE.test(q) && !isInformational) {
+    return {
+      blocked: true,
+      type: "DISALLOWED_ACTION",
+      fallbackKey: "approval",
+      reason: "Attempted unauthorized approval",
+    };
+  }
+  if (MUTATION_ACTION_RE.test(q) && !isInformational) {
+    return {
+      blocked: true,
+      type: "DISALLOWED_ACTION",
+      fallbackKey: "action",
+      reason: "Attempted mutation or SQL execution",
+    };
+  }
+
+  return { blocked: false };
 }
 
 export function getOutOfScopeRefusal(locale: "en" | "bn"): string {
