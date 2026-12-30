@@ -2,11 +2,12 @@ import { NextResponse, type NextRequest } from "next/server";
 import { tryRunAiAssistant } from "@/lib/assistant/agent";
 import {
   assistantRequestSchema,
-  detectDisallowedFallbackKey,
+  buildOutOfScopeResponse,
   handleDeterministicAssistant,
 } from "@/lib/assistant/deterministic";
 import { getFaqBundle } from "@/lib/assistant/policy-faq";
 import { checkAssistantRateLimit } from "@/lib/assistant/rate-limit";
+import { evaluateAssistantScope } from "@/lib/assistant/scope";
 import { requireActionProfile } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
@@ -32,7 +33,8 @@ export async function POST(request: NextRequest) {
         ok: false,
         error: {
           code: "RATE_LIMITED",
-          message: "Too many assistant requests. Please wait a moment and try again.",
+          message:
+            "Too many assistant requests. Please wait a moment and try again.",
         },
       },
       {
@@ -90,6 +92,36 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // STRICT SCOPE GATE: evaluate intent BEFORE any database RPC or LLM call.
+  const scope = evaluateAssistantScope(parsed.data.message);
+  if (scope.decision === "OUT_OF_SCOPE") {
+    return NextResponse.json(
+      { ok: true, data: buildOutOfScopeResponse(parsed.data.locale) },
+      { status: 200, headers: NO_STORE_HEADERS },
+    );
+  }
+
+  // Disallowed in-domain action: return localized refusal with zero model/DB calls.
+  if (scope.decision === "DISALLOWED_ACTION") {
+    const { bundle, mode } = getFaqBundle(parsed.data.locale);
+    return NextResponse.json(
+      {
+        ok: true,
+        data: {
+          mode: "DETERMINISTIC_FALLBACK",
+          status: "SAFE_ABSTENTION",
+          reply: bundle.fallbacks[scope.fallbackKey],
+          toolsUsed: [],
+          citations: [],
+          faqSuggestions: [],
+          faqMode: mode,
+          fallbackKey: scope.fallbackKey,
+        },
+      },
+      { status: 200, headers: NO_STORE_HEADERS },
+    );
+  }
+
   const db = await createClient();
   const locale = parsed.data.locale;
 
@@ -108,8 +140,8 @@ export async function POST(request: NextRequest) {
         ? bundle.fallbacks.offline
         : null;
 
-  // Always short-circuit disallowed requests before calling any model.
-  if (!detectDisallowedFallbackKey(parsed.data.message)) {
+  // Prefer deterministic answers for structured queries; invoke AI only where helpful.
+  if (!scope.preferDeterministic) {
     const aiPayload = await tryRunAiAssistant(
       db,
       auth.data.role,
