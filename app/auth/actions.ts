@@ -1,0 +1,51 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { getPublicEnv, isSupabaseConfigured } from "@/lib/env";
+import { createClient } from "@/lib/supabase/server";
+import { home, requireProfile } from "@/lib/auth/session";
+
+const credentials = z.object({
+  email: z.string().trim().email(),
+  password: z.string().min(1).max(256),
+});
+
+export async function signIn(form: FormData) {
+  if (!isSupabaseConfigured()) redirect("/auth/sign-in?error=not_configured");
+  const input = credentials.safeParse(Object.fromEntries(form));
+  if (!input.success) redirect("/auth/sign-in?error=credentials");
+  const db = await createClient();
+  const { error } = await db.auth.signInWithPassword(input.data);
+  if (error) redirect("/auth/sign-in?error=credentials");
+  redirect(home[(await requireProfile()).role]);
+}
+
+export async function signUp(form: FormData) {
+  if (!isSupabaseConfigured()) redirect("/auth/sign-up?error=not_configured");
+  const input = credentials.extend({
+    display_name: z.string().trim().min(1).max(80),
+    role: z.enum(["STUDENT", "SCRIBE"]),
+    password: z.string().min(8).max(256),
+  }).safeParse(Object.fromEntries(form));
+  if (!input.success) redirect("/auth/sign-up?error=registration");
+  const { email, password, display_name, role } = input.data;
+  const db = await createClient();
+  const { data, error } = await db.auth.signUp({
+    email, password,
+    options: {
+      data: { display_name, role },
+      emailRedirectTo: new URL("/auth/callback", getPublicEnv().NEXT_PUBLIC_SITE_URL).href,
+    },
+  });
+  if (error) redirect("/auth/sign-up?error=registration");
+  if (!data.session) redirect("/auth/sign-in?check=email");
+  redirect(home[(await requireProfile()).role]);
+}
+
+export async function signOut() {
+  const db = await createClient();
+  const { error } = await db.auth.signOut({ scope: "local" });
+  if (error) throw new Error("Unable to sign out. Please retry.");
+  redirect("/auth/sign-in");
+}

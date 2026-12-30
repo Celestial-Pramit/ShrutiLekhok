@@ -47,7 +47,6 @@ export type AuthorityStatus = (typeof AUTHORITY_STATUSES)[number];
 
 export const AUTHORITY_SOURCES = [
   "STUDENT_REPORTED",
-  "ADMIN_EVIDENCE_REVIEWED",
 ] as const;
 export type AuthoritySource = (typeof AUTHORITY_SOURCES)[number];
 

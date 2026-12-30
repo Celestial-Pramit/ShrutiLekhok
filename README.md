@@ -4,7 +4,15 @@
 
 **Document set:** 2.0 • Pre-development source of truth • 31 December 2026  
 **Context:** Bangladesh public and class examinations; SEU CS SPARK 2026, Domain B / SDG 10  
-**Status:** Design and implementation plan, not operational software.
+**Status** Phase 1 integration in progress. Auth and database migrations are implemented but unverified. Dashboard content and later features remain placeholders.
+
+## Local setup
+
+Use Node.js 20.9 or newer. Run `npm ci`, copy `.env.example` to `.env.local` and configure the public Supabase URL, publishable key and site URL. Allow the site's `/auth/callback` URL in Supabase Auth. Apply the identity migration before creating users. Follow the [database handoff](docs/DATABASE_DESIGN.md) for the remaining migrations and restricted admin provisioning. Run `npm run dev`.
+
+The profile role controls the landing page. Check session and ownership again inside every protected data operation. Layout checks alone cannot authorize server actions.
+
+Codex assisted with database design, SQL migrations, integration and authentication code. The team must review these changes and complete the dependency and AI disclosures before submission.
 
 ShrutiLekhok bridges students and families with prospective scribes through policy-aware discovery, private invitations, primary/optional backup coordination, private messaging, consent-based contact reveal, and a student-managed live preparation timeline. An agentic query assistant explains vetted policy and next steps. A privacy-preserving district heatmap highlights broad availability gaps. Examination authorities make all formal decisions independently.
 

@@ -18,6 +18,7 @@ export const EDUCATION_LEVELS = [
   "HONOURS_2ND_YEAR",
   "HONOURS_3RD_YEAR",
   "BACHELORS_HONOURS",
+  "MASTERS_AND_ABOVE",
   "TEACHER",
 ] as const;
 

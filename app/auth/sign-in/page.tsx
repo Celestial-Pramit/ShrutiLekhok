@@ -1,13 +1,7 @@
-import { PagePlaceholder } from "@/components/shared/page-placeholder";
+import { AuthForm } from "@/components/shared/auth-form";
 
-export default function SignInPage() {
-  return (
-    <PagePlaceholder
-      title="Sign in"
-      route="/auth/sign-in"
-      accessLabel="Public"
-      description="Supabase authentication sign-in with allowed internal redirects only."
-      docRef="docs/ARCHITECTURE_AND_ERD.md §14"
-    />
-  );
+export default function Page({ searchParams }: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  return <AuthForm register={false} searchParams={searchParams} />;
 }

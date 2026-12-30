@@ -1,13 +1,7 @@
-import { PagePlaceholder } from "@/components/shared/page-placeholder";
+import { AuthForm } from "@/components/shared/auth-form";
 
-export default function SignUpPage() {
-  return (
-    <PagePlaceholder
-      title="Create account"
-      route="/auth/sign-up"
-      accessLabel="Public"
-      description="Role-aware registration flow. Roles are enforced server-side and via Supabase RLS; browser-supplied role values are never trusted."
-      docRef="docs/PRD.md FR-01 & docs/ARCHITECTURE_AND_ERD.md §14"
-    />
-  );
+export default function Page({ searchParams }: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  return <AuthForm register={true} searchParams={searchParams} />;
 }

@@ -28,6 +28,8 @@ export function getPublicEnv(): PublicEnv {
   return publicEnvSchema.parse({
     NEXT_PUBLIC_SUPABASE_URL: normalizeEmpty(process.env.NEXT_PUBLIC_SUPABASE_URL),
     NEXT_PUBLIC_SUPABASE_ANON_KEY: normalizeEmpty(
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    ) ?? normalizeEmpty(
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     ),
     NEXT_PUBLIC_SITE_URL: normalizeEmpty(process.env.NEXT_PUBLIC_SITE_URL),
@@ -45,7 +47,7 @@ export function requirePublicSupabaseEnv(): { url: string; anonKey: string } {
   const env = getPublicEnv();
   if (!env.NEXT_PUBLIC_SUPABASE_URL || !env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
     throw new Error(
-      "Supabase is not configured. Copy .env.example to .env.local and set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
+      "Configure NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in .env.local.",
     );
   }
   return {
@@ -59,11 +61,7 @@ export function getServerEnv(): ServerEnv {
     throw new Error("getServerEnv() must never be called from browser code.");
   }
   return serverEnvSchema.parse({
-    NEXT_PUBLIC_SUPABASE_URL: normalizeEmpty(process.env.NEXT_PUBLIC_SUPABASE_URL),
-    NEXT_PUBLIC_SUPABASE_ANON_KEY: normalizeEmpty(
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-    ),
-    NEXT_PUBLIC_SITE_URL: normalizeEmpty(process.env.NEXT_PUBLIC_SITE_URL),
+    ...getPublicEnv(),
     SUPABASE_SERVICE_ROLE_KEY: normalizeEmpty(process.env.SUPABASE_SERVICE_ROLE_KEY),
     AI_ENABLED: normalizeEmpty(process.env.AI_ENABLED),
     AI_MODEL: normalizeEmpty(process.env.AI_MODEL),
