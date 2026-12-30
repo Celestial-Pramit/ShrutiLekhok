@@ -97,7 +97,7 @@ const MUTATION_ACTION_RE =
 
 // Domain context anchor required for generic words ("extra time", "backup", "account", "policy", "status", "writer", etc.).
 const DOMAIN_ANCHOR_RE =
-  /\b(scribes?|shrutilekhok|shrutil?ekhok|ssc|hsc|class\s*[5-9]|class\s*10|honours|masters|primary|exam|examination|porikkha|board|education board|schedule\s*2|tofsil|dictat|disabilit|attestation|centre|center|plan|heatmap|platform verification|authority approval|whatsapp)\b|(শ্রুতিলেখক|পরীক্ষা|পরীক্ষার্থী|বোর্ড|তফসিল|প্রত্যয়ন|কেন্দ্র|এসএসসি|এইচএসসি|অনার্স|মাস্টার্স|হিটম্যাপ|হোয়াটসঅ্যাপ|আবেদন কোথায় জমা|কাগজপত্র)/i;
+  /\b(scribes?|shrutilekhok|shrutil?ekhok|ssc|hsc|class\s*[5-9]|class\s*10|honours|masters|primary|exam|examination|porikkha|board|education board|schedule\s*2|tofsil|dictat|disabilit|attestation|centre|center|plan|heatmap|platform verification|authority approval|whatsapp)\b|(শ্রুতিলেখক|পরীক্ষা|পরীক্ষার্থী|বোর্ড|তফসিল|প্রত্যয়ন|কেন্দ্র|এসএসসি|এইচএসসি|অনার্স|মাস্টার্স|হিটম্যাপ|হোয়াটসঅ্যাপ|আবেদন কোথায় জমা|কাগজপত্র|কখন নম্বর)/i;
 
 // 4. Domain intent allowlist (English, Bangla, Banglish, mixed).
 const INTENT_RULES: Array<{
@@ -107,10 +107,16 @@ const INTENT_RULES: Array<{
   pattern: RegExp;
 }> = [
   {
+    intent: "PLATFORM_FEATURE",
+    preferDeterministic: true,
+    pattern:
+      /\b(create an? exam plan|how do i create.*plan|make an? exam plan|become a scribe|register as a scribe|update.*availability|add.*availability|report a problem|report abuse|flag a message|share.*impact|impact card|how does this app|how to use this app|student role|scribe role|ki kaj kore)\b|(শ্রুতিলেখক অ্যাপ|শ্রুতিলেখক হতে চাই|প্ল্যান তৈরি|ফাঁকা সময়|সমস্যা রিপোর্ট|অভিযোগ|ইমপ্যাক্ট কার্ড|ব্যাজ শেয়ার|কীভাবে ব্যবহার|ফিচার)/i,
+  },
+  {
     intent: "OWN_PLAN",
     preferDeterministic: true,
     pattern:
-      /\b(my plan|exam plan|create an exam plan|next step|what is left|left before|checklist|timeline|reported ready|plan summary|amar plan|ki baki|amar porikkhar plan|amar checklist|plan status)\b|(আমার প্ল্যান|কী বাকি|পরবর্তী ধাপ|প্রস্তুতি|চেকলিস্ট|টাইমলাইন|অগ্রগতি|আমার পরীক্ষার প্ল্যান)/i,
+      /\b(my plan|exam plan|next step|what is left|left before|checklist|timeline|reported ready|plan summary|amar plan|ki baki|amar porikkhar plan|amar checklist|plan status)\b|(আমার প্ল্যান|কী বাকি|পরবর্তী ধাপ|প্রস্তুতি|চেকলিস্ট|টাইমলাইন|অগ্রগতি|আমার পরীক্ষার প্ল্যান)/i,
   },
   {
     intent: "EXTRA_TIME",
@@ -168,7 +174,7 @@ const INTENT_RULES: Array<{
     preferDeterministic: true,
     requiresDomainAnchor: true,
     pattern:
-      /\b(verif|platform verification|in-?person review|privacy|contact reveal|contact a confirmed|messaging|in-app message|block|report|moderation|whatsapp rule|private invite|gopon|nirapotta)\b|(ভেরিফিকেশন|যাচাই|গোপনীয়তা|নিরাপত্তা|ব্লক|রিপোর্ট|মেসেজ|হোয়াটসঅ্যাপ|ব্যক্তিগত আমন্ত্রণ|যোগাযোগ করতে)/i,
+      /\b(verif|platform verification|in-?person review|privacy|contact reveal|contact a confirmed|messaging|in-app message|block|report|moderation|whatsapp rule|private invite|gopon|nirapotta)\b|(ভেরিফিকেশন|যাচাই|গোপনীয়তা|নিরাপত্তা|ব্লক|রিপোর্ট|মেসেজ|হোয়াটসঅ্যাপ|ব্যক্তিগত আমন্ত্রণ|যোগাযোগ করতে|কখন নম্বর)/i,
   },
   {
     intent: "POLICY",
@@ -180,8 +186,7 @@ const INTENT_RULES: Array<{
   {
     intent: "PLATFORM_FEATURE",
     preferDeterministic: true,
-    pattern:
-      /\b(shrutilekhok|become a scribe|register as a scribe|update.*availability|how does this app|how to use this app|student role|scribe role|ki kaj kore)\b|(শ্রুতিলেখক অ্যাপ|শ্রুতিলেখক হতে চাই|ফাঁকা সময়|কীভাবে ব্যবহার|ফিচার)/i,
+    pattern: /\b(how does shrutilekhok work|shrutilekhok)\b/i,
   },
 ];
 

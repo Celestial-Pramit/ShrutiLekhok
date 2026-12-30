@@ -7,6 +7,7 @@ import {
   type AssistantResponsePayload,
   type AssistantUsage,
 } from "@/lib/assistant/deterministic";
+import { validateGeneratedAnswer } from "@/lib/assistant/grounding-guard";
 import { suggestFaqs, type PolicyBundle } from "@/lib/assistant/policy-faq";
 import { hasSensitiveData } from "@/lib/assistant/privacy";
 import type { ScopeIntent } from "@/lib/assistant/scope";
@@ -177,6 +178,10 @@ export async function tryRunAiAssistant(
     });
 
     if (!generated) return null;
+
+    // Validate generated text contains no invented URLs or section/schedule refs.
+    const check = validateGeneratedAnswer(generated.text, searchRes.data);
+    if (!check.ok) return null;
 
     return {
       mode: "AI_WITH_TOOLS",

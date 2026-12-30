@@ -13,7 +13,7 @@ const serverEnvSchema = publicEnvSchema.extend({
     .default("false")
     .transform((value) => value === "true"),
   AI_PROVIDER: z.enum(["deepseek", "gemini"]).default("deepseek"),
-  AI_MODEL: z.string().min(1).default("deepseek-v4.1-flash:free"),
+  AI_MODEL: z.string().min(1).optional(),
   TOKEN_HARBOR_BASE_URL: z
     .string()
     .url()
@@ -23,7 +23,9 @@ const serverEnvSchema = publicEnvSchema.extend({
 });
 
 export type PublicEnv = z.infer<typeof publicEnvSchema>;
-export type ServerEnv = z.infer<typeof serverEnvSchema>;
+export type ServerEnv = Omit<z.infer<typeof serverEnvSchema>, "AI_MODEL"> & {
+  AI_MODEL: string;
+};
 
 function normalizeEmpty(value: string | undefined): string | undefined {
   if (!value || value.trim() === "") return undefined;
@@ -66,7 +68,7 @@ export function getServerEnv(): ServerEnv {
   if (typeof window !== "undefined") {
     throw new Error("getServerEnv() must never be called from browser code.");
   }
-  return serverEnvSchema.parse({
+  const parsed = serverEnvSchema.parse({
     ...getPublicEnv(),
     SUPABASE_SERVICE_ROLE_KEY: normalizeEmpty(
       process.env.SUPABASE_SERVICE_ROLE_KEY,
@@ -80,4 +82,15 @@ export function getServerEnv(): ServerEnv {
       process.env.GOOGLE_GENERATIVE_AI_API_KEY,
     ),
   });
+
+  // Provider-specific model defaults when AI_MODEL is unset.
+  const defaultModel =
+    parsed.AI_PROVIDER === "gemini"
+      ? "gemini-2.5-flash"
+      : "deepseek-v4.1-flash:free";
+
+  return {
+    ...parsed,
+    AI_MODEL: parsed.AI_MODEL ?? defaultModel,
+  };
 }
