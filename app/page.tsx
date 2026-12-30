@@ -16,63 +16,68 @@ import { OFFICIAL_RESOURCES } from "@/config/official-resources";
 export default function HomePage() {
   return (
     <div className="-mx-4 -my-8 sm:-mx-6 sm:-my-10">
-      {/* HERO with interactive cobalt pixel hover canvas */}
-      <section className="cw-rule relative isolate overflow-hidden px-4 py-16 sm:px-8 sm:py-24">
+      {/* Full-bleed HERO with interactive cobalt pixel hover canvas */}
+      <section className="cw-rule relative left-1/2 isolate -ml-[50vw] w-screen overflow-hidden">
         <HeroCobaltCanvas />
 
-        <div className="relative z-10 max-w-2xl space-y-6">
-          <div className="flex flex-wrap items-center gap-3">
-            <span
-              className="cw-sticker inline-flex items-center gap-2 rounded-md bg-white px-3 py-1 text-xs font-bold text-[#0f1113]"
-              style={{ ["--sticker-rot" as string]: "-2deg" }}
-            >
-              <span className="h-2 w-2 rounded-full bg-[#12946a]" />
-              SDG 10 · Reduced Inequalities
-            </span>
-            <span className="inline-flex items-center rounded-full border border-border bg-white/90 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur-sm">
-              Bangladesh · বাংলা / English
-            </span>
-          </div>
+        <div className="cw-frame relative z-10 px-4 py-16 sm:px-8 sm:py-28">
+          <div className="max-w-2xl space-y-6">
+            <div className="flex flex-wrap items-center gap-3">
+              <span
+                className="cw-sticker inline-flex items-center gap-2 rounded-md bg-white px-3 py-1 text-xs font-bold text-[#0f1113]"
+                style={{ ["--sticker-rot" as string]: "-2deg" }}
+              >
+                <span className="h-2 w-2 rounded-full bg-[#12946a]" />
+                SDG 10 · Reduced Inequalities
+              </span>
+              <span className="inline-flex items-center rounded-full border border-border bg-white/90 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur-sm">
+                Bangladesh · বাংলা / English
+              </span>
+            </div>
 
-          <h1 className="font-display text-[clamp(34px,5vw,64px)] font-bold leading-[1.02] tracking-[-0.045em] text-[#1c2024]">
-            Every Voice Deserves to Be Written.
-          </h1>
+            <h1 className="font-display text-[clamp(34px,5vw,64px)] font-bold leading-[1.02] tracking-[-0.045em] text-[#1c2024]">
+              Every Voice Deserves to Be Written.
+            </h1>
 
-          <p className="max-w-xl text-[clamp(17px,1.5vw,20px)] leading-[1.5] text-[#1c2024]/85">
-            A physical barrier should never become an educational barrier.
-            Connect privately with policy-eligible scribes, organize exam
-            timelines, and navigate Bangladesh&apos;s official rules—with zero
-            contact exposure before confirmation.
-          </p>
+            <p className="max-w-xl text-[clamp(17px,1.5vw,20px)] leading-[1.5] text-[#1c2024]/85">
+              A physical barrier should never become an educational barrier.
+              Connect privately with policy-eligible scribes, organize exam
+              timelines, and navigate Bangladesh&apos;s official rules—with zero
+              contact exposure before confirmation.
+            </p>
 
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            <Link
-              href="/student"
-              className="cw-btn-primary inline-flex h-12 items-center justify-center gap-2 rounded-lg px-5 text-base"
-            >
-              Find a Scribe
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-            <Link
-              href="/scribe"
-              className="cw-btn-secondary inline-flex h-12 items-center justify-center rounded-lg px-5 text-base"
-            >
-              Volunteer as a Scribe
-            </Link>
-            <a
-              href={OFFICIAL_RESOURCES.officialPdfUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-12 items-center justify-center rounded-lg px-3 text-sm font-semibold text-[#0f2459] underline decoration-[#1875ee]/40 underline-offset-4 hover:decoration-[#1875ee]"
-            >
-              Official Policy PDF ↗
-            </a>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Link
+                href="/student"
+                className="cw-btn-primary inline-flex h-12 items-center justify-center gap-2 rounded-lg px-5 text-base"
+              >
+                Find a Scribe
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                href="/scribe"
+                className="cw-btn-secondary inline-flex h-12 items-center justify-center rounded-lg px-5 text-base"
+              >
+                Volunteer as a Scribe
+              </Link>
+              <a
+                href={OFFICIAL_RESOURCES.officialPdfUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-12 items-center justify-center rounded-lg bg-white/80 px-3 text-sm font-semibold text-[#0f2459] underline decoration-[#1875ee]/40 underline-offset-4 backdrop-blur-sm hover:bg-white hover:decoration-[#1875ee]"
+              >
+                Official Policy PDF ↗
+              </a>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Architectural Pixel Band Separator */}
-      <div className="cw-pixel-band" aria-hidden="true" />
+      {/* Full-bleed Architectural Pixel Band Separator */}
+      <div
+        className="cw-pixel-band relative left-1/2 -ml-[50vw] w-screen"
+        aria-hidden="true"
+      />
 
       {/* Core pillars in hairline-divided Swiss grid */}
       <section className="cw-rule px-4 py-14 sm:px-8 sm:py-16">
@@ -256,9 +261,9 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Warm Yellow Security/Trust Band (Chatwoot open-source inspired) */}
-      <section className="bg-[#ffcb47] px-4 py-12 text-[#3c2b10] sm:px-8 sm:py-14">
-        <div className="grid items-center gap-8 md:grid-cols-[1.2fr_1fr]">
+      {/* Full-bleed Warm Yellow Security/Trust Band (Chatwoot open-source inspired) */}
+      <section className="relative left-1/2 -ml-[50vw] w-screen bg-[#ffcb47] text-[#3c2b10]">
+        <div className="cw-frame grid items-center gap-8 px-4 py-12 sm:px-8 sm:py-14 md:grid-cols-[1.2fr_1fr]">
           <div className="space-y-3">
             <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#3c2b10]/80">
               Privacy &amp; Open Documentation
