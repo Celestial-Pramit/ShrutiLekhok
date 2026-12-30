@@ -269,8 +269,8 @@ export default function DocsPage() {
         <h2 className="text-xl font-semibold text-foreground">
           Technology Stack
         </h2>
-        <div className="overflow-x-auto rounded-lg border border-border bg-card">
-          <table className="w-full text-left text-sm">
+        <div className="overflow-x-auto rounded-lg border border-border bg-card [overflow-wrap:normal]">
+          <table className="w-full min-w-[460px] text-left text-sm">
             <thead className="border-b border-border bg-muted/60 text-foreground">
               <tr>
                 <th className="px-4 py-3 font-medium">Layer</th>

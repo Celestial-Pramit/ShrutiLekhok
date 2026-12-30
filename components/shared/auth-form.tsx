@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ChevronDown } from "lucide-react";
 import { signIn, signInAsDemo, signUp } from "@/app/auth/actions";
 import { getDemoQuickRoles } from "@/lib/auth/demo-access";
 
@@ -29,22 +28,32 @@ export async function AuthForm({ register, searchParams }: {
       <form action={register ? signUp : signIn} className="my-5 grid gap-4">
         {register && <>
           <label>Display name<input className={field} name="display_name" required maxLength={80} autoComplete="nickname" /></label>
-          <label className="block">
-            Account type
-            <span className="relative mt-1 block">
-              <select
-                className={`${field} mt-0 h-12 appearance-none pr-10 text-foreground`}
-                name="role"
-              >
-                <option value="STUDENT">Student</option>
-                <option value="SCRIBE">Scribe</option>
-              </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden="true"
-              />
-            </span>
-          </label>
+          <fieldset className="space-y-1.5">
+            <legend className="text-sm font-medium text-foreground">
+              Account type
+            </legend>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="flex cursor-pointer items-center gap-2 rounded-md border border-border bg-background px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted/60 has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:checked]:text-primary">
+                <input
+                  type="radio"
+                  name="role"
+                  value="STUDENT"
+                  defaultChecked
+                  className="h-4 w-4 accent-primary"
+                />
+                <span>Student</span>
+              </label>
+              <label className="flex cursor-pointer items-center gap-2 rounded-md border border-border bg-background px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted/60 has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:checked]:text-primary">
+                <input
+                  type="radio"
+                  name="role"
+                  value="SCRIBE"
+                  className="h-4 w-4 accent-primary"
+                />
+                <span>Scribe</span>
+              </label>
+            </div>
+          </fieldset>
         </>}
         <label>Email<input className={field} name="email" type="email" required autoComplete="email" /></label>
         <label>Password{register && " (at least 8 characters)"}
