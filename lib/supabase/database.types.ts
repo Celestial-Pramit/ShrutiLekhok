@@ -52,6 +52,10 @@ export type Database = {
         Returns: string
       }
       archive_exam_plan: { Args: { plan: string }; Returns: undefined }
+      check_academic_limit: {
+        Args: { candidate: string; qualification: string }
+        Returns: Json
+      }
       create_exam_plan: { Args: { details: Json }; Returns: string }
       district_bands: {
         Args: Record<PropertyKey, never>
@@ -79,6 +83,8 @@ export type Database = {
           subjects: string[]
         }[]
       }
+      get_audit_log: { Args: { page_offset?: number }; Returns: Json }
+      get_decision_history: { Args: { nomination: string }; Returns: Json }
       get_districts: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -89,16 +95,31 @@ export type Database = {
       }
       get_exam_plan: { Args: { plan: string }; Returns: Json }
       get_invitation_details: { Args: { nomination: string }; Returns: Json }
+      get_match_availability_summary: {
+        Args: { plan: string; requested_slot: string }
+        Returns: Json
+      }
+      get_messages: {
+        Args: { page_offset?: number; thread: string }
+        Returns: Json
+      }
       get_my_availability: { Args: Record<PropertyKey, never>; Returns: Json }
       get_my_contact: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_my_conversations: { Args: Record<PropertyKey, never>; Returns: Json }
       get_my_exam_plans: { Args: Record<PropertyKey, never>; Returns: Json }
       get_my_invitations: { Args: { page_offset?: number }; Returns: Json }
+      get_my_next_steps: { Args: { plan: string }; Returns: Json }
+      get_my_plan_summary: { Args: { plan: string }; Returns: Json }
+      get_my_reports: { Args: Record<PropertyKey, never>; Returns: Json }
       get_my_scribe_profile: { Args: Record<PropertyKey, never>; Returns: Json }
       get_my_verification_status: {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      get_official_link: { Args: Record<PropertyKey, never>; Returns: Json }
       get_plan_nominations: { Args: { plan: string }; Returns: Json }
+      get_reports: { Args: { page_offset?: number }; Returns: Json }
+      get_timeline: { Args: { plan: string }; Returns: Json }
       get_verification_queue: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -141,6 +162,10 @@ export type Database = {
         Args: { expiry?: string; new_scribe: string; nomination: string }
         Returns: string
       }
+      report_accommodation: {
+        Args: { outcome: string; plan: string }
+        Returns: undefined
+      }
       report_decision: {
         Args: { decision: string; nomination: string; reason?: string }
         Returns: undefined
@@ -149,13 +174,55 @@ export type Database = {
         Args: { nomination: string; plan: string }
         Returns: undefined
       }
+      report_message: {
+        Args: { details?: string; message: string; reason: string }
+        Returns: string
+      }
+      report_milestone: {
+        Args: { outcome: string; plan: string }
+        Returns: undefined
+      }
+      report_submission: {
+        Args: {
+          method?: string
+          office?: string
+          plan: string
+          reference_no?: string
+          submitted_on: string
+        }
+        Returns: undefined
+      }
       reveal_contact: { Args: { nomination: string }; Returns: string }
+      review_report: {
+        Args: { outcome: string; report: string; restrict_account?: boolean }
+        Returns: undefined
+      }
       review_scribe: {
         Args: { outcome: string; review_id: string }
         Returns: undefined
       }
+      search_policy: {
+        Args: { locale_code: string; query_text: string }
+        Returns: Json
+      }
+      send_message: {
+        Args: { content: string; request_key: string; thread: string }
+        Returns: string
+      }
+      set_checklist_item: {
+        Args: { done: boolean; item: string; plan: string }
+        Returns: undefined
+      }
       set_contact: {
         Args: { allow_reveal: boolean; phone: string }
+        Returns: undefined
+      }
+      set_phase_complete: {
+        Args: { done: boolean; phase: string; plan: string }
+        Returns: undefined
+      }
+      set_thread_block: {
+        Args: { blocked: boolean; thread: string }
         Returns: undefined
       }
       submit_verification: { Args: Record<PropertyKey, never>; Returns: string }
