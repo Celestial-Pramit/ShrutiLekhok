@@ -1,13 +1,22 @@
-import { PagePlaceholder } from "@/components/shared/page-placeholder";
+import { listMyExamPlans } from "@/app/actions/plans";
+import { AssistantChat } from "@/components/assistant/assistant-chat";
+import { requireProfile } from "@/lib/auth/session";
 
-export default function AssistantPage() {
-  return (
-    <PagePlaceholder
-      title="Policy & Preparation Assistant"
-      route="/assistant"
-      accessLabel="Signed-in user"
-      description="Read-only Bangla/English assistant using reviewed policy excerpts, deterministic eligibility checks, and own-plan next steps with safe fallback."
-      docRef="docs/PRD.md FR-13 & docs/ARCHITECTURE_AND_ERD.md §12"
-    />
-  );
+export default async function AssistantPage() {
+  const profile = await requireProfile();
+
+  let plans: Array<{ id: string; examName: string; candidateLevel: string }> =
+    [];
+  if (profile.role === "STUDENT") {
+    const result = await listMyExamPlans();
+    if (result.ok) {
+      plans = result.data.map((p) => ({
+        id: p.id,
+        examName: p.examName,
+        candidateLevel: p.candidateLevel,
+      }));
+    }
+  }
+
+  return <AssistantChat role={profile.role} plans={plans} />;
 }
