@@ -31,6 +31,7 @@ node tests/e2e/public-smoke.mjs https://shrutilekhok.vercel.app
 | `eval-assistant-live.mjs` (Token Harbor DeepSeek) | **PASS** | **7/7** synthetic fixtures, `deepseek-v4.1-flash:free` (returned `deepseek-v4.1-flash`), `avg = 1925ms`, `p95 = 2881ms`, `1313` total tokens (`1038` prompt / `275` completion). Cost unverified. |
 | `npm run build` | **PASS** | Next.js 16.5.3 Turbopack, **23/23** generated routes. |
 | `tests/e2e/public-smoke.mjs` (live prod) | **PASS** | **17/17** checks passed on `https://shrutilekhok.vercel.app` (7 public routes w/ skip link, `#main-content`, `h1`; custom 404; `/api/health`; `/api/heatmap` 64 rows; anon `POST /api/assistant` `401` + `no-store, private`; 6 protected routes gated with `private, no-store`). |
+| Live Browser UI & A11y Audit (`1440×900` & `390×844`) | **PASS (3 mobile fixes applied)** | 0 console errors, 0 hydration warnings, 0 broken assets, custom 404 & `/student` redirect verified, `/policy` PDF link + `বাংলা` toggle verified, `/heatmap` 64 rows + table + filters verified. Fixed 3 mobile issues found on `390×844`: `/docs` `<pre>` 86px horizontal overflow (`min-w-0` on `Card` + wrapped `<pre>`), `/` hero mosaic text contrast (mobile scrim), and `/auth/sign-up` `<select>` caret wrapping (`appearance-none` + positioned `ChevronDown`). |
 | Git secret scan | **PASS** | 0 tracked `.env`/credential files, 0 `sb_secret_`, 0 `AIzaSy`, 0 real `thk_` values. |
 
 ## Earlier Verified Baseline (Retained for History)

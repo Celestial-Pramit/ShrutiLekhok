@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronDown } from "lucide-react";
 import { signIn, signUp } from "@/app/auth/actions";
 
 const errors = new Map([
@@ -25,9 +26,22 @@ export async function AuthForm({ register, searchParams }: {
       <form action={register ? signUp : signIn} className="my-5 grid gap-4">
         {register && <>
           <label>Display name<input className={field} name="display_name" required maxLength={80} autoComplete="nickname" /></label>
-          <label>Account type<select className={field} name="role">
-            <option value="STUDENT">Student</option><option value="SCRIBE">Scribe</option>
-          </select></label>
+          <label className="block">
+            Account type
+            <span className="relative mt-1 block">
+              <select
+                className={`${field} mt-0 h-12 appearance-none pr-10 text-foreground`}
+                name="role"
+              >
+                <option value="STUDENT">Student</option>
+                <option value="SCRIBE">Scribe</option>
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
+            </span>
+          </label>
         </>}
         <label>Email<input className={field} name="email" type="email" required autoComplete="email" /></label>
         <label>Password{register && " (at least 8 characters)"}

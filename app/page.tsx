@@ -25,7 +25,12 @@ export default function HomePage() {
         <HeroCobaltCanvas />
 
         <div className="cw-frame pb-[clamp(40px,5vw,64px)]">
-          <div className="px-4 pb-12 pt-[clamp(44px,5.4vw,76px)] sm:px-6 sm:pb-[clamp(36px,4vw,56px)]">
+          <div className="relative px-4 pb-12 pt-[clamp(44px,5.4vw,76px)] sm:px-6 sm:pb-[clamp(36px,4vw,56px)]">
+            <div
+              className="pointer-events-none absolute inset-0 -z-0 bg-gradient-to-b from-white/90 via-white/80 to-white/40 sm:hidden"
+              aria-hidden="true"
+            />
+            <div className="relative z-10">
             <Link
               href="/policy"
               className="group -ms-2 mb-5 inline-flex items-center gap-2.5 rounded-full py-1.5 pe-3 ps-2 text-[15px] font-medium tracking-[-0.01em] text-[#1c2024] transition-colors hover:bg-[#f2f3f5]"
@@ -65,6 +70,7 @@ export default function HomePage() {
               >
                 Volunteer as a Scribe
               </Link>
+            </div>
             </div>
           </div>
 

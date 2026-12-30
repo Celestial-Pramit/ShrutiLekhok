@@ -391,10 +391,12 @@ export default function DocsPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3 text-sm text-muted-foreground">
-            <pre className="overflow-x-auto rounded-md border border-border bg-muted/60 p-3 text-xs text-foreground">
+            <pre className="max-w-full overflow-x-auto whitespace-pre-wrap break-words rounded-md border border-border bg-muted/60 p-3 text-xs text-foreground sm:whitespace-pre">
 {`npm ci
 cp .env.example .env.local
-# Set NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, NEXT_PUBLIC_SITE_URL
+# Set NEXT_PUBLIC_SUPABASE_URL,
+# NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+# and NEXT_PUBLIC_SITE_URL
 npm run dev`}
             </pre>
             <p>
