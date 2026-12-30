@@ -28,19 +28,21 @@ For the authoritative deployed SQL RPC references, see **[RPC_007_011.md](RPC_00
 | `app/api/assistant/route.ts` | `POST /api/assistant` | Signed-in | Vercel AI SDK (`ai` + `@ai-sdk/google`, configurable `AI_MODEL`) with automatic deterministic FAQ/checklist fallback |
 
 ## Assistant Response Contract (`POST /api/assistant`)
-- `mode`: `"AI_WITH_TOOLS"` or `"DETERMINISTIC_FALLBACK"`
-- `status`: `"ANSWER"` or `"SAFE_ABSTENTION"`
-- `reply`: grounded answer or localized fallback message
-- `toolsUsed`: names of scoped RPC tools executed
+- `mode`: `"AI_WITH_TOOLS"`, `"DETERMINISTIC_FALLBACK"`, or `"SCOPE_REFUSAL"`
+- `status`: `"ANSWER"`, `"SAFE_ABSTENTION"`, or `"OUT_OF_SCOPE"`
+- `reply`: grounded answer, localized refusal, or localized fallback message
+- `toolsUsed`: names of scoped RPC tools executed (always `[]` for `OUT_OF_SCOPE` / `DISALLOWED_ACTION` / PII refusal)
 - `citations`: validated `{ title, issueDate, section, url }` entries returned strictly from tool rows
-- `faqSuggestions`: up to 3 fixed bilingual FAQ items from `get_policy_faqs` / saved bundle (**never sent to the model**)
+- `faqSuggestions`: up to 3 fixed bilingual FAQ items from `get_policy_faqs` / saved `bd-2025-12-10-v2` bundle (**never sent to the model**)
 - `faqMode`: `"live"` or `"saved"`
+- `intent`: classified allowlisted intent when `ALLOW`
 - `fallbackKey`: optional key (`privacy`, `form`, `action`, `approval`, `plan`, `urgent`, `limited`, `offline`, `clarify`, `unknown`, `demo`)
 - `notice`: demo / offline / rate-limit notice string
 - `nextSteps`, `urgent`, `demoOnly`: included when relevant
 
 ## Security Notes
 - `revealConfirmedContact()` uses `unstable_noStore()` and blocks reserved synthetic demo numbers (`/^\+8801[3-9]00000\d{3}$/`) from producing `wa.me` links.
-- `get_policy_faqs` is strictly kept out of AI model tool definitions; the UI renders fixed FAQ text separately from generated answers.
-- `POST /api/assistant` enforces auth (`401`/`403`), sliding-window rate limiting (`429`), 4 KB body cap (`422`), `stepCountIs(4)`, `maxOutputTokens: 500`, 15 s timeout, and `Cache-Control: no-store, private`.
+- `get_policy_faqs` (`bd-2025-12-10-v2`, 20 BN + 20 EN unreviewed topics) is strictly kept out of AI model tool definitions; the UI renders fixed FAQ text separately with unreviewed demo labels.
+- `POST /api/assistant` enforces auth (`401`/`403`), in-process sliding-window pre-flight rate limiting (`429` + `Retry-After`) complementing globally shared PostgreSQL per-account throttles (`PT429`), bounded **UTF-8 4096-byte** streaming body validation (`413`), malformed JSON handling (`422`), strict intent allowlisting (`lib/assistant/scope.ts`), pre-model PII guard (`lib/assistant/privacy.ts`), intent-scoped tool exposure, `stepCountIs(3)`, `maxOutputTokens: 450`, 15 s timeout, and `Cache-Control: no-store, private`.
+- **Residual rate-limit limitation:** The in-memory limiter (`lib/assistant/rate-limit.ts`) is per Vercel serverless instance; global per-account enforcement is provided by PostgreSQL RPC throttles (`PT429`). No paid Redis dependency was added.
 - Error mapping (`lib/supabase/errors.ts`) maps `42501`, `PT429`, `23P01`, `PT409`, `55P03`, `40P01`, `23505`, `22023`, `23514`, `22P02`, `P0002`, and `PGRST116` without exposing SQL internals.

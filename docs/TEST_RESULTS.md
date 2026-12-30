@@ -32,3 +32,15 @@ npm run build
 Passed on disposable PostgreSQL 17 with btree_gist, migrations 001–017 and minimal Auth schema. Migration 018 only changes FAQ content and retrieval. Use a disposable copy because this experiment commits. Seed the five roles and run seed.sql. Move the HSC session back one day to overlap SSC. Invite the same primary writer to HSC and accept both invitations as that writer. Set each connection's subject to its own student. In A begin and confirm SSC without committing. In B issue the HSC confirmation. Observe A in pg_blocking_pids for B, then commit A. B returned “Recheck eligibility, schedule and consent”. One distinct association held active slots. Discard the copy.
 
 The SQL tests use owner fixture setup and simulated JWT subjects, with explicit client role changes in audit.sql. They do not replace real HTTP tests. No exhaustive race matrix, hosted load or latency measurements, full UI journey, accessibility certification, backup restore drill, real authority integration or live model quality evaluation was performed.
+
+## Backend integration verification (users/scoobydoosifat, post-08de5b0)
+
+| Check | Observed result |
+|---|---|
+| `npm run lint` | Passed (0 errors, 0 warnings). |
+| `npm run typecheck` | Passed against generated `lib/supabase/database.types.ts` (all 57 RPCs). |
+| `npm test` | **103/103** passed across 8 suites (`errors`, `foundation-config`, `validation`, `coordination-validation`, `policy-corrections`, `assistant-scope` [58 cases], `assistant-request` [7 cases], `assistant-regression` [9 cases]). |
+| `npm run test:integration` | Passed (Auth HTTP 200, `district_bands` 64 rows, anon `profiles` HTTP 401, anon `reveal_contact` HTTP 401). |
+| `tests/integration/demo-rpcs.mjs` | Passed (**29 RPC calls**, five authenticated profiles, and anonymous access). |
+| `npm run build` | Passed (Next.js 16.5.3 Turbopack, 22/22 routes). |
+| New regression checks | FAQ v2 (`bd-2025-12-10-v2`, 20 BN + 20 EN unreviewed topics, page 6 form ref), Bangla academic `WITHIN` reply, UTF-8 multibyte 4096-byte body limit (`HTTP 413`), malformed JSON (`HTTP 422`), pre-model PII guard (email/phone/NID/token), `OUT_OF_SCOPE` zero-DB refusal (`SSC math chapter 2 bujhao`), empty `search_policy` `SAFE_ABSTENTION`, and inaccessible plan localized refusal. |
