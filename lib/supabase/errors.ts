@@ -9,7 +9,9 @@ interface PgLikeError {
  * Maps PostgreSQL / PostgREST errors to safe, user-facing ActionError objects.
  * Never exposes table names, SQL statements, or internal stack traces.
  */
-export function mapDatabaseError(error: PgLikeError | null | undefined): ActionError {
+export function mapDatabaseError(
+  error: PgLikeError | null | undefined,
+): ActionError {
   const code = error?.code ?? "";
   const message = error?.message ?? "";
 
@@ -30,21 +32,22 @@ export function mapDatabaseError(error: PgLikeError | null | undefined): ActionE
         message:
           "This scribe already has an overlapping confirmed session commitment.",
       };
+    case "PT409":
+    case "55P03":
+    case "40P01":
     case "23505":
       return {
         code: "CONFLICT",
-        message: "A conflicting record already exists for this slot or account.",
+        message: "A conflicting record or concurrent change occurred. Please retry.",
       };
+    case "22023":
     case "23514":
+    case "22P02":
       return {
         code: "VALIDATION_ERROR",
         message: "The submitted values do not satisfy the required constraints.",
       };
-    case "22P02":
-      return {
-        code: "VALIDATION_ERROR",
-        message: "One or more input values are invalid.",
-      };
+    case "P0002":
     case "PGRST116":
       return {
         code: "NOT_FOUND",
