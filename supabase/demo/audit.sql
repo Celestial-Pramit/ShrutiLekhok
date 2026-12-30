@@ -40,6 +40,8 @@ begin
  begin perform * from private.audit_events; raise exception 'Audit'; exception when insufficient_privilege then null; end;
  begin perform public.review_scribe(a,'VERIFIED'); raise exception 'Admin'; exception when insufficient_privilege then null; end;
  begin perform public.get_my_next_steps(pid); raise exception 'Assistant'; exception when insufficient_privilege then null; end;
+ begin perform public.get_audit_log(); raise exception 'Audit RPC'; exception when insufficient_privilege then null; end;
+ if public.search_policy('SSC','en') is distinct from '[]'::jsonb then raise exception 'Review gate'; end if;
  begin perform public.get_messages(tid); raise exception 'Thread'; exception when insufficient_privilege then null; end;
  perform set_config('request.jwt.claim.sub',bk::text,true);
  if public.get_invitation_details(a) is not null or exists(select from public.profiles where id=sc) then raise exception 'Scribe scope'; end if;
@@ -62,10 +64,25 @@ begin
  perform public.report_help(past,old_a);
  reset role;
  if (select count(*) from private.scribe_help_reports where exam_plan_id=past and revoked_at is null)<>1 then raise exception 'Credit'; end if;
+ -- Another current nominee cannot occupy both slots. Failed replacement must restore the first booking.
+ begin perform public.replace_scribe(a,bk); raise exception 'Duplicate slot';
+ exception when unique_violation then null; end;
+ if not exists(select from private.commitment_slots where active and association_id=a) then raise exception 'Lost booking'; end if;
+ perform public.report_decision(a,'APPROVED');
+ if exists(select from public.plan_progress(pid) where reported_ready) then raise exception 'Premature readiness'; end if;
+ perform public.report_milestone(pid,'MISSED');
+ if exists(select from private.ceilings c join private.policy_versions v on v.id=c.policy_version_id
+ where v.active and c.maximum is not null and public.check_academic_limit(c.candidate_level,c.maximum)->>'result' is distinct from 'WITHIN')
+ then raise exception 'Ceiling boundary'; end if;
  update private.exam_sessions set planned_extra_minutes=35 where exam_plan_id=pid and planned_extra_minutes=30;
  if not exists(select from private.exam_plan_scribes where id=a and availability_status='RECHECK_REQUIRED')
  or (select milestone_date from public.plan_progress(pid)) is distinct from
  (select (min(start_at) at time zone 'Asia/Dhaka')::date-7 from private.exam_sessions where exam_plan_id=pid) then raise exception 'Schedule'; end if;
+ perform set_config('request.jwt.claim.sub',st::text,true);
+ if exists(select from private.exam_plans where id=pid and milestone_outcome is not null) or
+ not exists(select from private.exam_plan_scribes where id=a and authority_status='APPROVED') then raise exception 'Changed decision or stale milestone'; end if;
+ begin perform public.nomination_action(a,'CONFIRM'); raise exception 'Skipped reconfirmation';
+ exception when raise_exception then if sqlerrm<>'Action unavailable' then raise; end if; end;
  perform set_config('request.jwt.claim.sub',sc::text,true);
  perform public.nomination_action(a,'RECHECK');
  perform set_config('request.jwt.claim.sub',st::text,true);
