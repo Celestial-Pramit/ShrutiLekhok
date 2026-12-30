@@ -12,7 +12,8 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:integration": "node tests/integration/auth-and-rls.test.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

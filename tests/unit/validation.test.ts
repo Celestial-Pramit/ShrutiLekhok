@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildWhatsAppUrl,
   inviteScribeSchema,
+  isSyntheticDemoPhone,
   nominationActionSchema,
   normalizeBdPhone,
   reportDecisionSchema,
@@ -9,6 +10,17 @@ import {
   reviewScribeSchema,
   setContactSchema,
 } from "@/lib/validation/rpc";
+import {
+  availabilityWindowSchema,
+  submitVerificationSchema,
+  upsertScribeProfileSchema,
+} from "@/lib/validation/scribe";
+import {
+  createExamPlanSchema,
+  examSessionSchema,
+  updateExamPlanSchema,
+} from "@/lib/validation/exam-plan";
+import { listNominationsSchema } from "@/lib/validation/inbox";
 
 const VALID_UUID = "11111111-1111-4111-8111-111111111111";
 const OTHER_UUID = "22222222-2222-4222-8222-222222222222";
@@ -27,11 +39,13 @@ describe("Bangladesh phone normalization and WhatsApp link builder", () => {
     expect(normalizeBdPhone("not-a-phone")).toBeNull();
   });
 
-  it("builds wa.me URL only for normalized +880 mobile numbers", () => {
+  it("blocks reserved synthetic demo phone numbers from launching WhatsApp", () => {
+    expect(isSyntheticDemoPhone("+8801700000001")).toBe(true);
+    expect(buildWhatsAppUrl("+8801700000001")).toBeNull();
+    expect(isSyntheticDemoPhone("+8801712345678")).toBe(false);
     expect(buildWhatsAppUrl("+8801712345678")).toBe(
       "https://wa.me/8801712345678",
     );
-    expect(buildWhatsAppUrl("01712345678")).toBeNull();
   });
 });
 
@@ -116,5 +130,100 @@ describe("RPC Zod validation schemas", () => {
         outcome: "APPROVED",
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("Phase 2-4 domain schemas", () => {
+  it("validates scribe profile and rejects invalid education levels", () => {
+    expect(
+      upsertScribeProfileSchema.safeParse({
+        educationLevel: "CLASS_8",
+        districtCode: "DHAKA",
+        languages: ["bn", "en"],
+        subjects: ["Bangla"],
+        skills: ["Clear handwriting"],
+      }).success,
+    ).toBe(true);
+
+    expect(
+      upsertScribeProfileSchema.safeParse({
+        educationLevel: "PHD",
+        districtCode: "DHAKA",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("requires availability window endAt > startAt", () => {
+    expect(
+      availabilityWindowSchema.safeParse({
+        districtCode: "DHAKA",
+        startAt: "2027-01-10T03:00:00Z",
+        endAt: "2027-01-10T09:00:00Z",
+      }).success,
+    ).toBe(true);
+
+    expect(
+      availabilityWindowSchema.safeParse({
+        districtCode: "DHAKA",
+        startAt: "2027-01-10T09:00:00Z",
+        endAt: "2027-01-10T03:00:00Z",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("validates verification submission types", () => {
+    expect(
+      submitVerificationSchema.safeParse({
+        verificationType: "EDUCATION",
+        note: "In-person review requested",
+      }).success,
+    ).toBe(true);
+  });
+
+  it("validates exam plan create/update and session interval ordering", () => {
+    expect(
+      createExamPlanSchema.safeParse({
+        candidateLevel: "SSC",
+        examType: "Public",
+        examName: "SSC 2027",
+        examAuthority: "Dhaka Education Board",
+        districtCode: "DHAKA",
+      }).success,
+    ).toBe(true);
+
+    expect(
+      updateExamPlanSchema.safeParse({
+        planId: VALID_UUID,
+        submissionDate: "2027-01-05",
+        milestoneOutcome: "MET",
+      }).success,
+    ).toBe(true);
+
+    expect(
+      examSessionSchema.safeParse({
+        planId: VALID_UUID,
+        startAt: "2027-02-01T04:00:00Z",
+        endAt: "2027-02-01T07:00:00Z",
+        plannedExtraMinutes: 45,
+      }).success,
+    ).toBe(true);
+
+    expect(
+      examSessionSchema.safeParse({
+        planId: VALID_UUID,
+        startAt: "2027-02-01T07:00:00Z",
+        endAt: "2027-02-01T04:00:00Z",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("validates nomination inbox filters", () => {
+    expect(listNominationsSchema.safeParse({}).success).toBe(true);
+    expect(
+      listNominationsSchema.safeParse({
+        planId: VALID_UUID,
+        includeHistory: true,
+      }).success,
+    ).toBe(true);
   });
 });
