@@ -2,45 +2,51 @@
 
 **Slogan:** *Every Voice Deserves to Be Written.*
 
-The ShrutiLekhok assistant is a lightweight, strictly domain-restricted bilingual (Bangla/English/Banglish) helper. It is **not** a general-purpose chatbot or autonomous agent.
+The ShrutiLekhok assistant is a **real, lightweight, read-only tool-calling Agentic AI MVP** powered by **DeepSeek via Token Harbor** (`deepseek-v4.1-flash:free`, native OpenAI-format `tools` / `tool_calls`), with an optional Google Gemini provider (`no automatic cross-provider failover`) and a deterministic fallback whenever AI is disabled or unavailable.
 
 ## Request Pipeline
 
 ```text
-Authenticated browser / client
-  -> POST /api/assistant (4096-byte UTF-8 cap, rate limit, Zod schema)
-  -> Scope validation (lib/assistant/scope.ts — 12 allowlisted intents + AMBIGUOUS)
-  -> Privacy validation (lib/assistant/privacy.ts — PII/token/NID block)
-  -> Approved evidence retrieval (session-scoped Supabase RPCs / verified platform guides)
-  -> Optional constrained DeepSeek (Token Harbor) or optional Gemini (no auto failover)
-  -> Post-model grounding guard (lib/assistant/grounding-guard.ts — URLs, §N(sub), Schedule N, EN/BN numbers)
-  -> Server-side citation attachment (never model-invented URLs or sections)
-  -> Safe localized response (ANSWER / SAFE_ABSTENTION / OUT_OF_SCOPE)
+Authenticated browser (/assistant — EN/BN toggle, bounded 6-turn history, tool chips)
+  -> POST /api/assistant (Auth 401, sliding-window rate limit, 8192-byte UTF-8 cap, Zod)
+  -> Layer 1 Fast Local Pre-Guard (0 LLM calls, 0 DB calls):
+       PII/NID/phone/email/token block + prompt override + dangerous + imperative write/privacy demands
+       (preserves informational questions like "how do I invite?" or "is my phone shown?")
+  -> Bounded Prefetch (counts toward 8-call tool budget, seeds duplicate-call set, ≤4KB):
+       search_policy (first-look) + get_my_plan_and_steps (if STUDENT with selectedPlanId)
+  -> Bounded DeepSeek Agent Loop (max 4 rounds · max 8 tool calls · 25s turn deadline · 1× 503/empty/length retry):
+       Final round omits tools to force grounded synthesis
+  -> 7 Strict Read-Only Tools (Zod .strict(), readOnly: true, 2KB cap, duplicate-call blocking)
+  -> Output Sanitizer & Post-Model Grounding Check:
+       Strip <think> / <DSML> tags, catch REFUSE_OUT_OF_SCOPE sentinel,
+       validate URLs, §N(sub), Schedule N, and BN-normalized numbers against CURRENT-TURN tool evidence only
+  -> Grounded Reply + Mode Badge + Tool Chips + Honest Draft Policy Badge
 ```
 
-## Five Approved Knowledge Sources
+## Seven Allowlisted Read-Only Tools (`lib/assistant/agent-tools.ts`)
 
-1. Official Bangladesh scribe policy (2025 PDF + Schedule 2, pages 6–8).
-2. Approved government and education board notices (`public.search_policy`, human-reviewed only; `LIMIT 5` per query).
-3. ShrutiLekhok supplied FAQ knowledge base (`bd-2025-12-10-v2`, **0/40 human-reviewed** — displayed separately via `get_policy_faqs` / saved bundle, **never** sent to any model).
-4. Verified ShrutiLekhok application documentation (`lib/assistant/platform-guides.ts`, 8 EN/BN workflow guides).
-5. Authenticated student's own permitted exam-plan data (`get_my_next_steps`, `get_match_availability_summary`).
-
-## Provider Configuration (Server-Only)
-
-| Variable | Default | Purpose |
+| Tool | Source / Auth Scope | Purpose |
 |---|---|---|
-| `AI_ENABLED` | `false` | Enables optional external model generation |
-| `AI_PROVIDER` | `deepseek` | Selects `"deepseek"` (Token Harbor) or `"gemini"` — **no cross-provider failover** |
-| `AI_MODEL` | `deepseek-v4.1-flash:free` | Confirmed Token Harbor model identifier (Gemini default: `gemini-2.5-flash`) |
-| `TOKEN_HARBOR_BASE_URL` | `https://tokenharbor.ai/v1` | OpenAI-compatible Token Harbor endpoint |
-| `TOKEN_HARBOR_API_KEY` | *(required for live DeepSeek)* | Server-only secret (`.env.local` and `test.env` are gitignored) |
-| `GOOGLE_GENERATIVE_AI_API_KEY` | *(optional)* | Used only when `AI_PROVIDER=gemini` |
+| `search_policy` | `public.search_policy()` first; falls back while `0/40` to audited `bd-2025-12-10-v2` + verified PDF notes (`§6`, `§13`, `§14`) tagged `DRAFT_PENDING_HUMAN_REVIEW` | Searches official policy rules, attachments, duties, honorarium, and 7-working-day grievance redressal. |
+| `check_academic_limit` | Supabase RPC `public.check_academic_limit` | Deterministic Schedule 1 ceiling check (`WITHIN` / `EXCEEDS` / `UNKNOWN`). |
+| `calculate_extra_time` | Pure server-side TypeScript math (`§9(1)`) | Exact proportional extra time (`1/4`, `15 min/60-min hr`, `10 min` floor; e.g., `50m → 12.5m`, `35m → 10m`). |
+| `get_my_plan_and_steps` | Supabase RPC `public.get_my_next_steps` (`STUDENT` + pinned `selectedPlanId` only) | Reads active plan summary, pending checklist items, and 7-day urgency flag (IDs/PII stripped). |
+| `get_match_availability` | Supabase RPC `public.get_match_availability_summary` (`STUDENT` + pinned `selectedPlanId` only) | Eligible verified scribe count for `PRIMARY` or `BACKUP` slot. |
+| `get_platform_guide` | Verified ShrutiLekhok workflow docs (`platform-guides.ts`) | Explains workflows, routes, privacy/WhatsApp consent rules, impact cards, and admin moderation. |
+| `get_district_band` | Supabase RPC `public.district_bands()` (public aggregate) | Looks up privacy-suppressed 14-day district bands (supports EN/BN & legacy spellings like `Chittagong`, `Comilla`). |
 
-## Key Safety Controls
+## Hard Guarantees vs. Model-Led Behavior
 
-- **Zero-cost refusal:** `OUT_OF_SCOPE`, `AMBIGUOUS`, `DISALLOWED_ACTION`, and PII-containing inputs return immediately with **zero** database RPCs and **zero** LLM calls.
-- **No eligibility state leakage:** `candidateLevel`/`scribeEducationLevel` are sent only on explicit **Check eligibility** clicks, cleared on **Clear**, and executed on the server only when `scope.intent === "ELIGIBILITY"`.
-- **Unified post-model grounding guard:** Both DeepSeek and optional Gemini branches run `validateGeneratedAnswer()` against the exact retrieved approved passages — rejecting invented URLs, fabricated sections or sub-clauses (`§N(sub)`, `ধারা N(sub)`), fabricated schedules, and ungrounded EN/BN numbers (with `issue_date` excluded from the standalone numeric pool).
-- **Bounded requests:** Authenticated `requireActionProfile()`, sliding-window rate limiter (`20 req/min/instance`) complementing global PostgreSQL throttles (`PT429`), UTF-8 **4096-byte** streaming body cap (`413`), 15 s timeout, and `max_tokens: 450`.
-- **No secrets or PII to providers:** Emails, phone numbers, NID-length IDs, and auth tokens are blocked before any external call.
+| Layer | Enforced By | Type |
+|---|---|---|
+| Auth, role & tenant isolation | `requireActionProfile()` + session-scoped Supabase client + server-pinned `selectedPlanId` | **Hard (code/DB)** |
+| Input minimization & secret blocking | `privacy.ts` + `evaluateHardBlock()` (0 LLM calls) + server-side history re-sanitization | **Hard (code)** |
+| Zero write actions / side effects | Tool registry enforces `readOnly: true` + Zod `.strict()` schemas + duplicate blocking | **Hard (code)** |
+| Deterministic eligibility & extra-time math | `check_academic_limit` RPC + `calculate_extra_time` TS fn | **Hard (code/DB)** |
+| Output safety & grounding | Strip `<think>`/`<DSML>`, `validateAgainstEvidence()` on current-turn tool evidence (never `history`) | **Hard (code)** |
+| Natural EN/BN/Banglish & off-topic redirection | DeepSeek system prompt + `REFUSE_OUT_OF_SCOPE` sentinel | **Model-led (soft)** |
+
+## Honest Policy Status
+
+- While `bd-2025-12-10-v2` remains **0/40 human-reviewed**, `public.search_policy()` returns `[]` and `search_policy` reads the audited reference bundle explicitly flagged `DRAFT_PENDING_HUMAN_REVIEW` — surfaced in both the reply notice and the UI badge (**`Draft Reference · Review pending`**).
+- Once authorized human reviewers execute `supabase/manual/20261231043000_approve_policy_v2.sql`, `search_policy` automatically promotes to `HUMAN_REVIEWED` passages with zero code changes.
