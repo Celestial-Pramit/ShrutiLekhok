@@ -12,7 +12,13 @@ const serverEnvSchema = publicEnvSchema.extend({
     .enum(["true", "false"])
     .default("false")
     .transform((value) => value === "true"),
-  AI_MODEL: z.string().min(1).default("gemini-2.5-flash"),
+  AI_PROVIDER: z.enum(["deepseek", "gemini"]).default("deepseek"),
+  AI_MODEL: z.string().min(1).default("deepseek-v4.1-flash:free"),
+  TOKEN_HARBOR_BASE_URL: z
+    .string()
+    .url()
+    .default("https://tokenharbor.ai/v1"),
+  TOKEN_HARBOR_API_KEY: z.string().min(1).optional(),
   GOOGLE_GENERATIVE_AI_API_KEY: z.string().min(1).optional(),
 });
 
@@ -26,12 +32,12 @@ function normalizeEmpty(value: string | undefined): string | undefined {
 
 export function getPublicEnv(): PublicEnv {
   return publicEnvSchema.parse({
-    NEXT_PUBLIC_SUPABASE_URL: normalizeEmpty(process.env.NEXT_PUBLIC_SUPABASE_URL),
-    NEXT_PUBLIC_SUPABASE_ANON_KEY: normalizeEmpty(
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
-    ) ?? normalizeEmpty(
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    NEXT_PUBLIC_SUPABASE_URL: normalizeEmpty(
+      process.env.NEXT_PUBLIC_SUPABASE_URL,
     ),
+    NEXT_PUBLIC_SUPABASE_ANON_KEY:
+      normalizeEmpty(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) ??
+      normalizeEmpty(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY),
     NEXT_PUBLIC_SITE_URL: normalizeEmpty(process.env.NEXT_PUBLIC_SITE_URL),
   });
 }
@@ -62,9 +68,14 @@ export function getServerEnv(): ServerEnv {
   }
   return serverEnvSchema.parse({
     ...getPublicEnv(),
-    SUPABASE_SERVICE_ROLE_KEY: normalizeEmpty(process.env.SUPABASE_SERVICE_ROLE_KEY),
+    SUPABASE_SERVICE_ROLE_KEY: normalizeEmpty(
+      process.env.SUPABASE_SERVICE_ROLE_KEY,
+    ),
     AI_ENABLED: normalizeEmpty(process.env.AI_ENABLED),
+    AI_PROVIDER: normalizeEmpty(process.env.AI_PROVIDER),
     AI_MODEL: normalizeEmpty(process.env.AI_MODEL),
+    TOKEN_HARBOR_BASE_URL: normalizeEmpty(process.env.TOKEN_HARBOR_BASE_URL),
+    TOKEN_HARBOR_API_KEY: normalizeEmpty(process.env.TOKEN_HARBOR_API_KEY),
     GOOGLE_GENERATIVE_AI_API_KEY: normalizeEmpty(
       process.env.GOOGLE_GENERATIVE_AI_API_KEY,
     ),
