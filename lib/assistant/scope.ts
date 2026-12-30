@@ -183,7 +183,7 @@ const INTENT_RULES: Array<{
 
 // Short ambiguous prompts plausibly related to the platform (prompt clarification).
 const AMBIGUOUS_RE =
-  /^(help|rules|policy|status|deadline|guide|info|details|what next|ki korbo|sahajjo|সাহায্য|নিয়ম|বিস্তারিত|কি করব|কী করব|এরপর কী)\??$/i;
+  /^(help|rules|policy|status|deadline|guide|info|details|what next|ki korbo|sahajjo|ssc|hsc|primary|সাহায্য|নিয়ম|বিস্তারিত|কি করব|কী করব|এরপর কী|এসএসসি|এইচএসসি)\??$/i;
 
 export function evaluateAssistantScope(rawMessage: string): ScopeDecision {
   const q = normalizeQuery(rawMessage);
