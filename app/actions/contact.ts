@@ -2,8 +2,12 @@
 
 import { unstable_noStore as noStore } from "next/cache";
 import { requireActionProfile } from "@/lib/auth/session";
+import {
+  rpcGetMyContact,
+  rpcRevealContact,
+  rpcSetContact,
+} from "@/lib/supabase/rpc";
 import { createClient } from "@/lib/supabase/server";
-import { rpcRevealContact, rpcSetContact } from "@/lib/supabase/rpc";
 import type { ActionResult } from "@/lib/supabase/types-contract";
 import {
   buildWhatsAppUrl,
@@ -11,7 +15,21 @@ import {
   setContactSchema,
 } from "@/lib/validation/rpc";
 
-export async function setMyContact(rawInput: unknown): Promise<ActionResult<null>> {
+export async function getMyContact(): Promise<
+  ActionResult<{ phone: string; consent: boolean } | null>
+> {
+  noStore();
+
+  const auth = await requireActionProfile();
+  if (!auth.ok) return auth;
+
+  const db = await createClient();
+  return rpcGetMyContact(db);
+}
+
+export async function setMyContact(
+  rawInput: unknown,
+): Promise<ActionResult<null>> {
   const auth = await requireActionProfile();
   if (!auth.ok) return auth;
 
@@ -34,6 +52,7 @@ export async function setMyContact(rawInput: unknown): Promise<ActionResult<null
 /**
  * Uncached server action to reveal the peer's WhatsApp contact ONLY for the
  * currently confirmed pair while both parties consent.
+ * Synthetic demo numbers return whatsappUrl: null so they cannot launch real chats.
  */
 export async function revealConfirmedContact(
   rawInput: unknown,
