@@ -4,6 +4,7 @@ import { isSupabaseConfigured } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import {
   USER_ROLES,
+  type ActionError,
   type ActionResult,
   type UserRole,
 } from "@/lib/supabase/types-contract";
@@ -20,12 +21,18 @@ export interface ProfileSummary {
   role: UserRole;
 }
 
+type SessionResolution =
+  | { status: "ok"; profile: ProfileSummary }
+  | { status: "not_configured" }
+  | { status: "unauthenticated" }
+  | { status: "invalid_profile" };
+
 /**
- * Non-redirecting session + active profile resolver.
- * Always verifies the user via Supabase Auth (`getUser()`), never `getSession()`.
+ * Single source of truth for session + active profile resolution.
+ * Always verifies the caller via Supabase Auth (`getUser()`), never `getSession()`.
  */
-export async function getCurrentProfile(): Promise<ProfileSummary | null> {
-  if (!isSupabaseConfigured()) return null;
+async function resolveAuthenticatedProfile(): Promise<SessionResolution> {
+  if (!isSupabaseConfigured()) return { status: "not_configured" };
 
   const db = await createClient();
   const {
@@ -33,7 +40,7 @@ export async function getCurrentProfile(): Promise<ProfileSummary | null> {
     error: authError,
   } = await db.auth.getUser();
 
-  if (authError || !user) return null;
+  if (authError || !user) return { status: "unauthenticated" };
 
   const { data, error } = await db
     .from("profiles")
@@ -41,51 +48,76 @@ export async function getCurrentProfile(): Promise<ProfileSummary | null> {
     .eq("id", user.id)
     .single();
 
-  if (error || !data) return null;
+  if (error || !data) return { status: "invalid_profile" };
 
   const role = z.enum(USER_ROLES).safeParse(data.role);
-  if (!role.success || data.account_status !== "ACTIVE") return null;
+  if (!role.success || data.account_status !== "ACTIVE") {
+    return { status: "invalid_profile" };
+  }
 
   return {
-    id: user.id,
-    displayName: String(data.display_name),
-    role: role.data,
+    status: "ok",
+    profile: {
+      id: user.id,
+      displayName: String(data.display_name),
+      role: role.data,
+    },
   };
 }
 
+function resolutionError(
+  status: Exclude<SessionResolution["status"], "ok">,
+): ActionError {
+  switch (status) {
+    case "not_configured":
+      return {
+        code: "NOT_CONFIGURED",
+        message: "Backend service is not configured yet.",
+      };
+    case "unauthenticated":
+      return {
+        code: "UNAUTHENTICATED",
+        message: "Please sign in to continue.",
+      };
+    case "invalid_profile":
+      return {
+        code: "FORBIDDEN",
+        message: "Your account profile could not be verified or is not active.",
+      };
+  }
+}
+
 /**
- * Redirecting profile guard for Server Components and layouts.
+ * Non-redirecting profile resolver for public pages or optional auth UI.
+ */
+export async function getCurrentProfile(): Promise<ProfileSummary | null> {
+  const result = await resolveAuthenticatedProfile();
+  return result.status === "ok" ? result.profile : null;
+}
+
+/**
+ * Redirecting profile guard for Server Components and role layouts.
  */
 export async function requireProfile(
   required?: UserRole,
 ): Promise<ProfileSummary> {
-  if (!isSupabaseConfigured()) redirect("/auth/sign-in?error=not_configured");
+  const result = await resolveAuthenticatedProfile();
 
-  const db = await createClient();
-  const {
-    data: { user },
-  } = await db.auth.getUser();
-
-  if (!user) redirect("/auth/sign-in");
-
-  const { data } = await db
-    .from("profiles")
-    .select("display_name,role,account_status")
-    .eq("id", user.id)
-    .single();
-
-  const role = z.enum(USER_ROLES).safeParse(data?.role);
-  if (!role.success || data?.account_status !== "ACTIVE") {
+  if (result.status === "not_configured") {
+    redirect("/auth/sign-in?error=not_configured");
+  }
+  if (result.status === "unauthenticated") {
+    redirect("/auth/sign-in");
+  }
+  if (result.status === "invalid_profile") {
     redirect("/auth/sign-in?error=access");
   }
 
-  if (required && role.data !== required) redirect(home[role.data]);
+  if (required && result.profile.role !== required) {
+    redirect(home[result.profile.role]);
+  }
 
-  return {
-    id: user.id,
-    displayName: String(data.display_name),
-    role: role.data,
-  };
+  return result.profile;
 }
 
 /**
@@ -95,60 +127,12 @@ export async function requireProfile(
 export async function requireActionProfile(
   required?: UserRole,
 ): Promise<ActionResult<ProfileSummary>> {
-  if (!isSupabaseConfigured()) {
-    return {
-      ok: false,
-      error: {
-        code: "NOT_CONFIGURED",
-        message: "Backend service is not configured yet.",
-      },
-    };
+  const result = await resolveAuthenticatedProfile();
+  if (result.status !== "ok") {
+    return { ok: false, error: resolutionError(result.status) };
   }
 
-  const db = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await db.auth.getUser();
-
-  if (authError || !user) {
-    return {
-      ok: false,
-      error: {
-        code: "UNAUTHENTICATED",
-        message: "Please sign in to continue.",
-      },
-    };
-  }
-
-  const { data, error } = await db
-    .from("profiles")
-    .select("display_name,role,account_status")
-    .eq("id", user.id)
-    .single();
-
-  if (error || !data) {
-    return {
-      ok: false,
-      error: {
-        code: "FORBIDDEN",
-        message: "Your profile could not be verified.",
-      },
-    };
-  }
-
-  const role = z.enum(USER_ROLES).safeParse(data.role);
-  if (!role.success || data.account_status !== "ACTIVE") {
-    return {
-      ok: false,
-      error: {
-        code: "FORBIDDEN",
-        message: "Your account is not active.",
-      },
-    };
-  }
-
-  if (required && role.data !== required) {
+  if (required && result.profile.role !== required) {
     return {
       ok: false,
       error: {
@@ -158,12 +142,5 @@ export async function requireActionProfile(
     };
   }
 
-  return {
-    ok: true,
-    data: {
-      id: user.id,
-      displayName: String(data.display_name),
-      role: role.data,
-    },
-  };
+  return { ok: true, data: result.profile };
 }

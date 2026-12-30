@@ -15,8 +15,15 @@ export function normalizeBdPhone(raw: string): string | null {
   return null;
 }
 
+export function isSyntheticDemoPhone(normalizedPhone: string): boolean {
+  // Block reserved synthetic demo patterns (e.g. +8801700000001..99 or all-zero tail)
+  // from launching real WhatsApp conversations during testing/judging.
+  return /^\+8801[3-9]00000\d{3}$/.test(normalizedPhone);
+}
+
 export function buildWhatsAppUrl(normalizedPhone: string): string | null {
   if (!BD_PHONE_REGEX.test(normalizedPhone)) return null;
+  if (isSyntheticDemoPhone(normalizedPhone)) return null;
   const digits = normalizedPhone.slice(1);
   return `https://wa.me/${digits}`;
 }
