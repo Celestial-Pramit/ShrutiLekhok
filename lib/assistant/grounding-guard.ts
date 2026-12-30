@@ -1,9 +1,10 @@
 import type { ApprovedPassage } from "@/lib/assistant/agent";
 
 const URL_RE = /https?:\/\/[^\s)>\]]+/gi;
-const SECTION_SYMBOL_RE = /§\s*([\d০-৯]+(?:\.[\d০-৯]+)*)(?![\d০-৯]|\.\d)/g;
+const SECTION_SYMBOL_RE =
+  /§\s*([\d০-৯]+(?:\.[\d০-৯]+)*)(?:\s*\(([a-zA-Zক-হ\d০-৯]+)\))?(?![\d০-৯]|\.\d)/g;
 const SECTION_BN_RE =
-  /(?:ধারা|অনুচ্ছেদ)\s*([\d০-৯]+(?:\.[\d০-৯]+)*)(?![\d০-৯]|\.[\d০-৯])/g;
+  /(?:ধারা|অনুচ্ছেদ)\s*([\d০-৯]+(?:\.[\d০-৯]+)*)(?:\s*\(([a-zA-Zক-হ\d০-৯]+)\))?(?![\d০-৯]|\.[\d০-৯])/g;
 const SCHEDULE_EN_RE = /\bschedule\s+([\d০-৯]+)(?![\d০-৯])/gi;
 const SCHEDULE_BN_RE = /তফসিল\s*[-–—]?\s*([\d০-৯]+)(?![\d০-৯])/g;
 const NUMBER_RE = /\d+(?:\.\d+)?/g;
@@ -33,11 +34,20 @@ function extractMatches(text: string, pattern: RegExp): Set<string> {
   return results;
 }
 
-function extractSectionIds(text: string): Set<string> {
-  const ids = new Set<string>();
-  for (const id of extractMatches(text, SECTION_SYMBOL_RE)) ids.add(id);
-  for (const id of extractMatches(text, SECTION_BN_RE)) ids.add(id);
-  return ids;
+function extractSectionRefs(text: string): Array<{ base: string; sub?: string }> {
+  const refs: Array<{ base: string; sub?: string }> = [];
+  for (const pattern of [SECTION_SYMBOL_RE, SECTION_BN_RE]) {
+    const re = new RegExp(pattern.source, pattern.flags);
+    let match: RegExpExecArray | null;
+    while ((match = re.exec(text)) !== null) {
+      if (!match[1]) continue;
+      refs.push({
+        base: normalizeDigits(match[1]),
+        sub: match[2] ? normalizeDigits(match[2]).toLowerCase() : undefined,
+      });
+    }
+  }
+  return refs;
 }
 
 function extractScheduleIds(text: string): Set<string> {
@@ -47,8 +57,21 @@ function extractScheduleIds(text: string): Set<string> {
   return ids;
 }
 
-function extractNumbers(text: string): Set<string> {
-  const cleaned = normalizeDigits(text).replace(URL_RE, " ");
+function stripDates(text: string, dates: string[]): string {
+  let out = normalizeDigits(text);
+  for (const rawDate of dates) {
+    if (!rawDate) continue;
+    const escaped = normalizeDigits(rawDate).replace(
+      /[.*+?^${}()|[\]\\]/g,
+      "\\$&",
+    );
+    out = out.replace(new RegExp(escaped, "g"), " ");
+  }
+  return out;
+}
+
+function extractNumbers(text: string, stripDateValues: string[] = []): Set<string> {
+  const cleaned = stripDates(text, stripDateValues).replace(URL_RE, " ");
   const nums = new Set<string>();
   for (const raw of cleaned.match(NUMBER_RE) ?? []) {
     nums.add(raw);
@@ -58,8 +81,8 @@ function extractNumbers(text: string): Set<string> {
 
 /**
  * Validates model-generated text against the exact retrieved approved passages.
- * Rejects invented external URLs, partial/fabricated section or schedule
- * identifiers (EN & BN), and unsupported numeric claims (EN & BN digits).
+ * Rejects invented external URLs, partial/fabricated section or sub-clause
+ * identifiers (EN & BN), fabricated schedule refs, and unsupported numeric claims.
  */
 export function validateGeneratedAnswer(
   text: string,
@@ -68,8 +91,11 @@ export function validateGeneratedAnswer(
   const allowedUrls = new Set(
     passages.map((p) => p.source_url.split("#")[0]!.toLowerCase()),
   );
+  const issueDates = [...new Set(passages.map((p) => p.issue_date))];
+  // Exclude issue_date from standalone numeric pool so date parts (e.g. 10, 12)
+  // cannot mask hallucinated days, months, or minutes.
   const evidenceCombined = passages
-    .map((p) => `${p.title} ${p.issue_date} ${p.section_ref} ${p.reviewed_text}`)
+    .map((p) => `${p.title} ${p.section_ref} ${p.reviewed_text}`)
     .join(" ");
 
   // 1. Reject any URL whose base is not in the retrieved approved passages.
@@ -81,11 +107,21 @@ export function validateGeneratedAnswer(
     }
   }
 
-  // 2. Reject any section reference (§N, §N.M, ধারা N, অনুচ্ছেদ N) not matching an exact evidence identifier.
-  const allowedSections = extractSectionIds(evidenceCombined);
-  const citedSections = extractSectionIds(text);
-  for (const secId of citedSections) {
-    if (!allowedSections.has(secId)) {
+  // 2. Reject any section or sub-clause reference (§N, §N(sub), ধারা N(sub)) not grounded in evidence.
+  const allowedSectionRefs = extractSectionRefs(evidenceCombined);
+  const allowedSectionBases = new Set(allowedSectionRefs.map((r) => r.base));
+  const allowedSectionExact = new Set(
+    allowedSectionRefs
+      .filter((r) => r.sub !== undefined)
+      .map((r) => `${r.base}(${r.sub})`),
+  );
+  const citedSectionRefs = extractSectionRefs(text);
+  for (const ref of citedSectionRefs) {
+    if (ref.sub !== undefined) {
+      if (!allowedSectionExact.has(`${ref.base}(${ref.sub})`)) {
+        return { ok: false, reason: "INVENTED_SECTION" };
+      }
+    } else if (!allowedSectionBases.has(ref.base)) {
       return { ok: false, reason: "INVENTED_SECTION" };
     }
   }
@@ -100,8 +136,9 @@ export function validateGeneratedAnswer(
   }
 
   // 4. Reject any standalone numeric claim (EN or BN digits) not present in retrieved evidence.
-  const allowedNumbers = extractNumbers(evidenceCombined);
-  const citedNumbers = extractNumbers(text);
+  //    Full exact issue_date strings (e.g. 2025-12-10) remain allowed.
+  const allowedNumbers = extractNumbers(evidenceCombined, issueDates);
+  const citedNumbers = extractNumbers(text, issueDates);
   for (const num of citedNumbers) {
     if (!allowedNumbers.has(num)) {
       return { ok: false, reason: "INVENTED_NUMBER" };

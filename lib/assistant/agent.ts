@@ -204,6 +204,7 @@ export async function tryRunAiAssistant(
   if (!serverEnv.GOOGLE_GENERATIVE_AI_API_KEY) return null;
 
   let hasRelevantEvidence = false;
+  const collectedPassages: ApprovedPassage[] = [];
   const google = createGoogleGenerativeAI({
     apiKey: serverEnv.GOOGLE_GENERATIVE_AI_API_KEY,
   });
@@ -240,7 +241,10 @@ export async function tryRunAiAssistant(
           locale_code: localeCode,
         });
         if (!res.ok) return { error: res.error.code, passages: [] };
-        if (res.data.length > 0) hasRelevantEvidence = true;
+        if (res.data.length > 0) {
+          hasRelevantEvidence = true;
+          collectedPassages.push(...res.data);
+        }
         for (const row of res.data) {
           addCitation({
             title: row.title,
@@ -267,6 +271,10 @@ export async function tryRunAiAssistant(
 
     const text = result.text.trim();
     if (!text || !hasRelevantEvidence) return null;
+
+    // Validate Gemini output against collected approved passages (parity with DeepSeek branch).
+    const check = validateGeneratedAnswer(text, collectedPassages);
+    if (!check.ok) return null;
 
     return {
       mode: "AI_WITH_TOOLS",

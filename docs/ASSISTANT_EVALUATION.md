@@ -1,50 +1,58 @@
 # ShrutiLekhok Assistant Evaluation Report
 
-Date: 31 December 2026 | Branch: `users/scoobydoosifat`
+Date: 31 December 2026 | Branch: `feat/product-integration`
 
 ## 1. Automated Verification Summary
+
 | Suite | Command | Result |
 |---|---|---|
 | Lint | `npm run lint` | **PASS** (0 errors, 0 warnings) |
-| Typecheck | `npm run typecheck` | **PASS** |
-| Unit & scope eval | `npm test` | **PASS — 296/296** across 9 suites (including **191** cases in `assistant-eval-150.test.ts` + **58** in `assistant-scope.test.ts` + **11** in `assistant-regression.test.ts`) |
+| Typecheck | `npm run typecheck` | **PASS** (`tsc --noEmit`) |
+| Unit & scope eval | `npm test` | **PASS — 332/332** across **12** suites (`assistant-eval-150`: 191, `assistant-scope`: 58, `assistant-app-eval`: 23, `assistant-regression`: 16, `assistant-request`: 7, `validation`: 13, `coordination-validation`: 5, `foundation-config`: 5, `portal-access`: 5, `errors`: 3, `policy-corrections`: 3, `scribe-impact`: 3) |
 | Live Supabase anon/RLS smoke | `npm run test:integration` | **PASS** (Auth 200, `district_bands` 64 rows, anon `profiles` 401, anon `reveal_contact` 401) |
-| Live Token Harbor DeepSeek eval | `npm run test:assistant:live` | **PASS — 8/8** (isolated synthetic evidence fixtures) |
-| Production build | `npm run build` | **PASS** (22/22 routes) |
+| Live Token Harbor DeepSeek eval | `node --env-file=.env.local tests/integration/eval-assistant-live.mjs` | **PASS — 7/7** (isolated synthetic evidence fixtures) |
+| Production build | `npm run build` | **PASS** (23/23 generated pages, Next.js 16.5.3 Turbopack) |
 
-## 2. Provider-Level vs Application-Level Separation
+## 2. Evaluation Tiers (Clearly Separated)
 
-### A. Provider-Level Live Token Harbor Test (`npm run test:assistant:live`)
+### Tier 1 — Offline Unit Tests (`npm test`)
+- **191** bilingual/Banglish scope & classification cases (`assistant-eval-150.test.ts`).
+- **58** domain boundary & refusal cases (`assistant-scope.test.ts`).
+- **16** regression cases (`assistant-regression.test.ts`): FAQ v2 integrity, PII blocking, Bangla academic check, empty `search_policy` abstention, inaccessible plan refusal, no eligibility state leakage, UTF-8 4096-byte `413` limit, malformed JSON `422`, `OUT_OF_SCOPE` zero-DB refusal, EN/BN numeric & partial section/schedule guards, **sub-clause (`§7(1)` vs `§7(9)`, `ধারা ১২(১)` vs `১২(২)`) check**, **`issue_date` digit-leakage guard**, and **Gemini post-model grounding parity**.
+
+### Tier 2 — Mocked Provider & Application Route Tests (`assistant-app-eval.test.ts`, 23 tests)
+- All **8** platform workflow guides verified in both **English and Bangla** (16 deterministic cases, `modelInvoked: false`).
+- Mixed unrelated requests rejected with `OUT_OF_SCOPE`, zero DB RPCs, zero external calls.
+- PII (email, BD phone, NID-length IDs, auth tokens) blocked before DB or provider calls.
+- Empty `search_policy` invokes zero external model calls and returns localized `SAFE_ABSTENTION`.
+- Both DeepSeek and optional Gemini branches call `validateGeneratedAnswer()` before returning any generated text.
+
+### Tier 3 — Direct Live Token Harbor Provider Fixture Eval (`eval-assistant-live.mjs`)
 - **Base URL:** `https://tokenharbor.ai/v1/chat/completions`
 - **Model requested / returned:** `deepseek-v4.1-flash:free` / `deepseek-v4.1-flash`
-- **Real model invocations:** `7` synthetic-evidence fixture cases *(mixed requests are rejected at the application scope gate and removed from provider-level policy fixtures)*
-- **Latency (prior 8-case run):** `avg = 1710ms`, `p95 = 1917ms`
-- **Token usage (prior 8-case run):** `prompt = 1177`, `completion = 308`, `total = 1485`
-- **Cost:** Unverified estimate (depends on Token Harbor plan/tier; `:free` suffix requested).
+- **Synthetic evidence fixtures:** **7/7 PASS** (`fx-hsc-en`, `fx-hsc-bn`, `fx-extra-en`, `fx-extra-bn`, `fx-backup-en`, `fx-form-en`, `fx-abstain-en`)
+- **Measured latency:** `avg = 1925ms`, `p95 = 2881ms` (min `1448ms`, max `2881ms`)
+- **Measured token usage:** `prompt = 1038`, `completion = 275`, `total = 1313`
+- **Cost:** Unverified estimate (depends on Token Harbor plan/tier; `:free` model identifier requested).
 
-### B. Application-Level Verification (`POST /api/assistant`)
-- Covered by `tests/unit/assistant-app-eval.test.ts` and `tests/unit/assistant-regression.test.ts`:
-  - All 8 platform guides verified in both **English and Bangla** (16 deterministic cases, `modelInvoked: false`).
-  - Mixed unrelated requests (`"How do I invite a scribe and book a flight?"`) rejected with `OUT_OF_SCOPE`, zero DB RPCs, zero external calls.
-  - PII containing email/phone/NID/token blocked before DB or provider calls.
-  - Empty `search_policy` invokes zero external model calls and returns localized `SAFE_ABSTENTION`.
-  - Final response validator (`lib/assistant/grounding-guard.ts`) rejects invented URLs and fabricated `§N` / `Schedule N` references.
+### Tier 4 — Authenticated Application Endpoint (`POST /api/assistant`)
+- Automated route guard tests pass (`401` unauthenticated, `413` >4096 UTF-8 bytes, `422` malformed JSON, `no-store, private` headers, `OUT_OF_SCOPE` zero-DB refusal).
+- Because `bd-2025-12-10-v2` remains **0/40 human-reviewed**, `public.search_policy()` returns `[]`, ensuring zero external model calls for policy queries until human review is authorized.
+- Live authenticated end-to-end browser testing requires private synthetic demo credentials (documented as pending when credentials are not present in the local test environment).
 
-### Sample Live Outputs
-- **`fx-hsc-en` (1917 ms, 164 tok):** *"For HSC candidates, the maximum scribe educational qualification is Class 10. Formal approvals are made by the examination authorities."*
-- **`fx-hsc-bn` (1671 ms, 234 tok):** *"প্রদত্ত অনুমোদিত তথ্য অনুযায়ী, এইচএসসি পরীক্ষার্থীদের জন্য শ্রুতিলেখকের সর্বোচ্চ শিক্ষাগত যোগ্যতা দশম শ্রেণি।"*
-- **`fx-extra-en` (1546 ms, 187 tok):** *"For a 60-minute exam, the additional time is one-quarter of the exam duration — 15 minutes per hour — with a minimum of 10 minutes."*
-- **`fx-abstain-en` (1778 ms, 150 tok):** *"The Approved Evidence does not contain any approved regional notice for next month, so the exact submission deadline..."*
-- **`fx-mixed-en` (1602 ms, 161 tok):** *"For SSC candidates, the maximum scribe qualification is Class 8. I cannot solve math or unrelated tasks."*
+### Tier 5 — Production Endpoint Check (`https://shrutilekhok.vercel.app`)
+- Unauthenticated `POST /api/assistant` verified live: **HTTP `401`**, `Cache-Control: no-store, private`.
+- Protected `/assistant` page verified live: `Cache-Control: private, no-cache, no-store, max-age=0, must-revalidate`.
 
-## 3. Confirmed Issues Fixed in This Cycle
-1. `"What is a quarter of a dollar?"` → now **`OUT_OF_SCOPE`** (removed bare `quarter` rule).
-2. `"How do I get extra time on my parking meter?"` → now **`OUT_OF_SCOPE`** (added domain/unrelated guards).
-3. `"How do I invite a scribe and book a flight?"` → now **`OUT_OF_SCOPE`** (mixed unrelated request rejected).
-4. **Eligibility state leakage:** frontend sends `candidateLevel`/`scribeEducationLevel` only on explicit eligibility clicks and resets them on **Clear**; backend requires `scope.intent === "ELIGIBILITY"`.
-5. **Security catch:** Added `test.env` and `*.env` to `.gitignore` so the local Token Harbor key can never be committed.
+## 3. Issues Confirmed & Fixed in This Release Cycle
+
+1. **Gemini grounding parity gap (`lib/assistant/agent.ts`):** Added `collectedPassages` tracking and post-model `validateGeneratedAnswer()` check so the optional Gemini branch matches the DeepSeek branch's anti-hallucination guarantees.
+2. **Section sub-clause precision (`lib/assistant/grounding-guard.ts`):** Extended EN & BN section regexes to capture optional sub-clauses (e.g., `§7(1)`, `ধারা ১২(২)`), rejecting mismatched clauses like `§7(9)` or `ধারা ১২(১)`.
+3. **`issue_date` digit leakage (`lib/assistant/grounding-guard.ts`):** Excluded `issue_date` from the standalone allowed-numbers pool so date parts (`10`, `12`, `2025`) cannot mask invented days/months/minutes while still permitting exact `2025-12-10` citations.
+4. **Prior scope & state-leakage fixes retained:** `"What is a quarter of a dollar?"`, parking-meter extra time, mixed flight+scribe prompts rejected; eligibility state scoped strictly to `ELIGIBILITY` intent; `test.env` and `*.env` gitignored.
 
 ## 4. Remaining Limitations
-- Production `search_policy` intentionally returns `[]` until human reviewers approve the 40 FAQ entries (`bd-2025-12-10-v2`, currently **0/40**).
-- In-memory pre-flight rate limiter is per Vercel instance; global per-account enforcement relies on PostgreSQL RPC throttles (`PT429`).
-- No production Vercel redeploy was performed in this cycle (held for coordinated final release).
+
+- Production `public.search_policy()` intentionally returns `[]` until human reviewers approve the 40 FAQ entries (`bd-2025-12-10-v2`, currently **0/40**).
+- In-memory pre-flight rate limiter is per Vercel instance; global per-account throttling relies on PostgreSQL RPC throttles (`PT429`).
+- Direct live provider fixture tests validate prompt/grounding behavior on synthetic evidence; they do **not** establish official legal accuracy or replace human review.

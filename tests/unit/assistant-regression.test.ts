@@ -396,4 +396,139 @@ describe("validateGeneratedAnswer grounding guard (EN & BN)", () => {
       validateGeneratedAnswer("তফসিল ২ অনুযায়ী।", sampleBnPassages),
     ).toEqual({ ok: true });
   });
+
+  it("rejects mismatched section sub-clauses and prevents issue_date digit leakage", () => {
+    const clausePassages = [
+      {
+        title: "Public and Class Examination Scribe Service Policy 2025",
+        issue_date: "2025-12-10",
+        source_url:
+          "https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf",
+        section_ref: "§7(1)",
+        locale: "en" as const,
+        reviewed_text: "Apply in writing to the examination authority.",
+      },
+    ];
+    const bnClausePassages = [
+      {
+        title: "সরকারি ও শ্রেণি পরীক্ষা শ্রুতিলেখক নীতিমালা",
+        issue_date: "2025-12-10",
+        source_url:
+          "https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf",
+        section_ref: "ধারা ১২(২)",
+        locale: "bn" as const,
+        reviewed_text: "চিকিৎসা প্রত্যয়নপত্র জমা দিতে হবে।",
+      },
+    ];
+
+    expect(
+      validateGeneratedAnswer("See §7(9) for approval rules.", clausePassages),
+    ).toEqual({ ok: false, reason: "INVENTED_SECTION" });
+
+    expect(
+      validateGeneratedAnswer("See §7(1) for details.", clausePassages),
+    ).toEqual({ ok: true });
+
+    expect(
+      validateGeneratedAnswer("See §7 for details.", clausePassages),
+    ).toEqual({ ok: true });
+
+    expect(
+      validateGeneratedAnswer("ধারা ১২(১) দেখুন।", bnClausePassages),
+    ).toEqual({ ok: false, reason: "INVENTED_SECTION" });
+
+    expect(
+      validateGeneratedAnswer("ধারা ১২(২) দেখুন।", bnClausePassages),
+    ).toEqual({ ok: true });
+
+    // issue_date parts (10, 12) must not allow invented 10 days / 12 months
+    expect(
+      validateGeneratedAnswer("Apply within 10 days.", clausePassages),
+    ).toEqual({ ok: false, reason: "INVENTED_NUMBER" });
+
+    expect(
+      validateGeneratedAnswer("Valid for 12 months.", clausePassages),
+    ).toEqual({ ok: false, reason: "INVENTED_NUMBER" });
+
+    // Exact issue_date string remains allowed
+    expect(
+      validateGeneratedAnswer("Policy dated 2025-12-10 applies.", clausePassages),
+    ).toEqual({ ok: true });
+  });
+});
+
+describe("Gemini provider post-model grounding parity", () => {
+  it("returns null when Gemini generates an invented number or URL", async () => {
+    vi.resetModules();
+    const prevEnabled = process.env.AI_ENABLED;
+    const prevProvider = process.env.AI_PROVIDER;
+    const prevKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+    process.env.AI_ENABLED = "true";
+    process.env.AI_PROVIDER = "gemini";
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY = "test-placeholder-gemini-key";
+
+    const fakePassage = {
+      title: "Public and Class Examination Scribe Service Policy 2025",
+      issue_date: "2025-12-10",
+      source_url:
+        "https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf",
+      section_ref: "§9(1)",
+      locale: "en" as const,
+      reviewed_text: "Extra time is 15 minutes per hour.",
+    };
+
+    vi.doMock("ai", () => ({
+      stepCountIs: () => () => false,
+      tool: (def: unknown) => def,
+      generateText: vi.fn(
+        async ({
+          tools,
+        }: {
+          tools: {
+            search_policy: {
+              execute: (args: {
+                queryText: string;
+                localeCode: "en" | "bn";
+              }) => Promise<unknown>;
+            };
+          };
+        }) => {
+          await tools.search_policy.execute({
+            queryText: "extra time",
+            localeCode: "en",
+          });
+          return { text: "You get 45 minutes extra time per hour." };
+        },
+      ),
+    }));
+    vi.doMock("@ai-sdk/google", () => ({
+      createGoogleGenerativeAI: () => () => ({}),
+    }));
+
+    try {
+      const { tryRunAiAssistant } = await import("@/lib/assistant/agent");
+      const { bundle, mode } = getFaqBundle("en");
+      const db = createMockDb({
+        search_policy: () => ({ data: [fakePassage], error: null }),
+      });
+
+      const res = await tryRunAiAssistant(
+        db,
+        "STUDENT",
+        "EXTRA_TIME",
+        { message: "How much extra time?", locale: "en" },
+        bundle,
+        mode,
+        null,
+      );
+      expect(res).toBeNull();
+    } finally {
+      if (prevEnabled === undefined) delete process.env.AI_ENABLED;
+      else process.env.AI_ENABLED = prevEnabled;
+      if (prevProvider === undefined) delete process.env.AI_PROVIDER;
+      else process.env.AI_PROVIDER = prevProvider;
+      if (prevKey === undefined) delete process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+      else process.env.GOOGLE_GENERATIVE_AI_API_KEY = prevKey;
+    }
+  });
 });
