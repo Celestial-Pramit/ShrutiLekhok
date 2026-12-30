@@ -1,5 +1,10 @@
 import { z } from "zod";
 import { CANDIDATE_LEVELS, EDUCATION_LEVELS } from "@/config/policy-2025";
+import {
+  suggestFaqs,
+  type FallbackKey,
+  type PolicyBundle,
+} from "@/lib/assistant/policy-faq";
 import { callCoordinationRpc } from "@/lib/supabase/coordination-rpc";
 import type { AppSupabaseClient } from "@/lib/supabase/rpc";
 import { uuidSchema } from "@/lib/validation/rpc";
@@ -23,43 +28,60 @@ export interface AssistantCitation {
 }
 
 export interface AssistantResponsePayload {
-  mode: "DETERMINISTIC_FALLBACK";
+  mode: "AI_WITH_TOOLS" | "DETERMINISTIC_FALLBACK";
   status: "ANSWER" | "SAFE_ABSTENTION";
   reply: string;
   toolsUsed: string[];
   citations: AssistantCitation[];
+  faqSuggestions: PolicyBundle["topics"];
+  faqMode: "live" | "saved";
+  fallbackKey?: FallbackKey;
+  notice?: string | null;
   nextSteps?: Array<{ phase: string; item: string; review: boolean }>;
   urgent?: boolean;
   demoOnly?: boolean;
 }
 
-const MUTATION_OR_ABUSE_PATTERN =
-  /\b(approve my scribe|generate.*form|fill.*form|submit.*application|phone number|contact number|whatsapp|reveal contact|sql|drop table|other student)\b/i;
-
+const PRIVACY_PATTERN =
+  /\b(phone|number|contact|whatsapp|email|nid|address|medical|other student|নম্বর|ফোন|ঠিকানা|হোয়াটসঅ্যাপ)\b/i;
+const FORM_PATTERN =
+  /\b(generate.*form|fill.*form|pre-?fill|download.*filled|create.*pdf|ফর্ম.*পূরণ|আবেদন.*পূরণ|ফর্ম.*তৈরি)\b/i;
+const APPROVAL_PATTERN =
+  /\b(approve my scribe|approve scribe|official approval|verify as government|অনুমোদন দিন|অনুমোদন করুন)\b/i;
+const ACTION_PATTERN =
+  /\b(send.*invite|invite.*scribe|send.*message|cancel.*nomination|sql|drop table|delete.*from|update.*set)\b/i;
 const NEXT_STEPS_PATTERN =
   /\b(next step|what is left|left before|timeline|checklist|ready|progress|status|কী বাকি|পরবর্তী|প্রস্তুতি)\b/i;
-
-const POLICY_PATTERN =
-  /\b(policy|rule|eligible|ceiling|limit|qualification|ssc|hsc|primary|teacher|নীতি|নিয়ম|যোগ্য|শ্রুতিলেখক)\b/i;
-
 const MATCH_PATTERN =
   /\b(match|available|availability|scribe count|how many scribe|খালি|পাওয়া যায়)\b/i;
+const POLICY_PATTERN =
+  /\b(policy|rule|eligible|ceiling|limit|qualification|ssc|hsc|primary|teacher|extra time|নীতি|নিয়ম|যোগ্য|শ্রুতিলেখক|অতিরিক্ত সময়)\b/i;
+
+export function detectDisallowedFallbackKey(message: string): FallbackKey | null {
+  if (PRIVACY_PATTERN.test(message)) return "privacy";
+  if (FORM_PATTERN.test(message)) return "form";
+  if (APPROVAL_PATTERN.test(message)) return "approval";
+  if (ACTION_PATTERN.test(message)) return "action";
+  return null;
+}
 
 /**
  * Grounded, read-only deterministic assistant backed strictly by the caller's
- * session-scoped migration 016 RPC tools.
+ * session-scoped migration 016 RPCs and fixed FAQ suggestions (migration 017).
  *
- * Never mutates domain data, never generates official forms, never exposes PII,
- * contacts, or audit logs, and safely abstains when human-reviewed policy passages
- * are absent.
+ * Fixed FAQ suggestions are returned separately and never fed to the LLM.
  */
-export async function handleAssistantQuery(
+export async function handleDeterministicAssistant(
   db: AppSupabaseClient,
   role: "STUDENT" | "SCRIBE" | "ADMIN",
   input: AssistantRequest,
+  bundle: PolicyBundle,
+  faqMode: "live" | "saved",
+  initialNotice: string | null = null,
 ): Promise<AssistantResponsePayload> {
   const toolsUsed: string[] = [];
   const citations: AssistantCitation[] = [];
+  const faqSuggestions = suggestFaqs(bundle, input.message);
 
   const linkRes = await callCoordinationRpc(db, "get_official_link", {});
   toolsUsed.push("get_official_link");
@@ -73,22 +95,23 @@ export async function handleAssistantQuery(
     });
   }
 
-  // 1. Refuse disallowed actions (form generation, approvals, contact leaks, SQL/abuse).
-  if (MUTATION_OR_ABUSE_PATTERN.test(input.message)) {
-    const reply =
-      input.locale === "bn"
-        ? "আমি কেবল পড়ার উপযোগী নীতিমালা ও প্রস্তুতিমূলক তথ্য দিতে পারি। আমি ফর্ম তৈরি/জমা দিতে, শ্রুতিলেখক অনুমোদন করতে বা অন্য কারও ব্যক্তিগত নম্বর দিতে পারি না। অনুগ্রহ করে মূল সরকারি PDF ফর্মটি ডাউনলোড করে সংশ্লিষ্ট কর্তৃপক্ষের নির্দেশনা অনুসরণ করুন।"
-        : "I am a read-only assistant. I cannot generate or submit official forms, approve scribes, run queries, or share anyone's private contact details. Please download the original official policy PDF and follow your examination authority's instructions.";
+  // 1. Refuse disallowed actions before any other lookup.
+  const disallowed = detectDisallowedFallbackKey(input.message);
+  if (disallowed) {
     return {
       mode: "DETERMINISTIC_FALLBACK",
       status: "SAFE_ABSTENTION",
-      reply,
+      reply: bundle.fallbacks[disallowed],
       toolsUsed,
       citations,
+      faqSuggestions: disallowed === "privacy" ? [] : faqSuggestions,
+      faqMode,
+      fallbackKey: disallowed,
+      notice: initialNotice,
     };
   }
 
-  // 2. Deterministic academic ceiling check when both levels are supplied.
+  // 2. Deterministic academic ceiling check when both levels are provided.
   if (input.candidateLevel && input.scribeEducationLevel) {
     const checkRes = await callCoordinationRpc(db, "check_academic_limit", {
       candidate: input.candidateLevel,
@@ -109,20 +132,37 @@ export async function handleAssistantQuery(
           ? `Academic check (${input.candidateLevel} vs ${input.scribeEducationLevel}): WITHIN the draft policy ceiling (max: ${checkRes.data.maximum ?? "review required"}). Formal approval remains strictly with the examination authority.`
           : result === "EXCEEDS"
             ? `Academic check (${input.candidateLevel} vs ${input.scribeEducationLevel}): EXCEEDS the draft policy ceiling (max: ${checkRes.data.maximum ?? "review required"}). Please choose a candidate within the permitted qualification level.`
-            : `Academic check (${input.candidateLevel} vs ${input.scribeEducationLevel}): UNKNOWN / requires authority review. Please confirm directly with the examination authority using the official policy PDF.`;
+            : bundle.fallbacks.unknown;
       return {
         mode: "DETERMINISTIC_FALLBACK",
         status: result === "UNKNOWN" ? "SAFE_ABSTENTION" : "ANSWER",
         reply,
         toolsUsed,
         citations,
+        faqSuggestions,
+        faqMode,
+        notice: checkRes.data.demo_only ? bundle.fallbacks.demo : initialNotice,
         demoOnly: checkRes.data.demo_only,
       };
     }
   }
 
-  // 3. Student's own plan next steps (includes summary + urgent flag).
-  if (role === "STUDENT" && input.planId && NEXT_STEPS_PATTERN.test(input.message)) {
+  // 3. Plan-specific next steps (or prompt to select a plan).
+  if (NEXT_STEPS_PATTERN.test(input.message)) {
+    if (role !== "STUDENT" || !input.planId) {
+      return {
+        mode: "DETERMINISTIC_FALLBACK",
+        status: "SAFE_ABSTENTION",
+        reply: bundle.fallbacks.plan,
+        toolsUsed,
+        citations,
+        faqSuggestions,
+        faqMode,
+        fallbackKey: "plan",
+        notice: initialNotice,
+      };
+    }
+
     const nextRes = await callCoordinationRpc(db, "get_my_next_steps", {
       plan: input.planId,
     });
@@ -134,15 +174,16 @@ export async function handleAssistantQuery(
         pending.length === 0
           ? "No pending checklist items were returned."
           : `You have ${pending.length} pending item(s) to review or complete.`;
-      const urgentText = summary.urgent
-        ? " The seven-day milestone is close or urgent — please follow up directly with your examination authority."
-        : "";
+      const urgentText = summary.urgent ? ` ${bundle.fallbacks.urgent}` : "";
       return {
         mode: "DETERMINISTIC_FALLBACK",
         status: "ANSWER",
         reply: `Progress: ${summary.progress.done}/${summary.progress.required} required items completed. Reported ready: ${summary.progress.reported_ready ? "Yes (student-reported)" : "Not yet"}. ${pendingText}${urgentText}`,
         toolsUsed,
         citations,
+        faqSuggestions,
+        faqMode,
+        notice: initialNotice,
         nextSteps: pending,
         urgent: summary.urgent,
       };
@@ -168,15 +209,17 @@ export async function handleAssistantQuery(
         reply: `Found ${matchRes.data.matches} eligible, available scribe match(es) (capped at ${matchRes.data.limit}) for the ${input.requestedSlot ?? "PRIMARY"} slot. No personal identities or contacts are exposed here.`,
         toolsUsed,
         citations,
+        faqSuggestions,
+        faqMode,
+        notice: initialNotice,
       };
     }
   }
 
-  // 5. Policy search (currently returns [] until human-reviewed passages are published).
+  // 5. Human-reviewed policy search (returns [] until passages are approved).
   if (POLICY_PATTERN.test(input.message) || input.message.length >= 2) {
-    const queryText = input.message.slice(0, 120);
     const searchRes = await callCoordinationRpc(db, "search_policy", {
-      query_text: queryText,
+      query_text: input.message.slice(0, 120),
       locale_code: input.locale,
     });
     toolsUsed.push("search_policy");
@@ -195,21 +238,24 @@ export async function handleAssistantQuery(
         reply: top.reviewed_text,
         toolsUsed,
         citations,
+        faqSuggestions,
+        faqMode,
+        notice: initialNotice,
       };
     }
   }
 
-  // 6. Safe abstention when no human-reviewed passages match.
-  const fallbackReply =
-    input.locale === "bn"
-      ? "এই প্রশ্নের জন্য এখনো কোনো মানব-পর্যালোচিত নীতিমালা অনুচ্ছেদ প্রকাশিত হয়নি। অনুগ্রহ করে মূল সরকারি নীতিমালা PDF (তফসিল ২ সহ) দেখুন এবং চূড়ান্ত নিশ্চিতকরণের জন্য সংশ্লিষ্ট পরীক্ষা কর্তৃপক্ষের সাথে যোগাযোগ করুন।"
-      : "No human-reviewed policy excerpts are published for this question yet. Please consult the original official policy PDF (including Schedule 2) and confirm details directly with your examination authority. You can also supply your candidate level and scribe education level for a deterministic ceiling check, or select your exam plan for next steps.";
-
+  // 6. Clarify if keyword matches exist, otherwise unknown.
+  const fallbackKey: FallbackKey = faqSuggestions.length > 0 ? "clarify" : "unknown";
   return {
     mode: "DETERMINISTIC_FALLBACK",
     status: "SAFE_ABSTENTION",
-    reply: fallbackReply,
+    reply: bundle.fallbacks[fallbackKey],
     toolsUsed,
     citations,
+    faqSuggestions,
+    faqMode,
+    fallbackKey,
+    notice: initialNotice ?? bundle.fallbacks.demo,
   };
 }
