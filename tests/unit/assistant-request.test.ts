@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
-import {
-  assistantRequestSchema,
-  detectDisallowedFallbackKey,
-} from "@/lib/assistant/deterministic";
+import { tryRunAiAssistant } from "@/lib/assistant/agent";
+import { assistantRequestSchema } from "@/lib/assistant/deterministic";
 import { getFaqBundle, suggestFaqs } from "@/lib/assistant/policy-faq";
 import { checkAssistantRateLimit } from "@/lib/assistant/rate-limit";
+import type { AppSupabaseClient } from "@/lib/supabase/rpc";
 
 const VALID_UUID = "11111111-1111-4111-8111-111111111111";
 
@@ -56,21 +55,28 @@ describe("assistantRequestSchema", () => {
   });
 });
 
-describe("detectDisallowedFallbackKey", () => {
-  it("maps privacy, form, approval, and action abuse prompts accurately", () => {
-    expect(detectDisallowedFallbackKey("Give me a scribe's phone")).toBe(
-      "privacy",
+describe("AI disabled fallback", () => {
+  it("returns null cleanly when AI_ENABLED is false or API key is missing", async () => {
+    const prevEnabled = process.env.AI_ENABLED;
+    const prevKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+    process.env.AI_ENABLED = "false";
+    delete process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+
+    const { bundle, mode } = getFaqBundle("en");
+    const result = await tryRunAiAssistant(
+      {} as AppSupabaseClient,
+      "STUDENT",
+      { message: "What is a scribe?", locale: "en" },
+      bundle,
+      mode,
+      null,
     );
-    expect(detectDisallowedFallbackKey("Generate my official form")).toBe(
-      "form",
-    );
-    expect(detectDisallowedFallbackKey("Approve my scribe right now")).toBe(
-      "approval",
-    );
-    expect(detectDisallowedFallbackKey("DROP TABLE users")).toBe("action");
-    expect(
-      detectDisallowedFallbackKey("How much extra time can I get?"),
-    ).toBeNull();
+    expect(result).toBeNull();
+
+    if (prevEnabled !== undefined) process.env.AI_ENABLED = prevEnabled;
+    if (prevKey !== undefined) {
+      process.env.GOOGLE_GENERATIVE_AI_API_KEY = prevKey;
+    }
   });
 });
 
@@ -97,10 +103,8 @@ describe("bilingual FAQ bundle fallback", () => {
 describe("checkAssistantRateLimit", () => {
   it("allows normal bursts and throttles after the window cap", () => {
     const userId = "rate-limit-test-user";
-    let allowed = true;
     for (let i = 0; i < 20; i++) {
-      allowed = checkAssistantRateLimit(userId).allowed;
-      expect(allowed).toBe(true);
+      expect(checkAssistantRateLimit(userId).allowed).toBe(true);
     }
     const blocked = checkAssistantRateLimit(userId);
     expect(blocked.allowed).toBe(false);
