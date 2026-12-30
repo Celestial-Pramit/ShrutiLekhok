@@ -23,19 +23,25 @@ export async function signIn(form: FormData) {
 
 export async function signUp(form: FormData) {
   if (!isSupabaseConfigured()) redirect("/auth/sign-up?error=not_configured");
-  const input = credentials.extend({
-    display_name: z.string().trim().min(1).max(80),
-    role: z.enum(["STUDENT", "SCRIBE"]),
-    password: z.string().min(8).max(256),
-  }).safeParse(Object.fromEntries(form));
+  const input = credentials
+    .extend({
+      display_name: z.string().trim().min(1).max(80),
+      role: z.enum(["STUDENT", "SCRIBE"]),
+      password: z.string().min(8).max(256),
+    })
+    .safeParse(Object.fromEntries(form));
   if (!input.success) redirect("/auth/sign-up?error=registration");
   const { email, password, display_name, role } = input.data;
   const db = await createClient();
   const { data, error } = await db.auth.signUp({
-    email, password,
+    email,
+    password,
     options: {
       data: { display_name, role },
-      emailRedirectTo: new URL("/auth/callback", getPublicEnv().NEXT_PUBLIC_SITE_URL).href,
+      emailRedirectTo: new URL(
+        "/auth/callback",
+        getPublicEnv().NEXT_PUBLIC_SITE_URL,
+      ).href,
     },
   });
   if (error) redirect("/auth/sign-up?error=registration");
@@ -44,6 +50,7 @@ export async function signUp(form: FormData) {
 }
 
 export async function signOut() {
+  if (!isSupabaseConfigured()) redirect("/auth/sign-in?error=not_configured");
   const db = await createClient();
   const { error } = await db.auth.signOut({ scope: "local" });
   if (error) throw new Error("Unable to sign out. Please retry.");
