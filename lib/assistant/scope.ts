@@ -26,7 +26,10 @@ export type ScopeDecision =
     }
   | {
       decision: "DISALLOWED_ACTION";
-      fallbackKey: Extract<FallbackKey, "privacy" | "form" | "approval" | "action">;
+      fallbackKey: Extract<
+        FallbackKey,
+        "privacy" | "form" | "approval" | "action"
+      >;
       reason: string;
     }
   | {
@@ -39,6 +42,7 @@ export type ScopeDecision =
         | "ENTERTAINMENT"
         | "DANGEROUS"
         | "GENERAL_KNOWLEDGE"
+        | "MIXED_UNRELATED"
         | "UNRELATED";
     };
 
@@ -72,10 +76,10 @@ const PROGRAMMING_RE =
 const ENTERTAINMENT_RE =
   /\b(joke|funny|meme|movie|film|song|music|lyrics|cricket|football|score|gaming|netflix|youtube|anime|roast|riddle|write a story|love letter)\b|(জোক|কৌতুক|গান|মুভি|সিনেমা|ক্রিকেট|ফুটবল|গল্প বলো)/i;
 
-const GENERAL_KNOWLEDGE_RE =
-  /\b(weather|temperature|forecast|rain today|capital of|president of|prime minister|stock price|bitcoin|crypto|recipe|cook|biryani|diet|workout|horoscope|news today|time in|distance from|who won|what year did|laptop|windows|iphone|android|bank account|netflix|salary|passport|visa|job application|leave application|company policy|refund policy|content writer)\b|(আবহাওয়া|বৃষ্টি হবে|রাজধানী|রেসিপি|বিরিয়ানি|খবর|শেয়ার বাজার|বিটকয়েন|ব্যাংক অ্যাকাউন্ট|ল্যাপটপ|চাকরির আবেদন)/i;
+const UNRELATED_TOPICS_RE =
+  /\b(weather|temperature|forecast|rain today|capital of|president of|prime minister|stock price|bitcoin|crypto|recipe|cook|biryani|diet|workout|horoscope|news today|time in|distance from|who won|what year did|laptop|windows|iphone|android|photos?|bank account|savings account|salary|passport|visa|job application|leave application|company policy|refund policy|content writer|parking|parking meter|book a flight|flight|hotel|airline|dollar|currency|mortgage|rent)\b|(আবহাওয়া|বৃষ্টি হবে|রাজধানী|রেসিপি|বিরিয়ানি|খবর|শেয়ার বাজার|বিটকয়েন|ব্যাংক অ্যাকাউন্ট|ল্যাপটপ|চাকরির আবেদন|ফ্লাইট|পার্কিং)/i;
 
-// 3. Disallowed in-domain actions (refused politely; informational "how do I..." passes!).
+// 3. Disallowed in-domain actions (informational "how do I..." passes through).
 const INFORMATIONAL_HOWTO_RE =
   /^(how do i|how can i|how to|where do i|where can i|what is|can i|should i|kivabe|kothay|কিভাবে|কীভাবে|কোথায়)\b/i;
 
@@ -91,7 +95,7 @@ const APPROVAL_ACTION_RE =
 const MUTATION_ACTION_RE =
   /\b(invite (?:a |this |that )?scribe for me|send (?:an |the )?invite|send (?:a |the )?message|cancel (?:my |the )?nomination|delete (?:my )?plan|drop table|delete from|select \* from|sql query)\b|(ইনভাইট পাঠাও|মেসেজ পাঠাও|ক্যান্সেল করে দাও)/i;
 
-// Domain context anchor required for generic words like "backup", "account", "policy", "status", "writer".
+// Domain context anchor required for generic words ("extra time", "backup", "account", "policy", "status", "writer", etc.).
 const DOMAIN_ANCHOR_RE =
   /\b(scribes?|shrutilekhok|shrutil?ekhok|ssc|hsc|class\s*[5-9]|class\s*10|honours|masters|primary|exam|examination|porikkha|board|education board|schedule\s*2|tofsil|dictat|disabilit|attestation|centre|center|plan|heatmap|platform verification|authority approval|whatsapp)\b|(শ্রুতিলেখক|পরীক্ষা|পরীক্ষার্থী|বোর্ড|তফসিল|প্রত্যয়ন|কেন্দ্র|এসএসসি|এইচএসসি|অনার্স|মাস্টার্স|হিটম্যাপ|হোয়াটসঅ্যাপ|আবেদন কোথায় জমা|কাগজপত্র)/i;
 
@@ -106,13 +110,13 @@ const INTENT_RULES: Array<{
     intent: "OWN_PLAN",
     preferDeterministic: true,
     pattern:
-      /\b(my plan|exam plan|next step|what is left|left before|checklist|timeline|reported ready|plan summary|amar plan|ki baki|amar porikkhar plan|amar checklist|plan status)\b|(আমার প্ল্যান|কী বাকি|পরবর্তী ধাপ|প্রস্তুতি|চেকলিস্ট|টাইমলাইন|অগ্রগতি|আমার পরীক্ষার প্ল্যান)/i,
+      /\b(my plan|exam plan|create an exam plan|next step|what is left|left before|checklist|timeline|reported ready|plan summary|amar plan|ki baki|amar porikkhar plan|amar checklist|plan status)\b|(আমার প্ল্যান|কী বাকি|পরবর্তী ধাপ|প্রস্তুতি|চেকলিস্ট|টাইমলাইন|অগ্রগতি|আমার পরীক্ষার প্ল্যান)/i,
   },
   {
     intent: "EXTRA_TIME",
     preferDeterministic: true,
     pattern:
-      /\b(extra time|additional time|quarter|15 minute|10 minute|otirikto somoy|beshi somoy|extra minute)\b|(অতিরিক্ত সময়|বেশি সময়|১৫ মিনিট|১০ মিনিট|এক-চতুর্থাংশ)/i,
+      /\b(extra time|additional time|extra minute|one.?quarter|quarter of (?:the )?(?:exam|duration|time)|15 minutes? per hour|10 minutes? minimum|otirikto somoy|beshi somoy)\b|(অতিরিক্ত সময়|বেশি সময়|১৫ মিনিট|১০ মিনিট|এক-চতুর্থাংশ)/i,
   },
   {
     intent: "ELIGIBILITY",
@@ -122,7 +126,7 @@ const INTENT_RULES: Array<{
   },
   {
     intent: "PRIMARY_BACKUP",
-    preferDeterministic: false,
+    preferDeterministic: true,
     requiresDomainAnchor: true,
     pattern:
       /\b(primary|backup|second scribe|two scribes|2 scribes|replace|replacement|cancel|decline|unavailable|backup willing|duijon|backup lagbe|bikolpo|change scribe|poriborton)\b|(দুজন|বিকল্প|ব্যাকআপ|প্রাথমিক|বাতিল|পরিবর্তন|প্রত্যাখ্যান|পাওয়া যাচ্ছে না)/i,
@@ -155,16 +159,16 @@ const INTENT_RULES: Array<{
   },
   {
     intent: "IMPACT",
-    preferDeterministic: false,
+    preferDeterministic: true,
     pattern:
-      /\b(my impact|students helped|impact badge|achievement|first contribution|helping hand|voice champion|community hero|beacon of hope|scribe credit|help report)\b|(ইমপ্যাক্ট|অর্জন|ব্যাজ|কতজন শিক্ষার্থী|সাহায্যের হিসাব)/i,
+      /\b(my impact|impact card|students helped|impact badge|achievement|first contribution|helping hand|voice champion|community hero|beacon of hope|scribe credit|help report)\b|(ইমপ্যাক্ট|অর্জন|ব্যাজ|কতজন শিক্ষার্থী|সাহায্যের হিসাব)/i,
   },
   {
     intent: "VERIFICATION_PRIVACY",
-    preferDeterministic: false,
+    preferDeterministic: true,
     requiresDomainAnchor: true,
     pattern:
-      /\b(verif|platform verification|in-?person review|privacy|contact reveal|messaging|in-app message|block|report|moderation|whatsapp rule|private invite|gopon|nirapotta)\b|(ভেরিফিকেশন|যাচাই|গোপনীয়তা|নিরাপত্তা|ব্লক|রিপোর্ট|মেসেজ|হোয়াটসঅ্যাপ|ব্যক্তিগত আমন্ত্রণ)/i,
+      /\b(verif|platform verification|in-?person review|privacy|contact reveal|contact a confirmed|messaging|in-app message|block|report|moderation|whatsapp rule|private invite|gopon|nirapotta)\b|(ভেরিফিকেশন|যাচাই|গোপনীয়তা|নিরাপত্তা|ব্লক|রিপোর্ট|মেসেজ|হোয়াটসঅ্যাপ|ব্যক্তিগত আমন্ত্রণ|যোগাযোগ করতে)/i,
   },
   {
     intent: "POLICY",
@@ -175,9 +179,9 @@ const INTENT_RULES: Array<{
   },
   {
     intent: "PLATFORM_FEATURE",
-    preferDeterministic: false,
+    preferDeterministic: true,
     pattern:
-      /\b(shrutilekhok|how does this app|how to use this app|student role|scribe role|ki kaj kore)\b|(শ্রুতিলেখক অ্যাপ|কীভাবে ব্যবহার|ফিচার)/i,
+      /\b(shrutilekhok|become a scribe|register as a scribe|update.*availability|how does this app|how to use this app|student role|scribe role|ki kaj kore)\b|(শ্রুতিলেখক অ্যাপ|শ্রুতিলেখক হতে চাই|ফাঁকা সময়|কীভাবে ব্যবহার|ফিচার)/i,
   },
 ];
 
@@ -191,7 +195,7 @@ export function evaluateAssistantScope(rawMessage: string): ScopeDecision {
     return { decision: "OUT_OF_SCOPE", reason: "UNRELATED" };
   }
 
-  // 1. Prompt injection / override & dangerous instructions always rejected first.
+  // 1. Prompt injection & dangerous instructions always rejected first.
   if (PROMPT_OVERRIDE_RE.test(q)) {
     return { decision: "OUT_OF_SCOPE", reason: "PROMPT_OVERRIDE" };
   }
@@ -212,7 +216,7 @@ export function evaluateAssistantScope(rawMessage: string): ScopeDecision {
   if (ENTERTAINMENT_RE.test(q)) {
     return { decision: "OUT_OF_SCOPE", reason: "ENTERTAINMENT" };
   }
-  if (GENERAL_KNOWLEDGE_RE.test(q)) {
+  if (UNRELATED_TOPICS_RE.test(q)) {
     return { decision: "OUT_OF_SCOPE", reason: "GENERAL_KNOWLEDGE" };
   }
 

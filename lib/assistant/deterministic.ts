@@ -4,6 +4,7 @@ import {
   formatCandidateLevel,
   formatEducationLevel,
 } from "@/lib/assistant/labels";
+import { matchPlatformGuide } from "@/lib/assistant/platform-guides";
 import {
   suggestFaqs,
   type FallbackKey,
@@ -37,6 +38,12 @@ export interface AssistantCitation {
   url: string;
 }
 
+export interface AssistantUsage {
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+}
+
 export interface AssistantResponsePayload {
   mode: "AI_WITH_TOOLS" | "DETERMINISTIC_FALLBACK" | "SCOPE_REFUSAL";
   status: "ANSWER" | "SAFE_ABSTENTION" | "OUT_OF_SCOPE";
@@ -52,6 +59,10 @@ export interface AssistantResponsePayload {
   nextSteps?: Array<{ phase: string; item: string; review: boolean }>;
   urgent?: boolean;
   demoOnly?: boolean;
+  modelInvoked?: boolean;
+  provider?: "deepseek" | "gemini";
+  model?: string;
+  usage?: AssistantUsage;
 }
 
 export function getClarifyFollowUps(locale: "en" | "bn"): string[] {
@@ -84,6 +95,7 @@ export function buildOutOfScopeResponse(
     toolsUsed: [],
     citations: [],
     faqSuggestions: [],
+    modelInvoked: false,
   };
 }
 
@@ -120,10 +132,12 @@ function formatAcademicReply(
 }
 
 /**
- * Grounded, read-only deterministic assistant backed strictly by the caller's
- * session-scoped migration 016 RPCs and fixed FAQ suggestions (v2, migration 018).
- *
- * Fixed FAQ suggestions are returned separately and never fed to the LLM.
+ * Grounded, read-only deterministic assistant backed strictly by:
+ * 1. Official Bangladesh scribe policy (2025 PDF + Schedule 2)
+ * 2. Approved government/board notices (search_policy, human-reviewed only)
+ * 3. ShrutiLekhok supplied FAQ knowledge base (bd-2025-12-10-v2, shown separately)
+ * 4. Verified ShrutiLekhok application documentation (platform-guides.ts)
+ * 5. Authenticated student's own permitted exam-plan information
  */
 export async function handleDeterministicAssistant(
   db: AppSupabaseClient,
@@ -150,6 +164,7 @@ export async function handleDeterministicAssistant(
       fallbackKey: "clarify",
       followUps: getClarifyFollowUps(input.locale),
       notice: initialNotice,
+      modelInvoked: false,
     };
   }
 
@@ -164,6 +179,7 @@ export async function handleDeterministicAssistant(
       faqMode,
       fallbackKey: scope.fallbackKey,
       notice: initialNotice,
+      modelInvoked: false,
     };
   }
 
@@ -178,12 +194,33 @@ export async function handleDeterministicAssistant(
       faqMode,
       fallbackKey: "privacy",
       notice: initialNotice,
+      modelInvoked: false,
     };
   }
 
   const toolsUsed: string[] = [];
   const citations: AssistantCitation[] = [];
   const faqSuggestions = suggestFaqs(bundle, input.message);
+
+  // 1. Platform workflow guidance (strictly separated from official policy claims).
+  const guide = matchPlatformGuide(input.message, input.locale);
+  if (guide && scope.intent !== "OWN_PLAN" && scope.intent !== "ELIGIBILITY") {
+    return {
+      mode: "DETERMINISTIC_FALLBACK",
+      status: "ANSWER",
+      reply: guide,
+      toolsUsed: [],
+      citations: [],
+      faqSuggestions,
+      faqMode,
+      intent: scope.intent,
+      notice:
+        input.locale === "bn"
+          ? "এটি ShrutiLekhok অ্যাপের ব্যবহার-নির্দেশনা (সরকারি নীতিমালার সিদ্ধান্ত নয়)।"
+          : "Platform workflow guide (separate from official government policy).",
+      modelInvoked: false,
+    };
+  }
 
   const linkRes = await callCoordinationRpc(db, "get_official_link", {});
   toolsUsed.push("get_official_link");
@@ -199,8 +236,13 @@ export async function handleDeterministicAssistant(
     });
   }
 
-  // 1. Deterministic academic ceiling check when both levels are provided.
-  if (input.candidateLevel && input.scribeEducationLevel) {
+  // 2. Deterministic academic ceiling check — ONLY when scope.intent === "ELIGIBILITY"!
+  //    Prevents stale UI dropdown values from hijacking unrelated questions.
+  if (
+    scope.intent === "ELIGIBILITY" &&
+    input.candidateLevel &&
+    input.scribeEducationLevel
+  ) {
     const checkRes = await callCoordinationRpc(db, "check_academic_limit", {
       candidate: input.candidateLevel,
       qualification: input.scribeEducationLevel,
@@ -233,11 +275,12 @@ export async function handleDeterministicAssistant(
         intent: scope.intent,
         notice: checkRes.data.demo_only ? bundle.fallbacks.demo : initialNotice,
         demoOnly: checkRes.data.demo_only,
+        modelInvoked: false,
       };
     }
   }
 
-  // 2. Plan-specific next steps (or localized prompt to select a plan).
+  // 3. Plan-specific next steps (or localized prompt to select a plan).
   if (scope.intent === "OWN_PLAN") {
     if (role !== "STUDENT" || !input.planId) {
       return {
@@ -251,6 +294,7 @@ export async function handleDeterministicAssistant(
         intent: scope.intent,
         fallbackKey: "plan",
         notice: initialNotice,
+        modelInvoked: false,
       };
     }
 
@@ -286,6 +330,7 @@ export async function handleDeterministicAssistant(
         notice: initialNotice,
         nextSteps: pending,
         urgent: summary.urgent,
+        modelInvoked: false,
       };
     }
 
@@ -303,10 +348,11 @@ export async function handleDeterministicAssistant(
       intent: scope.intent,
       fallbackKey: "plan",
       notice: initialNotice,
+      modelInvoked: false,
     };
   }
 
-  // 3. Student match availability summary (counts only, no identities).
+  // 4. Student match availability summary (counts only, no identities).
   if (role === "STUDENT" && input.planId && scope.intent === "DISCOVERY") {
     const matchRes = await callCoordinationRpc(
       db,
@@ -332,11 +378,12 @@ export async function handleDeterministicAssistant(
         faqMode,
         intent: scope.intent,
         notice: initialNotice,
+        modelInvoked: false,
       };
     }
   }
 
-  // 4. Deterministic structured answers for official form, extra time, and 7-day milestone.
+  // 5. Deterministic structured answers for official form, extra time, and 7-day milestone.
   if (scope.intent === "OFFICIAL_RESOURCE" && officialLink && pdfBaseUrl) {
     return {
       mode: "DETERMINISTIC_FALLBACK",
@@ -359,6 +406,7 @@ export async function handleDeterministicAssistant(
       faqMode,
       intent: scope.intent,
       notice: initialNotice ?? bundle.fallbacks.demo,
+      modelInvoked: false,
     };
   }
 
@@ -385,6 +433,7 @@ export async function handleDeterministicAssistant(
       intent: scope.intent,
       notice: initialNotice ?? bundle.fallbacks.demo,
       demoOnly: true,
+      modelInvoked: false,
     };
   }
 
@@ -411,10 +460,11 @@ export async function handleDeterministicAssistant(
       intent: scope.intent,
       notice: initialNotice ?? bundle.fallbacks.demo,
       demoOnly: true,
+      modelInvoked: false,
     };
   }
 
-  // 5. Human-reviewed policy search (returns [] until passages are approved).
+  // 6. Human-reviewed policy search (returns [] until passages are approved).
   const searchRes = await callCoordinationRpc(db, "search_policy", {
     query_text: input.message.slice(0, 120),
     locale_code: input.locale,
@@ -439,10 +489,11 @@ export async function handleDeterministicAssistant(
       faqMode,
       intent: scope.intent,
       notice: initialNotice,
+      modelInvoked: false,
     };
   }
 
-  // 6. Safe abstention — surface unreviewed demo FAQ suggestions separately.
+  // 7. Safe abstention — surface unreviewed demo FAQ suggestions separately.
   const fallbackKey: FallbackKey =
     faqSuggestions.length > 0 ? "clarify" : "unknown";
   return {
@@ -458,5 +509,6 @@ export async function handleDeterministicAssistant(
     followUps:
       fallbackKey === "clarify" ? getClarifyFollowUps(input.locale) : undefined,
     notice: initialNotice ?? bundle.fallbacks.demo,
+    modelInvoked: false,
   };
 }

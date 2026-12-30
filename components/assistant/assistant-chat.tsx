@@ -64,13 +64,10 @@ export function AssistantChat({
 
   async function sendQuestion(
     question: string,
-    overrides?: { candidateLevel?: string; scribeEducationLevel?: string },
+    eligibility?: { candidateLevel: string; scribeEducationLevel: string },
   ) {
     const trimmed = question.trim();
     if (!trimmed || loading) return;
-
-    const cand = overrides?.candidateLevel ?? candidateLevel;
-    const qual = overrides?.scribeEducationLevel ?? scribeEducationLevel;
 
     setError(null);
     setInput("");
@@ -90,8 +87,12 @@ export function AssistantChat({
           ...(role === "STUDENT" && selectedPlanId
             ? { planId: selectedPlanId }
             : {}),
-          ...(cand && qual
-            ? { candidateLevel: cand, scribeEducationLevel: qual }
+          // Only send eligibility levels for an explicit eligibility check (no state leakage).
+          ...(eligibility
+            ? {
+                candidateLevel: eligibility.candidateLevel,
+                scribeEducationLevel: eligibility.scribeEducationLevel,
+              }
             : {}),
         }),
       });
@@ -149,6 +150,8 @@ export function AssistantChat({
   function clearConversation() {
     setMessages([]);
     setError(null);
+    setCandidateLevel("");
+    setScribeEducationLevel("");
   }
 
   const starters = STARTER_QUESTIONS[locale];
