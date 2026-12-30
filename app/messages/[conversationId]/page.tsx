@@ -1,19 +1,18 @@
-import { PagePlaceholder } from "@/components/shared/page-placeholder";
+import { listMessages } from "@/app/actions/messages";
+import { ThreadView } from "@/components/messaging/thread-view";
 
-export default async function MessagesPage({
+export default async function MessageThreadPage({
   params,
 }: {
   params: Promise<{ conversationId: string }>;
 }) {
   const { conversationId } = await params;
+  const res = await listMessages({ threadId: conversationId, pageOffset: 0 });
 
   return (
-    <PagePlaceholder
-      title="Private Conversation"
-      route={`/messages/${conversationId}`}
-      accessLabel="Participants only"
-      description="One-to-one private messaging between a student and a specific invited/confirmed scribe. No group chat exposing primary and backup contacts."
-      docRef="docs/PRD.md FR-11 & docs/BUSINESS_RULES.md §5"
+    <ThreadView
+      threadId={conversationId}
+      initialMessages={res.ok ? res.data : []}
     />
   );
 }

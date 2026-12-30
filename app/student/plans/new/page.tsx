@@ -1,13 +1,24 @@
-import { PagePlaceholder } from "@/components/shared/page-placeholder";
+import { getDistricts } from "@/app/actions/reference";
+import { NewPlanForm } from "@/components/exam-plan/new-plan-form";
 
-export default function NewExamPlanPage() {
+export default async function NewExamPlanPage() {
+  const districtsRes = await getDistricts();
+  const districts = districtsRes.ok
+    ? districtsRes.data.map((d) => ({ code: d.code, name_en: d.name_en }))
+    : [{ code: "DHAKA", name_en: "Dhaka" }];
+
   return (
-    <PagePlaceholder
-      title="Create Exam Plan"
-      route="/student/plans/new"
-      accessLabel="Student only"
-      description="Create a private exam plan with candidate level, exam board/authority, sessions, district, and optional accommodation requests."
-      docRef="docs/PRD.md FR-04 & docs/ARCHITECTURE_AND_ERD.md §14"
-    />
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">
+          New Exam Plan
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Set up your exam level and district to match with policy-eligible
+          scribes.
+        </p>
+      </div>
+      <NewPlanForm districts={districts} />
+    </div>
   );
 }

@@ -1,13 +1,94 @@
-import { PagePlaceholder } from "@/components/shared/page-placeholder";
+import Link from "next/link";
+import { listMyExamPlans } from "@/app/actions/plans";
+import { Badge } from "@/components/ui/badge";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 
-export default function StudentHomePage() {
+export default async function StudentHomePage() {
+  const plansRes = await listMyExamPlans();
+  const plans = plansRes.ok ? plansRes.data : [];
+
   return (
-    <PagePlaceholder
-      title="My Exam Plan"
-      route="/student"
-      accessLabel="Student only"
-      description="Central student workspace listing your exam plans, timeline status, and quick links to create a new plan."
-      docRef="docs/PRD.md §6 & docs/ARCHITECTURE_AND_ERD.md §14"
-    />
+    <div className="space-y-8">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            My Exam Plans
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Private workspace to schedule exam sessions, invite eligible scribes,
+            and manage your preparation timeline.
+          </p>
+        </div>
+        <Link
+          href="/student/plans/new"
+          className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+        >
+          New Exam Plan
+        </Link>
+      </header>
+
+      {!plansRes.ok && (
+        <p
+          role="alert"
+          className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+        >
+          {plansRes.error.message}
+        </p>
+      )}
+
+      {plans.length === 0 ? (
+        <Card>
+          <CardContent className="space-y-3 p-8 text-center text-sm text-muted-foreground">
+            <p>You have not created an exam plan yet.</p>
+            <Link
+              href="/student/plans/new"
+              className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+            >
+              Create Your First Plan
+            </Link>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2">
+          {plans.map((plan) => (
+            <Card key={plan.id}>
+              <CardHeader className="pb-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge>{plan.candidateLevel}</Badge>
+                  <Badge variant="outline">{plan.districtCode}</Badge>
+                  {plan.scheduleComplete && (
+                    <Badge variant="secondary">Schedule ready</Badge>
+                  )}
+                </div>
+                <CardTitle className="pt-1 text-base">{plan.examName}</CardTitle>
+                <CardDescription>
+                  Created {new Date(plan.createdAt).toLocaleDateString()}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-wrap gap-2">
+                <Link
+                  href={`/student/plans/${plan.id}`}
+                  className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+                >
+                  Open Plan
+                </Link>
+                <Link
+                  href={`/student/plans/${plan.id}/matches`}
+                  className="inline-flex h-9 items-center justify-center rounded-md border border-border bg-card px-3 text-sm font-medium text-foreground hover:bg-muted"
+                >
+                  Find Scribes
+                </Link>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
