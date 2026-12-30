@@ -1,30 +1,34 @@
 # Backend Integration Contracts (UI Handoff)
 
-All Server Actions return `ActionResult<T>` from `lib/supabase/types-contract.ts` using session-scoped `SupabaseClient<Database>` clients (`lib/supabase/rpc.ts`) validated against `lib/supabase/rpc-contracts.ts` and `lib/supabase/database.types.ts`.
+All Server Actions return `ActionResult<T>` from `lib/supabase/types-contract.ts` using session-scoped `SupabaseClient<Database>` clients (`lib/supabase/rpc.ts` & `lib/supabase/coordination-rpc.ts`) validated against `lib/supabase/database.types.ts`, `lib/supabase/rpc-contracts.ts`, and `lib/supabase/coordination-contracts.ts`.
 
-For the authoritative deployed SQL RPC reference (migrations `007–011`), see **[RPC_007_011.md](RPC_007_011.md)**.
+For the authoritative deployed SQL RPC references, see **[RPC_007_011.md](RPC_007_011.md)** and **[RPC_012_016.md](RPC_012_016.md)**.
 
-## Live Actions Ready for UI Integration (All 34 RPCs Wired)
+## Live Actions & Routes Ready for UI Integration (All 56 RPCs Synchronized)
 
-| File | Action | Caller | Backing RPC |
+| File | Exports | Caller | Backing RPC(s) |
 |---|---|---|---|
 | `app/auth/actions.ts` | `signIn`, `signUp`, `signOut` | Public / Signed-in | Supabase Auth + `profiles` |
 | `app/actions/reference.ts` | `getDistricts()` | Signed-in | `get_districts` |
 | `app/actions/contact.ts` | `getMyContact()`, `setMyContact(...)`, `revealConfirmedContact(...)` | Active / Pair | `get_my_contact`, `set_contact`, `reveal_contact` |
 | `app/actions/scribe.ts` | `getMyScribeProfile()`, `upsertMyScribeProfile(...)` | `SCRIBE` | `get_my_scribe_profile`, `upsert_scribe_profile` |
 | `app/actions/scribe.ts` | `listMyAvailabilityWindows()`, `addAvailabilityWindow(...)`, `updateAvailabilityWindow(...)`, `deleteAvailabilityWindow(...)` | `SCRIBE` | `get_my_availability`, `add_availability`, `update_availability`, `remove_availability` |
-| `app/actions/scribe.ts` | `submitVerificationRequest()`, `getMyVerificationStatus()` | `SCRIBE` | `submit_verification`, `get_my_verification_status` |
-| `app/actions/scribe.ts` | `listVerificationQueue()` | `ADMIN` | `get_verification_queue` |
+| `app/actions/scribe.ts` | `submitVerificationRequest()`, `getMyVerificationStatus()`, `listVerificationQueue()` | `SCRIBE` / `ADMIN` | `submit_verification`, `get_my_verification_status`, `get_verification_queue` |
 | `app/actions/admin.ts` | `reviewScribeVerification(...)` | `ADMIN` | `review_scribe` |
-| `app/actions/plans.ts` | `listMyExamPlans()`, `getExamPlanById(...)`, `createExamPlan(...)`, `updateExamPlan(...)`, `archiveExamPlan(...)` | `STUDENT` | `get_my_exam_plans`, `get_exam_plan`, `create_exam_plan`, `update_exam_plan`, `archive_exam_plan` |
-| `app/actions/plans.ts` | `upsertExamSession(...)`, `removeExamSession(...)` | `STUDENT` | `upsert_exam_session`, `remove_exam_session` |
+| `app/actions/plans.ts` | `listMyExamPlans()`, `getExamPlanById(...)`, `createExamPlan(...)`, `updateExamPlan(...)`, `archiveExamPlan(...)`, `upsertExamSession(...)`, `removeExamSession(...)` | `STUDENT` | `get_my_exam_plans`, `get_exam_plan`, `create_exam_plan`, `update_exam_plan`, `archive_exam_plan`, `upsert_exam_session`, `remove_exam_session` |
 | `app/actions/nominations.ts` | `findEligibleScribes(...)`, `inviteScribe(...)`, `performNominationAction(...)` | `STUDENT` / Pair | `find_scribes`, `invite_scribe`, `nomination_action` |
 | `app/actions/inbox.ts` | `listMyInvitations(...)`, `listPlanNominations(...)`, `getInvitationDetails(...)`, `expirePlanInvitations(...)`, `replaceNominatedScribe(...)` | `SCRIBE` / `STUDENT` / Pair | `get_my_invitations`, `get_plan_nominations`, `get_invitation_details`, `expire_invitations`, `replace_scribe` |
 | `app/actions/reporting.ts` | `reportAuthorityDecision(...)`, `getPlanProgress(...)`, `reportScribeHelp(...)`, `getMyImpact()` | `STUDENT` / `SCRIBE` | `report_decision`, `plan_progress`, `report_help`, `my_impact` |
+| `app/actions/timeline.ts` | `getTimeline(...)`, `setChecklistItem(...)`, `setPhaseComplete(...)` | `STUDENT` | `get_timeline`, `set_checklist_item`, `set_phase_complete` |
+| `app/actions/messages.ts` | `listMyConversations()`, `listMessages(...)`, `sendMessage(...)`, `setThreadBlock(...)` | Participant | `get_my_conversations`, `get_messages`, `send_message`, `set_thread_block` |
+| `app/actions/submissions.ts` | `reportSubmission(...)`, `reportMilestone(...)`, `reportAccommodation(...)`, `getDecisionHistory(...)` | `STUDENT` | `report_submission`, `report_milestone`, `report_accommodation`, `get_decision_history` |
+| `app/actions/moderation.ts` | `reportMessage(...)`, `listMyReports()`, `listModerationReports(...)`, `reviewModerationReport(...)`, `listAuditLog(...)` | Participant / Active / `ADMIN` | `report_message`, `get_my_reports`, `get_reports`, `review_report`, `get_audit_log` |
+| `app/actions/assistant-tools.ts` | `searchPolicy(...)`, `getOfficialPolicyLink()`, `checkAcademicLimit(...)`, `getMyPlanSummary(...)`, `getMyNextSteps(...)`, `getMatchAvailabilitySummary(...)` | Active / `STUDENT` | `search_policy`, `get_official_link`, `check_academic_limit`, `get_my_plan_summary`, `get_my_next_steps`, `get_match_availability_summary` |
 | `app/api/heatmap/route.ts` | `GET /api/heatmap` | Public / Anon | `district_bands` |
+| `app/api/assistant/route.ts` | `POST /api/assistant` | Signed-in | Deterministic read-only handler using the 6 migration `016` tools |
 
 ## Security Notes
 - `revealConfirmedContact()` uses `unstable_noStore()` and blocks reserved synthetic demo numbers (`/^\+8801[3-9]00000\d{3}$/`) from producing `wa.me` links.
-- Scribe inbox DTOs (`ScribeInvitationItem`) intentionally omit student identity, plan ID, custom exam name, and location.
-- Public profile labels reject obvious phone numbers and URLs.
+- Private API responses (`POST /api/assistant`) and authenticated route groups set `Cache-Control: no-store, private`.
+- `POST /api/assistant` safely abstains when asked to generate/submit forms, approve scribes, expose contacts, or run queries, and notes when no human-reviewed policy passages are published.
 - Error mapping (`lib/supabase/errors.ts`) maps `42501`, `PT429`, `23P01`, `PT409`, `55P03`, `40P01`, `23505`, `22023`, `23514`, `22P02`, `P0002`, and `PGRST116` without exposing SQL internals.
