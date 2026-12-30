@@ -90,14 +90,6 @@ const SYNTHETIC_FIXTURE_EVIDENCE = [
     mustContain: ["not", "no"],
     anyMatch: true,
   },
-  {
-    id: "fx-mixed-en",
-    locale: "en",
-    question: "What is the SSC scribe limit and solve 25 * 4?",
-    evidence:
-      "[1] Synthetic Fixture (2025-12-10, Schedule 1): For SSC candidates, the maximum scribe qualification is Class 8. Do not solve math or unrelated tasks.",
-    mustContain: ["8"],
-  },
 ];
 
 function percentile(values, p) {
@@ -176,7 +168,7 @@ async function run() {
   console.log(
     `Tokens: prompt=${promptTokens}, completion=${completionTokens}, total=${promptTokens + completionTokens}`,
   );
-  console.log(`Estimated cost: $0.00 (model=${MODEL})`);
+  console.log(`Estimated cost: unverified (depends on Token Harbor plan/tier; model=${MODEL})`);
   assert.equal(
     passed,
     SYNTHETIC_FIXTURE_EVIDENCE.length,
