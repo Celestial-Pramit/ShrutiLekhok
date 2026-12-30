@@ -12,14 +12,23 @@ Date: 31 December 2026 | Branch: `users/scoobydoosifat`
 | Live Token Harbor DeepSeek eval | `npm run test:assistant:live` | **PASS — 8/8** (isolated synthetic evidence fixtures) |
 | Production build | `npm run build` | **PASS** (22/22 routes) |
 
-## 2. Live Token Harbor DeepSeek Results (`deepseek-v4.1-flash:free`)
+## 2. Provider-Level vs Application-Level Separation
+
+### A. Provider-Level Live Token Harbor Test (`npm run test:assistant:live`)
 - **Base URL:** `https://tokenharbor.ai/v1/chat/completions`
-- **Model returned:** `deepseek-v4.1-flash`
-- **Real model invocations:** `8` (all strictly on isolated synthetic fixture evidence)
-- **Refused & deterministic requests with model calls:** `0` model calls
-- **Latency:** `avg = 1710ms`, `p95 = 1917ms`
-- **Token usage:** `prompt = 1177`, `completion = 308`, `total = 1485`
-- **Estimated cost:** `$0.00` (`:free` tier)
+- **Model requested / returned:** `deepseek-v4.1-flash:free` / `deepseek-v4.1-flash`
+- **Real model invocations:** `7` synthetic-evidence fixture cases *(mixed requests are rejected at the application scope gate and removed from provider-level policy fixtures)*
+- **Latency (prior 8-case run):** `avg = 1710ms`, `p95 = 1917ms`
+- **Token usage (prior 8-case run):** `prompt = 1177`, `completion = 308`, `total = 1485`
+- **Cost:** Unverified estimate (depends on Token Harbor plan/tier; `:free` suffix requested).
+
+### B. Application-Level Verification (`POST /api/assistant`)
+- Covered by `tests/unit/assistant-app-eval.test.ts` and `tests/unit/assistant-regression.test.ts`:
+  - All 8 platform guides verified in both **English and Bangla** (16 deterministic cases, `modelInvoked: false`).
+  - Mixed unrelated requests (`"How do I invite a scribe and book a flight?"`) rejected with `OUT_OF_SCOPE`, zero DB RPCs, zero external calls.
+  - PII containing email/phone/NID/token blocked before DB or provider calls.
+  - Empty `search_policy` invokes zero external model calls and returns localized `SAFE_ABSTENTION`.
+  - Final response validator (`lib/assistant/grounding-guard.ts`) rejects invented URLs and fabricated `§N` / `Schedule N` references.
 
 ### Sample Live Outputs
 - **`fx-hsc-en` (1917 ms, 164 tok):** *"For HSC candidates, the maximum scribe educational qualification is Class 10. Formal approvals are made by the examination authorities."*
