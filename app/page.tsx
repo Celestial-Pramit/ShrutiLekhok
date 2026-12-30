@@ -10,66 +10,57 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
+import { HeroShowcase } from "@/components/home/hero-showcase";
 import { HeroCobaltCanvas } from "@/components/ui/hero-cobalt-canvas";
 import { OFFICIAL_RESOURCES } from "@/config/official-resources";
 
 export default function HomePage() {
   return (
     <div className="-mx-4 -my-8 sm:-mx-6 sm:-my-10">
-      {/* Full-bleed HERO with interactive cobalt pixel hover canvas */}
+      {/* Full-bleed HERO matching Chatwoot's exact white reading zone + outer pixel wings */}
       <section className="cw-rule relative left-1/2 isolate -ml-[50vw] w-screen overflow-hidden">
         <HeroCobaltCanvas />
 
-        <div className="cw-frame relative z-10 px-4 py-16 sm:px-8 sm:py-28">
-          <div className="max-w-2xl space-y-6">
-            <div className="flex flex-wrap items-center gap-3">
-              <span
-                className="cw-sticker inline-flex items-center gap-2 rounded-md bg-white px-3 py-1 text-xs font-bold text-[#0f1113]"
-                style={{ ["--sticker-rot" as string]: "-2deg" }}
-              >
-                <span className="h-2 w-2 rounded-full bg-[#12946a]" />
-                SDG 10 · Reduced Inequalities
+        <div className="cw-frame relative z-10 px-4 pt-14 sm:px-8 sm:pt-20">
+          <div className="max-w-2xl space-y-5">
+            <Link
+              href="/policy"
+              className="group inline-flex items-center gap-2 text-[13px] font-medium text-[#60646c] transition-colors hover:text-[#1c2024]"
+            >
+              <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#e8f2fe] text-[#1875ee]">
+                <BookOpen className="h-3 w-3" />
               </span>
-              <span className="inline-flex items-center rounded-full border border-border bg-white/90 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur-sm">
-                Bangladesh · বাংলা / English
-              </span>
-            </div>
+              <span>SDG 10 · Scribe Service Policy 2025</span>
+              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+            </Link>
 
-            <h1 className="font-display text-[clamp(34px,5vw,64px)] font-bold leading-[1.02] tracking-[-0.045em] text-[#1c2024]">
+            <h1 className="font-display text-[clamp(36px,5.2vw,62px)] font-bold leading-[1.03] tracking-[-0.045em] text-[#1c2024]">
               Every Voice Deserves to Be Written.
             </h1>
 
-            <p className="max-w-xl text-[clamp(17px,1.5vw,20px)] leading-[1.5] text-[#1c2024]/85">
+            <p className="max-w-xl text-[clamp(16px,1.45vw,19px)] leading-[1.52] text-[#60646c]">
               A physical barrier should never become an educational barrier.
-              Connect privately with policy-eligible scribes, organize exam
-              timelines, and navigate Bangladesh&apos;s official rules—with zero
-              contact exposure before confirmation.
+              Private scribe coordination, bilingual policy guidance, and
+              conflict-free exam timelines—shaped around students in Bangladesh.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
                 href="/student"
-                className="cw-btn-primary inline-flex h-12 items-center justify-center gap-2 rounded-lg px-5 text-base"
+                className="cw-btn-primary inline-flex h-11 items-center justify-center rounded-lg px-5 text-[15px]"
               >
                 Find a Scribe
-                <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 href="/scribe"
-                className="cw-btn-secondary inline-flex h-12 items-center justify-center rounded-lg px-5 text-base"
+                className="cw-btn-secondary inline-flex h-11 items-center justify-center rounded-lg px-5 text-[15px]"
               >
                 Volunteer as a Scribe
               </Link>
-              <a
-                href={OFFICIAL_RESOURCES.officialPdfUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-12 items-center justify-center rounded-lg bg-white/80 px-3 text-sm font-semibold text-[#0f2459] underline decoration-[#1875ee]/40 underline-offset-4 backdrop-blur-sm hover:bg-white hover:decoration-[#1875ee]"
-              >
-                Official Policy PDF ↗
-              </a>
             </div>
           </div>
+
+          <HeroShowcase />
         </div>
       </section>
 

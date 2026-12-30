@@ -9,9 +9,12 @@ interface Ripple {
 }
 
 /**
- * Full-bleed interactive cobalt pixel canvas matching Chatwoot's hero background.
- * Uses damped pointer inertia, per-cell temporal easing, subtle ambient wave
- * motion, and radial pixel ripples on hover for fluid 60fps transitions.
+ * Full-bleed pixel mosaic matching Chatwoot's exact hero geometry:
+ * - Fine crisp 7px square pixels with 1px white gaps
+ * - Pure white (#FFFFFF) reading zone behind centered headline, copy & CTAs
+ * - Delicate pale ice-blue/slate mosaic on the far left outer edge
+ * - Rich cobalt -> royal blue -> deep navy mosaic framing the far right edge
+ * - Smooth 60fps damped pointer glow and radial ripple on hover
  */
 export function HeroCobaltCanvas() {
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
@@ -38,7 +41,7 @@ export function HeroCobaltCanvas() {
       "(prefers-reduced-motion: reduce)",
     ).matches;
 
-    const cellSize = 12;
+    const cellSize = 7;
     const gap = 1;
     const stride = cellSize + gap;
 
@@ -75,116 +78,165 @@ export function HeroCobaltCanvas() {
       return a + (b - a) * t;
     }
 
-    function pickColor(intensity: number, glow: number) {
-      const clamped = Math.max(0, Math.min(1, glow));
-      if (intensity < 0.06) {
-        if (clamped > 0.04) {
-          const alpha = Math.min(0.72, clamped * 0.75);
-          return `rgba(191, 219, 254, ${alpha.toFixed(3)})`;
-        }
-        return null;
+    function pickLeftColor(intensity: number, glow: number) {
+      if (intensity < 0.08 && glow < 0.06) return null;
+      const g = Math.max(0, Math.min(1, glow));
+      const t = Math.max(0, Math.min(1, intensity));
+      // Soft ice-blue & cool slate mosaic on the left outer wing
+      const r = Math.round(lerp(241, 147, t * 0.75) + g * 28);
+      const gr = Math.round(lerp(245, 197, t * 0.75) + g * 26);
+      const b = Math.round(lerp(253, 250, t * 0.75) + g * 5);
+      const alpha = Math.min(0.95, 0.25 + t * 0.65 + g * 0.3);
+      return `rgba(${Math.min(255, r)}, ${Math.min(255, gr)}, ${Math.min(255, b)}, ${alpha.toFixed(2)})`;
+    }
+
+    function pickRightColor(intensity: number, glow: number) {
+      if (intensity < 0.05 && glow < 0.06) return null;
+      const g = Math.max(0, Math.min(1, glow));
+      if (intensity < 0.22) {
+        return `rgb(${Math.round(lerp(226, 165, g))}, ${Math.round(lerp(238, 206, g))}, 254)`;
       }
-      if (intensity < 0.24) {
-        const m = clamped * 0.7;
-        return `rgb(${Math.round(lerp(228, 147, m))}, ${Math.round(lerp(237, 197, m))}, 253)`;
+      if (intensity < 0.44) {
+        return `rgb(${Math.round(lerp(96, 185, g))}, ${Math.round(lerp(165, 224, g))}, 252)`;
       }
-      if (intensity < 0.48) {
-        const m = clamped * 0.85;
-        return `rgb(${Math.round(lerp(96, 191, m))}, ${Math.round(lerp(165, 224, m))}, 251)`;
+      if (intensity < 0.68) {
+        return `rgb(${Math.round(lerp(24, 130, g))}, ${Math.round(lerp(117, 196, g))}, ${Math.round(lerp(238, 255, g))})`;
       }
-      if (intensity < 0.72) {
-        const m = clamped;
-        return `rgb(${Math.round(lerp(24, 147, m))}, ${Math.round(lerp(117, 205, m))}, ${Math.round(lerp(238, 255, m))})`;
+      if (intensity < 0.86) {
+        return `rgb(${Math.round(lerp(14, 72, g))}, ${Math.round(lerp(74, 152, g))}, ${Math.round(lerp(184, 245, g))})`;
       }
-      if (intensity < 0.88) {
-        const m = clamped;
-        return `rgb(${Math.round(lerp(18, 96, m))}, ${Math.round(lerp(72, 165, m))}, ${Math.round(lerp(178, 250, m))})`;
-      }
-      const m = clamped;
-      return `rgb(${Math.round(lerp(15, 64, m))}, ${Math.round(lerp(36, 130, m))}, ${Math.round(lerp(89, 246, m))})`;
+      return `rgb(${Math.round(lerp(12, 54, g))}, ${Math.round(lerp(36, 118, g))}, ${Math.round(lerp(92, 226, g))})`;
     }
 
     function draw() {
       if (!ctx) return;
       time += 0.016;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, width, height);
 
-      // Smooth damped pointer interpolation
+      // Damped pointer tracking
       const target = targetRef.current;
       const smooth = smoothRef.current;
-      const followRate = 0.14;
       if (target.active) {
         if (smooth.strength < 0.02) {
           smooth.x = target.x;
           smooth.y = target.y;
         } else {
-          smooth.x = lerp(smooth.x, target.x, followRate);
-          smooth.y = lerp(smooth.y, target.y, followRate);
+          smooth.x = lerp(smooth.x, target.x, 0.16);
+          smooth.y = lerp(smooth.y, target.y, 0.16);
         }
-        smooth.strength = lerp(smooth.strength, 1, 0.12);
+        smooth.strength = lerp(smooth.strength, 1, 0.14);
       } else {
-        smooth.strength = lerp(smooth.strength, 0, 0.07);
+        smooth.strength = lerp(smooth.strength, 0, 0.08);
       }
 
-      const ripples = ripplesRef.current;
       const px = smooth.x;
       const py = smooth.y;
       const pStrength = smooth.strength;
+      const ripples = ripplesRef.current;
+
+      // Compute centered white reading zone dynamically around the 1200px frame
+      const frameLeft = Math.max(0, (width - 1200) * 0.5);
+      const frameRight = Math.min(width, frameLeft + 1200);
+      const textClearLeft = frameLeft + Math.min(80, width * 0.04);
+      const textClearRight = frameRight - Math.min(260, width * 0.14);
 
       for (let r = 0; r < rows; r += 1) {
         const cy = r * stride + cellSize * 0.5;
         const ny = cy / height;
+        // Organic scalloped edge along the right cobalt wall
+        const rightEdgeWave =
+          Math.sin(ny * 10.5 + 0.4) * 32 + Math.cos(ny * 21.0) * 16;
+
         for (let c = 0; c < cols; c += 1) {
           const idx = r * cols + c;
           const cx = c * stride + cellSize * 0.5;
           const nx = cx / width;
           const seed = seeds[idx] ?? 0;
 
-          // Full-bleed diagonal gradient sweeping across the viewport, strongest on right & top-right
-          const ambient = Math.sin(time * 0.9 + nx * 4.5 + ny * 3.0 + seed * 6.28) * 0.045;
-          const base = Math.max(0, (nx - 0.18) * 1.25 + (0.36 - ny) * 0.36);
-          const dither = (seed - 0.5) * 0.32;
-          const intensity = Math.max(0, Math.min(1, base + dither + (prefersReducedMotion ? 0 : ambient)));
+          // Subtle ambient drift
+          const ambient = prefersReducedMotion
+            ? 0
+            : Math.sin(time * 0.8 + nx * 5.2 + ny * 3.8 + seed * 6.28) * 0.035;
 
+          // Determine hover glow
           let desiredGlow = 0;
           if (pStrength > 0.01) {
             const dist = Math.hypot(cx - px, cy - py);
-            const radius = 155;
+            const radius = 140;
             if (dist < radius) {
               const t = 1 - dist / radius;
-              const eased = t * t * (3 - 2 * t); // smoothstep
-              const wave = Math.sin(dist * 0.07 - time * 3.2) * 0.25 + 0.75;
+              const eased = t * t * (3 - 2 * t);
+              const wave = Math.sin(dist * 0.085 - time * 3.0) * 0.25 + 0.75;
               desiredGlow = Math.max(desiredGlow, eased * wave * pStrength);
             }
           }
-
           for (let k = 0; k < ripples.length; k += 1) {
             const rp = ripples[k];
             if (!rp) continue;
             const dist = Math.hypot(cx - rp.x, cy - rp.y);
-            const ringRadius = rp.age * 3.6;
-            const ringWidth = 36;
+            const ringRadius = rp.age * 3.8;
+            const ringWidth = 30;
             const delta = Math.abs(dist - ringRadius);
             if (delta < ringWidth) {
               const f = 1 - delta / ringWidth;
               const smoothRing = f * f * (3 - 2 * f);
-              const fade = Math.max(0, 1 - rp.age / 85);
-              desiredGlow = Math.max(desiredGlow, smoothRing * fade * 0.9);
+              const fade = Math.max(0, 1 - rp.age / 80);
+              desiredGlow = Math.max(desiredGlow, smoothRing * fade * 0.88);
             }
           }
 
-          // Per-cell smooth decay/rise for silky transitions
           const prev = cellGlow[idx] ?? 0;
-          const next = desiredGlow > prev
-            ? lerp(prev, desiredGlow, 0.26)
-            : lerp(prev, desiredGlow, 0.085);
+          const next =
+            desiredGlow > prev
+              ? lerp(prev, desiredGlow, 0.28)
+              : lerp(prev, desiredGlow, 0.09);
           cellGlow[idx] = next;
 
-          const color = pickColor(intensity, next);
-          if (!color) continue;
-          ctx.fillStyle = color;
-          ctx.fillRect(c * stride, r * stride, cellSize, cellSize);
+          // 1. Keep center text reading zone crisp white (faint hover shimmer only)
+          const inTextZone =
+            cy < Math.min(height * 0.68, 430) &&
+            cx > textClearLeft &&
+            cx < textClearRight;
+          if (inTextZone) {
+            if (next > 0.14) {
+              ctx.fillStyle = `rgba(226, 236, 253, ${(next * 0.42).toFixed(3)})`;
+              ctx.fillRect(c * stride, r * stride, cellSize, cellSize);
+            }
+            continue;
+          }
+
+          // 2. Right cobalt wall (rich saturated mosaic like Chatwoot)
+          const rightDist = (cx - (width * 0.69 + rightEdgeWave)) / (width * 0.31);
+          if (rightDist > -0.18) {
+            const rawIntensity =
+              Math.max(0, rightDist * 1.18 + (0.28 - ny) * 0.18) +
+              (seed - 0.5) * 0.36 +
+              ambient;
+            const clamped = Math.max(0, Math.min(1, rawIntensity));
+            const color = pickRightColor(clamped, next);
+            if (color) {
+              ctx.fillStyle = color;
+              ctx.fillRect(c * stride, r * stride, cellSize, cellSize);
+            }
+            continue;
+          }
+
+          // 3. Left delicate ice-blue wing (soft airy mosaic like Chatwoot)
+          const leftReach = Math.max(0.18, (frameLeft + 180) / width);
+          const leftFactor = Math.max(0, 1 - nx / leftReach);
+          const topWhisper = ny < 0.09 ? (1 - ny / 0.09) * 0.4 : 0;
+          const leftIntensity =
+            Math.max(leftFactor * 0.92, topWhisper) +
+            (seed - 0.5) * 0.42 +
+            ambient;
+
+          const color = pickLeftColor(leftIntensity, next);
+          if (color) {
+            ctx.fillStyle = color;
+            ctx.fillRect(c * stride, r * stride, cellSize, cellSize);
+          }
         }
       }
 
@@ -193,7 +245,7 @@ export function HeroCobaltCanvas() {
           const rp = ripples[k];
           if (!rp) continue;
           rp.age += 1;
-          if (rp.age > 85) ripples.splice(k, 1);
+          if (rp.age > 80) ripples.splice(k, 1);
         }
         rafId = window.requestAnimationFrame(draw);
       }
@@ -209,7 +261,7 @@ export function HeroCobaltCanvas() {
 
       if (inside && !prefersReducedMotion) {
         const now = performance.now();
-        if (now - lastRippleAtRef.current > 180) {
+        if (now - lastRippleAtRef.current > 160) {
           lastRippleAtRef.current = now;
           ripplesRef.current.push({ x, y, age: 0 });
           if (ripplesRef.current.length > 6) ripplesRef.current.shift();
