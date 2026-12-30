@@ -118,6 +118,7 @@ export type Database = {
       }
       get_official_link: { Args: Record<PropertyKey, never>; Returns: Json }
       get_plan_nominations: { Args: { plan: string }; Returns: Json }
+      get_policy_faqs: { Args: { locale_code: string }; Returns: Json }
       get_reports: { Args: { page_offset?: number }; Returns: Json }
       get_timeline: { Args: { plan: string }; Returns: Json }
       get_verification_queue: {
