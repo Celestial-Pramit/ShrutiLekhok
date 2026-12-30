@@ -36,3 +36,13 @@ Compared the linked public and private catalogs with a disposable PostgreSQL rep
 | 016–018 | Plan tools scope to student, search returns only doubly reviewed excerpts. FAQ browsing has a separate demo path. Version 2 changes citations and copy without adding privileges. |
 
 Reproduce with [test results](TEST_RESULTS.md). Repeat the catalog check after migrations or changes to default privileges.
+
+## Release-candidate live re-verification (31 December 2026 · `feat/product-integration`)
+
+- Re-ran read-only `supabase/demo/catalog.sql` on linked project `oxhibajzfxhhxgupwzpn`: **30** RLS tables (`missing_rls = {}`), **57** authenticated RPCs, **1** anonymous RPC (`district_bands`), `editable = {display_name}`, `exposed_helpers = {}`, `unexpected_paths = {}`, `unexpected_relations = {}`, **64** districts, **40** FAQ rows (**0** human-reviewed), **5** fixture accounts.
+- Re-ran `supabase migration list --remote`: **18/18** migrations (`20261230190000`–`20261230191700`) match local and remote.
+- Re-ran `supabase/manual/01_preflight_policy_v2.sql` read-only: confirmed **2** standalone non-FAQ `Schedule 1, p. 6` rows (`faq_id IS NULL`) remain separate from the **40** `bd-2025-12-10-v2` FAQ rows.
+- Git history secret scan: **0** tracked `.env`/credential files, **0** `sb_secret_`, **0** `AIzaSy`, and **0** real `thk_` keys committed (only prefix check and unit-test placeholder string).
+- Hardened `vercel.json` with `Strict-Transport-Security` and `Cache-Control: no-store, private` covering `/auth` and `/api/assistant` in addition to authenticated app routes.
+- Added `Cache-Control: no-store, private` and safe `commitSha` reporting (no secrets) to `/api/health`.
+- Fixed post-model grounding parity so the optional Gemini branch now calls `validateGeneratedAnswer()` just like the DeepSeek branch, and tightened section sub-clause (`§7(sub)`) and `issue_date` digit-leakage checks.
