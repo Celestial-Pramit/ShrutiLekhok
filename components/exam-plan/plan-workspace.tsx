@@ -1,0 +1,657 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ApplicationReports } from "./application-reports";
+import { revealConfirmedContact } from "@/app/actions/contact";
+import { replaceNominatedScribe } from "@/app/actions/inbox";
+import { findEligibleScribes, performNominationAction } from "@/app/actions/nominations";
+import { removeExamSession, updateExamPlan, upsertExamSession } from "@/app/actions/plans";
+import { reportAuthorityDecision, reportScribeHelp } from "@/app/actions/reporting";
+import { setChecklistItem, setPhaseComplete } from "@/app/actions/timeline";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import type { CoordinationResult } from "@/lib/supabase/coordination-contracts";
+import type { ExamPlanDetail } from "@/lib/validation/exam-plan";
+import type { StudentNominationItem } from "@/lib/validation/inbox";
+
+export interface PlanWorkspaceProps {
+  initialPlan: ExamPlanDetail;
+  initialNominations: StudentNominationItem[];
+  initialTimeline: CoordinationResult<"get_timeline">;
+  progress: {
+    done: number;
+    required: number;
+    milestone_date: string | null;
+    reported_ready: boolean;
+  } | null;
+}
+
+export function PlanWorkspace({
+  initialPlan,
+  initialNominations,
+  initialTimeline,
+  progress,
+}: PlanWorkspaceProps) {
+  const router = useRouter();
+  const [complete, setComplete] = React.useState(initialPlan.scheduleComplete);
+  const [sessions, setSessions] = React.useState(initialPlan.sessions);
+  const nominations = initialNominations;
+  const timeline = initialTimeline;
+  const [startLocal, setStartLocal] = React.useState("");
+  const [endLocal, setEndLocal] = React.useState("");
+  const [extraMins, setExtraMins] = React.useState(30);
+  const [revealed, setRevealed] = React.useState<
+    Record<string, { phone: string; whatsappUrl: string | null }>
+  >({});
+  const [feedback, setFeedback] = React.useState<string | null>(null);
+  const [reasons, setReasons] = React.useState<Record<string, string>>({});
+  const [saving, setBusy] = React.useState(false);
+  const [refreshing, startRefresh] = React.useTransition();
+  const busy = saving || refreshing;
+  const [replacement, setReplacement] = React.useState<{
+    nominationId: string;
+    options: { scribe_id: string; display_name: string }[];
+  } | null>(null);
+  const matches = `/student/plans/${initialPlan.id}/matches`;
+
+  async function loadReplacements(nomination: StudentNominationItem) {
+    setBusy(true);
+    setReplacement(null);
+    setFeedback(null);
+    const result = await findEligibleScribes({
+      planId: initialPlan.id, requestedSlot: nomination.slot,
+    });
+    setBusy(false);
+    if (!result.ok) return setFeedback(result.error.message);
+    setReplacement({ nominationId: nomination.nominationId, options: result.data });
+  }
+
+  async function replace(nominationId: string, newScribeId: string) {
+    setBusy(true);
+    const result = await replaceNominatedScribe({ nominationId, newScribeId });
+    setBusy(false);
+    if (!result.ok) return setFeedback(result.error.message);
+    setReplacement(null);
+    setRevealed({});
+    setFeedback("Replacement invited. Confirm the new pair after acceptance.");
+    startRefresh(() => router.refresh());
+  }
+
+  async function confirmSchedule() {
+    if (busy || !sessions.length) return;
+    setBusy(true);
+    setFeedback(null);
+    try {
+      const result = await updateExamPlan({ planId: initialPlan.id, scheduleComplete: true });
+      if (!result.ok) {
+        setFeedback(result.error.message);
+        return;
+      }
+      setComplete(true);
+      router.push(matches);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleAddSession(e: React.FormEvent) {
+    e.preventDefault();
+    if (!startLocal || !endLocal) return;
+    setBusy(true);
+    setFeedback(null);
+    const startAt = new Date(startLocal).toISOString();
+    const endAt = new Date(endLocal).toISOString();
+    const res = await upsertExamSession({
+      planId: initialPlan.id,
+      startAt,
+      endAt,
+      plannedExtraMinutes: extraMins,
+    });
+    setBusy(false);
+    if (!res.ok) {
+      setFeedback(res.error.message);
+      return;
+    }
+    setSessions((prev) => prev.some(s => s.id === res.data.sessionId) ? prev : [
+      ...prev,
+      {
+        id: res.data.sessionId,
+        examPlanId: initialPlan.id,
+        startAt,
+        endAt,
+        plannedExtraMinutes: extraMins,
+      },
+    ]);
+    setStartLocal("");
+    setEndLocal("");
+    setFeedback("Exam session added.");
+    startRefresh(() => router.refresh());
+  }
+
+  async function handleDeleteSession(sessionId: string) {
+    setBusy(true);
+    setFeedback(null);
+    const res = await removeExamSession({ planId: initialPlan.id, sessionId });
+    setBusy(false);
+    if (!res.ok) {
+      setFeedback(res.error.message);
+      return;
+    }
+    setSessions((prev) => prev.filter((s) => s.id !== sessionId));
+    setComplete(false);
+    setFeedback("Exam session removed.");
+    startRefresh(() => router.refresh());
+  }
+
+  async function handleNominationOp(
+    nominationId: string,
+    op: "CONFIRM" | "CANCEL",
+  ) {
+    setBusy(true);
+    setFeedback(null);
+    const res = await performNominationAction({ nominationId, op });
+    setBusy(false);
+    if (!res.ok) {
+      setFeedback(res.error.message);
+      return;
+    }
+    if (op === "CANCEL") {
+      setRevealed({});
+      setReplacement(null);
+    }
+    setFeedback(op === "CONFIRM" ? "Nomination confirmed." : "Nomination cancelled.");
+    startRefresh(() => router.refresh());
+  }
+
+  async function handleRevealContact(nominationId: string) {
+    setBusy(true);
+    setFeedback(null);
+    const res = await revealConfirmedContact({ nominationId });
+    setBusy(false);
+    if (!res.ok) {
+      setFeedback(res.error.message);
+      return;
+    }
+    setRevealed((prev) => ({ ...prev, [nominationId]: res.data }));
+  }
+
+  async function handleAuthorityDecision(
+    nominationId: string,
+    decision: "PENDING" | "APPROVED" | "REJECTED",
+  ) {
+    setBusy(true);
+    setFeedback(null);
+    const res = await reportAuthorityDecision({
+      nominationId, decision, reason: reasons[nominationId]?.trim() || null,
+    });
+    setBusy(false);
+    if (!res.ok) {
+      setFeedback(res.error.message);
+      return;
+    }
+    setReasons(prev => ({ ...prev, [nominationId]: "" }));
+    setRevealed({});
+    setFeedback(`Authority decision recorded as ${decision} (Student-reported).`);
+    startRefresh(() => router.refresh());
+  }
+
+  async function handleReportHelp(nominationId: string) {
+    if (sessions.some(s => Date.parse(s.endAt) + s.plannedExtraMinutes * 60000 > Date.now())) {
+      setFeedback("Report help after the final exam session and its extra time have ended.");
+      return;
+    }
+    setBusy(true);
+    setFeedback(null);
+    const res = await reportScribeHelp({
+      planId: initialPlan.id,
+      nominationId,
+    });
+    setBusy(false);
+    setFeedback(
+      res.ok
+        ? "Thank you — scribe contribution reported."
+        : res.error.message,
+    );
+  }
+
+  async function handleToggleChecklist(itemId: string, done: boolean) {
+    setBusy(true);
+    setFeedback(null);
+    const res = await setChecklistItem({
+      planId: initialPlan.id,
+      itemId,
+      done,
+    });
+    setBusy(false);
+    if (!res.ok) {
+      setFeedback(res.error.message);
+      return;
+    }
+    startRefresh(() => router.refresh());
+  }
+
+  async function handleTogglePhase(phaseId: string, done: boolean) {
+    setBusy(true);
+    setFeedback(null);
+    const res = await setPhaseComplete({
+      planId: initialPlan.id,
+      phaseId,
+      done,
+    });
+    setBusy(false);
+    if (!res.ok) {
+      setFeedback(res.error.message);
+      return;
+    }
+    startRefresh(() => router.refresh());
+  }
+
+  return (
+    <div className="space-y-8">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge>{initialPlan.candidateLevel}</Badge>
+            <Badge variant="outline">{initialPlan.districtCode}</Badge>
+            {progress && (
+              <Badge variant="secondary">
+                Checklist: {progress.done}/{progress.required}
+              </Badge>
+            )}
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            {initialPlan.examName}
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            {initialPlan.examAuthority}
+            {initialPlan.centreName ? ` · ${initialPlan.centreName}` : ""}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href={complete ? matches : "#schedule"}
+            className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          >
+            {complete ? "Find & Invite Scribes" : "Review schedule"}
+          </Link>
+          <Link
+            href="/student"
+            className="inline-flex h-9 items-center justify-center rounded-md border border-border bg-card px-3.5 text-sm font-medium text-foreground hover:bg-muted"
+          >
+            All Plans
+          </Link>
+        </div>
+      </header>
+
+      {feedback && (
+        <p
+          role="status"
+          className="rounded-md border border-border bg-muted/60 px-3 py-2 text-sm text-foreground"
+        >
+          {feedback}
+        </p>
+      )}
+
+      <section id="schedule" className="scroll-mt-24 space-y-4">
+        <h2 className="text-lg font-semibold text-foreground">
+          Exam Sessions ({sessions.length})
+        </h2>
+        <Card>
+          <CardContent className="p-4">
+            <form
+              onSubmit={handleAddSession}
+              className="grid gap-3 sm:grid-cols-4"
+            >
+              <label className="space-y-1 text-xs">
+                <span className="font-medium text-foreground">Start</span>
+                <input
+                  type="datetime-local"
+                  required
+                  value={startLocal}
+                  onChange={(e) => setStartLocal(e.target.value)}
+                  className="h-9 w-full rounded-md border border-border bg-card px-2 text-sm"
+                />
+              </label>
+              <label className="space-y-1 text-xs">
+                <span className="font-medium text-foreground">End</span>
+                <input
+                  type="datetime-local"
+                  required
+                  value={endLocal}
+                  onChange={(e) => setEndLocal(e.target.value)}
+                  className="h-9 w-full rounded-md border border-border bg-card px-2 text-sm"
+                />
+              </label>
+              <label className="space-y-1 text-xs">
+                <span className="font-medium text-foreground">
+                  Extra minutes
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  max={240}
+                  value={extraMins}
+                  onChange={(e) => setExtraMins(Number(e.target.value) || 0)}
+                  className="h-9 w-full rounded-md border border-border bg-card px-2 text-sm"
+                />
+              </label>
+              <div className="flex items-end">
+                <Button size="sm" type="submit" disabled={busy} className="w-full">
+                  Add Session
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+
+        {sessions.length > 0 && (
+          <div className="grid gap-3 md:grid-cols-2">
+            {sessions.map((s) => (
+              <Card key={s.id}>
+                <CardContent className="flex items-center justify-between gap-3 p-4 text-sm">
+                  <div>
+                    <p className="font-medium text-foreground">
+                      {new Date(s.startAt).toLocaleString()} →{" "}
+                      {new Date(s.endAt).toLocaleString()}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Planned extra time: +{s.plannedExtraMinutes} min
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => handleDeleteSession(s.id)}
+                  >
+                    Remove
+                  </Button>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+        {!complete && (
+          <div className="space-y-3 rounded-lg border border-border bg-muted/40 p-4">
+            <p className="text-sm">Add every exam session and check the dates and extra time before matching.</p>
+            <Button disabled={busy || !sessions.length} onClick={confirmSchedule}>
+              Confirm schedule &amp; find scribes
+            </Button>
+          </div>
+        )}
+      </section>
+
+      <section className="space-y-4">
+        <h2 className="text-lg font-semibold text-foreground">
+          Nominated Scribes ({nominations.length})
+        </h2>
+        {nominations.length === 0 ? (
+          <Card>
+            <CardContent className="p-6 text-sm text-muted-foreground">
+              No scribes invited yet.{" "}
+              <Link
+                href={complete ? matches : "#schedule"}
+                className="font-medium text-primary underline underline-offset-2"
+              >
+                {complete ? "Search eligible scribes" : "Complete your schedule"}
+              </Link>{" "}
+              to send private invitations.
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2">
+            {nominations.map((n) => {
+              const contact = revealed[n.nominationId];
+              const needsReason = ["APPROVED", "REJECTED"].includes(n.authorityStatus);
+              return (
+                <Card key={n.nominationId}>
+                  <CardHeader className="pb-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge>{n.slot}</Badge>
+                      <Badge variant="outline">{n.invitationStatus}</Badge>
+                      <Badge variant="secondary">{n.confirmationStatus}</Badge>
+                    </div>
+                    <CardTitle className="pt-1 text-base">
+                      {n.scribeDisplayName}
+                    </CardTitle>
+                    <CardDescription>
+                      Authority decision (Student-reported): {n.authorityStatus}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-3 text-sm">
+                    <div className="flex flex-wrap gap-2">
+                      {n.invitationStatus === "ACCEPTED" &&
+                        n.confirmationStatus === "NOT_CONFIRMED" && (
+                          <Button
+                            size="sm"
+                            disabled={busy}
+                            onClick={() =>
+                              handleNominationOp(n.nominationId, "CONFIRM")
+                            }
+                          >
+                            Confirm Pair
+                          </Button>
+                        )}
+                      {n.confirmationStatus === "CONFIRMED" && (
+                        <>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={busy}
+                            onClick={() => handleRevealContact(n.nominationId)}
+                          >
+                            Reveal Contact
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            disabled={busy || n.authorityStatus !== "APPROVED" || !complete || !sessions.length}
+                            onClick={() => handleReportHelp(n.nominationId)}
+                          >
+                            Report Scribe Helped
+                          </Button>
+                        </>
+                      )}
+                      {n.conversationId && (
+                        <Link
+                          href={`/messages/${n.conversationId}`}
+                          className="inline-flex h-9 items-center justify-center rounded-md border border-border bg-card px-3 text-sm font-medium text-foreground hover:bg-muted"
+                        >
+                          Messages
+                        </Link>
+                      )}
+                      {complete && n.confirmationStatus !== "CANCELLED" && (
+                        <Button size="sm" variant="outline" disabled={busy}
+                          onClick={() => loadReplacements(n)}>
+                          Find replacement
+                        </Button>
+                      )}
+                      {n.confirmationStatus !== "CANCELLED" && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={busy}
+                          onClick={() =>
+                            handleNominationOp(n.nominationId, "CANCEL")
+                          }
+                        >
+                          Cancel
+                        </Button>
+                      )}
+                    </div>
+
+                    {replacement?.nominationId === n.nominationId && (
+                      <form className="space-y-2 rounded-md bg-muted p-3" onSubmit={event => {
+                        event.preventDefault();
+                        const id = new FormData(event.currentTarget).get("replacement");
+                        if (typeof id === "string" && id) void replace(n.nominationId, id);
+                      }}>
+                        {replacement.options.length ? (
+                          <>
+                            <p>Replacing this scribe cancels the current arrangement and sends a new invitation.</p>
+                            <select name="replacement" aria-label="Replacement scribe" defaultValue="" required
+                              className="block h-9 w-full rounded border bg-card">
+                              <option value="">Choose a replacement</option>
+                              {replacement.options.map(option => (
+                                <option key={option.scribe_id} value={option.scribe_id}>{option.display_name}</option>
+                              ))}
+                            </select>
+                            <Button type="submit" size="sm" disabled={busy}>Replace and invite</Button>
+                          </>
+                        ) : <p>No other eligible scribes available for this slot.</p>}
+                        <Button type="button" variant="ghost" size="sm" onClick={() => setReplacement(null)}>Close</Button>
+                      </form>
+                    )}
+                    {contact && (
+                      <div className="rounded-md border border-border bg-muted/60 p-2.5 text-xs">
+                        <p className="font-medium text-foreground">
+                          Phone: {contact.phone}
+                        </p>
+                        {contact.whatsappUrl ? (
+                          <a
+                            href={contact.whatsappUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-medium text-primary underline underline-offset-2"
+                          >
+                            Open in WhatsApp ↗
+                          </a>
+                        ) : (
+                          <p className="text-muted-foreground">
+                            Synthetic demo number — WhatsApp link disabled.
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap items-center gap-2 border-t border-border pt-2.5">
+                      {needsReason && (
+                        <label className="w-full text-xs">
+                          Reason for changing the {n.slot.toLowerCase()} decision (required)
+                          <input className="mt-1 h-9 w-full rounded-md border border-border px-2"
+                            maxLength={500} value={reasons[n.nominationId] ?? ""}
+                            onChange={event => setReasons({ ...reasons, [n.nominationId]: event.target.value })}
+                          />
+                        </label>
+                      )}
+                      <span className="text-xs text-muted-foreground">
+                        Student-reported authority decision:
+                      </span>
+                      {(["PENDING", "APPROVED", "REJECTED"] as const).map(
+                        (d) => (
+                          <Button
+                            key={d}
+                            size="sm"
+                            variant={
+                              n.authorityStatus === d ? "default" : "outline"
+                            }
+                            disabled={busy || n.confirmationStatus !== "CONFIRMED" ||
+                              d === n.authorityStatus || (needsReason && !reasons[n.nominationId]?.trim())}
+                            onClick={() =>
+                              handleAuthorityDecision(n.nominationId, d)
+                            }
+                          >
+                            {d}
+                          </Button>
+                        ),
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      <ApplicationReports plan={initialPlan} />
+      <section className="space-y-4">
+        <h2 className="text-lg font-semibold text-foreground">
+          Preparation Timeline
+        </h2>
+        {timeline.length === 0 ? (
+          <Card>
+            <CardContent className="p-6 text-sm text-muted-foreground">
+              Timeline phases will appear once initialized for this plan.
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="space-y-4">
+            {timeline.map((phase) => (
+              <Card key={phase.id}>
+                <CardHeader className="pb-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <CardTitle className="text-base">
+                        {phase.position}. {phase.phase_key.replace(/_/g, " ")}
+                      </CardTitle>
+                      <CardDescription>Status: {phase.status}</CardDescription>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant={
+                        phase.status === "COMPLETED" ? "outline" : "secondary"
+                      }
+                      disabled={busy || (phase.status !== "COMPLETED" && phase.items.some(
+                        item => item.is_required && item.is_applicable && (!item.completed_at || item.needs_review)
+                      ))}
+                      onClick={() =>
+                        handleTogglePhase(
+                          phase.id,
+                          phase.status !== "COMPLETED",
+                        )
+                      }
+                    >
+                      {phase.status === "COMPLETED"
+                        ? "Reopen Phase"
+                        : "Mark Complete"}
+                    </Button>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  {phase.items.map((item) => {
+                    const checked = Boolean(item.completed_at) && !item.needs_review;
+                    return (
+                      <label
+                        key={item.id}
+                        className="flex items-start gap-2.5 text-sm"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          disabled={busy}
+                          onChange={(e) =>
+                            handleToggleChecklist(item.id, e.target.checked)
+                          }
+                          className="mt-1"
+                        />
+                        <span className="text-foreground">
+                          {item.label_snapshot}
+                          {item.needs_review && (
+                            <Badge variant="outline" className="ml-2">
+                              Needs review
+                            </Badge>
+                          )}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

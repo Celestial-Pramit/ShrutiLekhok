@@ -1,0 +1,236 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #1c2024;
+  --card: #ffffff;
+  --card-foreground: #1c2024;
+  --surface: #fcfcfd;
+  --surface-hover: #f6f6f8;
+  --primary: #1875ee;
+  --primary-hover: #2781f6;
+  --primary-foreground: #ffffff;
+  --secondary: #f4f4f6;
+  --secondary-foreground: #1c2024;
+  --muted: #f9f9fb;
+  --muted-foreground: #60646c;
+  --eyebrow: #6e7279;
+  --border: #ededf0;
+  --border-frame: #f0f0f2;
+  --border-strong: #d9dbe0;
+  --ink-strong: #0f1113;
+  --destructive: #b91c1c;
+  --destructive-foreground: #ffffff;
+  --accent-navy: #0f2459;
+  --accent-violet: #7e5bdc;
+  --accent-violet-ink: #2c1d52;
+  --accent-emerald: #12946a;
+  --accent-emerald-ink: #0b3527;
+  --accent-amber: #ffcb47;
+  --accent-amber-ink: #3c2b10;
+  --radius: 0.5rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-line: var(--border);
+  --color-ink: var(--foreground);
+  --color-mute: var(--muted-foreground);
+  --color-brand: var(--primary-hover);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --font-sans: var(--font-inter), var(--font-bengali), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-plus-jakarta), var(--font-bengali), system-ui, -apple-system, sans-serif;
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary-hover);
+  outline-offset: 2px;
+}
+
+/* Architectural frame rails */
+.cw-frame {
+  max-width: 1200px;
+  margin-left: auto;
+  margin-right: auto;
+  border-left: 1px solid var(--border-frame);
+  border-right: 1px solid var(--border-frame);
+}
+
+/* Full-bleed horizontal structural hairline */
+.cw-rule {
+  position: relative;
+}
+.cw-rule::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 100vw;
+  height: 1px;
+  transform: translateX(-50%);
+  background-color: var(--border);
+  pointer-events: none;
+}
+
+/* Eyebrow micro-label */
+.cw-eyebrow {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--eyebrow);
+}
+
+/* Buttons matching Chatwoot's flat crisp aesthetic */
+.cw-btn-primary {
+  background-color: var(--primary);
+  color: #ffffff;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  transition: filter 160ms ease, transform 160ms ease;
+}
+.cw-btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+.cw-btn-secondary {
+  background-color: #ffffff;
+  color: var(--foreground);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  box-shadow:
+    inset 0 0 0 1px var(--border-strong),
+    0 1px 2px rgba(28, 32, 36, 0.06);
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+.cw-btn-secondary:hover {
+  background-color: var(--muted);
+}
+
+/* Chamfered pennant section tag with hard offset shadow */
+.cw-section-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  background-color: var(--tag-ink, #0f2459);
+  clip-path: polygon(
+    0 0,
+    calc(100% - 11px) 0,
+    calc(100% - 0.6px) calc(50% - 1px),
+    calc(100% - 0.6px) calc(50% + 1px),
+    calc(100% - 11px) 100%,
+    0 100%
+  );
+  filter: drop-shadow(3px 3px 0 var(--tag-ink, #0f2459));
+  transition: transform 200ms ease-out;
+}
+.cw-section-tag:hover {
+  transform: rotate(-3.5deg);
+}
+.cw-section-tag-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2rem;
+  padding: 0 1.25rem 0 0.25rem;
+  background-color: #ffffff;
+  color: var(--tag-ink, #0f2459);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  clip-path: polygon(
+    0 0,
+    calc(100% - 10px) 0,
+    calc(100% - 0.6px) calc(50% - 1px),
+    calc(100% - 0.6px) calc(50% + 1px),
+    calc(100% - 10px) 100%,
+    0 100%
+  );
+}
+
+/* Gentle floating sticker badge */
+@keyframes cw-float {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(var(--sticker-rot, -2.5deg));
+  }
+  50% {
+    transform: translateY(-5px) rotate(var(--sticker-rot, -2.5deg));
+  }
+}
+
+.cw-sticker {
+  box-shadow: 0 0 0 1.5px var(--ink-strong);
+  filter: drop-shadow(3px 3px 0 var(--ink-strong));
+  animation: cw-float 4.5s ease-in-out infinite;
+}
+
+/* Repeating pixel divider band */
+.cw-pixel-band {
+  height: 40px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background-image:
+    linear-gradient(90deg, rgba(24, 117, 238, 0.08) 12px, transparent 12px),
+    linear-gradient(0deg, rgba(24, 117, 238, 0.06) 10px, transparent 10px);
+  background-size: 24px 20px;
+  background-color: #fcfcfd;
+}
+
+/* Subtle bento card elevation */
+.cw-card {
+  background-color: #ffffff;
+  border: 1px solid var(--border);
+  box-shadow:
+    0 1px 2px rgba(28, 32, 36, 0.04),
+    0 8px 24px -12px rgba(28, 32, 36, 0.1);
+  transition: transform 200ms ease, box-shadow 200ms ease, background-color 200ms ease;
+}
+.cw-card-hover:hover {
+  transform: translateY(-3px);
+  box-shadow:
+    0 2px 4px rgba(28, 32, 36, 0.05),
+    0 14px 32px -14px rgba(24, 117, 238, 0.16);
+}
+
+/* Hairline grid divider */
+.cw-hairline-grid {
+  background-color: var(--border);
+  gap: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cw-sticker {
+    animation: none;
+  }
+  .cw-section-tag:hover,
+  .cw-card-hover:hover {
+    transform: none;
+  }
+}

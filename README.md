@@ -2,45 +2,198 @@
 
 **Every Voice Deserves to Be Written.**
 
-**Document set:** 2.0 • Pre-development source of truth • 31 December 2026  
-**Context:** Bangladesh public and class examinations; SEU CS SPARK 2026, Domain B / SDG 10  
-**Status:** Design and implementation plan, not operational software.
+> **SEU CS SPARK 2026** · **Domain B** · **SDG 10 — Reduced Inequalities (Target 10.2)**  
+> **Live App:** https://shrutilekhok.vercel.app · **Public Docs:** https://shrutilekhok.vercel.app/docs · **Repository:** https://github.com/Celestial-Pramit/ShrutiLekhok  
+> **Demo Video:** *(Pending upload — see [FINAL_DEMO_SCRIPT.md](docs/FINAL_DEMO_SCRIPT.md))*
 
-ShrutiLekhok bridges students and families with prospective scribes through policy-aware discovery, private invitations, primary/optional backup coordination, private messaging, consent-based contact reveal, and a student-managed live preparation timeline. An agentic query assistant explains vetted policy and next steps. A privacy-preserving district heatmap highlights broad availability gaps. Examination authorities make all formal decisions independently.
+ShrutiLekhok is a policy-aware scribe coordination and examination preparation workspace built for public and class examinations in Bangladesh. It helps eligible candidates privately discover qualified scribes, coordinate primary and optional backup arrangements without exposing personal contact details prematurely, track preparation milestones, and understand official rules through a strictly grounded bilingual (Bangla/English) assistant and a privacy-preserving 64-district heatmap.
 
-## Read in this order
+**ShrutiLekhok is strictly a coordination tool.** It never generates, pre-fills, stores completed copies of, or submits the official Schedule 2 application form, and never approves scribes on behalf of examination authorities.
 
-1. [PRD](docs/PRD.md) — product scope, actors, navigation, features and acceptance.
-2. [User journeys](docs/USER_JOURNEYS.md) — happy paths and exceptional scenarios.
-3. [Business rules](docs/BUSINESS_RULES.md) — policy-derived, product and security boundaries.
-4. [State machines](docs/STATE_MACHINES.md) — separate invitation, confirmation, authority and progress states.
-5. [Architecture and ERD](docs/ARCHITECTURE_AND_ERD.md) — technology, modules, schema, access, contracts, AI and heatmap.
-6. [Implementation and test plan](docs/IMPLEMENTATION_AND_TEST_PLAN.md) — phases, coverage and hackathon execution.
-7. [Team workflow](docs/TEAM_WORKFLOW.md) — rotating three-person roles and AI coding agent guidance.
+---
 
-[Complete development roadmap](docs/COMPLETE_DEVELOPMENT_ROADMAP.md) is the cross-document implementation index, not a competing set of requirements.
+## Problem Statement & Intended Users
 
-## Non-negotiable product decisions
+Students with visual impairments, permanent disabilities, or sudden writing-preventing injuries in Bangladesh often search informally for scribes before high-stakes examinations (Classes 6–9, SSC, HSC, Honours, Master's). Qualification ceilings differ by exam level, timelines are tight, double-bookings occur easily, and premature contact sharing raises privacy risks.
 
-- No generation, editing, pre-filling, storage of completed or submission of the official application; link the original PDF only.
-- Timeline is manually updated by student; live refers to persisted application state, never an authority feed.
-- Private invitations only. No public student requests, exact locations or identity exposure.
-- Before student confirms accepted invitation, use in-app messages. Afterwards WhatsApp contact is available only to exact confirmed pair with consent.
-- Primary and optional backup; both are not required. Conflicts checked transactionally.
-- Independent per-scribe authority decisions labelled Student-reported; platform verification is not government approval. No government/board/centre API or authority login.
-- Read-only grounded agentic chatbot; no application generation or autonomous changes. Privacy-safe district heatmap only.
-- Next.js + TypeScript + Supabase + Vercel; no Spring Boot, video calls or payments.
-- Central My Exam Plan workspace; Bangladesh context, Bangla/English-ready accessible interface.
-- No real minors or sensitive evidence in demo; real rollout requires safeguarding and policy review.
+- **Students / Candidates:** Plan exams, discover policy-eligible scribes, send private invitations, confirm arrangements, track preparation checklists, and record student-reported authority decisions.
+- **Volunteer Scribes:** Maintain education/district profiles and availability windows, accept or decline invitations safely, communicate privately, and view self-reported impact cards.
+- **Platform Administrators:** Verify scribe profiles (`PENDING` / `NEEDS_MORE_INFO` / `VERIFIED`), review moderation reports, and inspect audit history (isolated from official government approval).
 
-## Official policy
+---
 
-Ministry of Education, Secondary and Higher Education Division, Public and Class Examination Scribe Service Policy 2025, dated 10 December 2025. [Original policy PDF including Schedule 2](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf). This documentation preserves the supplied policy interpretation; the link and later authority notices must be verified before implementation of ambiguous rules or public launch. No fresh legal verification is claimed by this document revision.
+## Key Features
 
-## Use with Codex / Antigravity
+- **Policy-Enforced Scribe Discovery:** Checks verified status, district, availability windows (including extra exam time), and **Schedule 1** educational ceilings automatically (`PRIMARY` teacher exceptions route to manual authority guidance).
+- **Conflict-Free Booking (`btree_gist`):** Transactional PostgreSQL exclusion constraints prevent scribe double-bookings across overlapping sessions.
+- **Primary + Optional Backup Workflow:** Independent invitation, acceptance, student confirmation, replacement, and **Student-reported** authority decision histories per scribe.
+- **Consent-Based Contact Reveal:** In-app messaging stays isolated to the pair; WhatsApp contact reveal unlocks only after mutual confirmation and active consent (with block/unblock and report controls).
+- **Preparation Timeline & Checklists:** Live persisted exam plan workspace with phase completion, reopen/reconfirm, schedule-invalidation safeguards, and seven-day milestone warnings.
+- **Grounded Bilingual Assistant (`/assistant`):** Domain-restricted Bangla/English/Banglish helper with zero-cost refusals, PII blocking, deterministic platform guides, optional DeepSeek (Token Harbor) or Gemini generation, and unified post-model citation/number grounding validation.
+- **64-District Privacy-Preserving Heatmap (`/heatmap`):** Published illustrative 14-day bands with small-cohort suppression, search/filters, and an accessible table alternative.
+- **Scribe Impact Card:** Voluntary PNG export showing only self-reported aggregate contribution counts/badges — zero student names, exam dates, or contact details.
 
-> Read README.md and every file in docs/ before changing code. These documents are the product and engineering source of truth. Report ambiguities and propose a phased implementation plan. Implement only the requested phase. Do not invent policy rules, routes, fields, permissions or user flows. Resolve any conflict before coding. Add tests for every business-rule change. Never expose secrets or bypass Supabase RLS. If unclear, ask instead of guessing.
+---
 
-Every change states document/section, reason, policy interpretation, UX/schema/security impact and tests. Rules in BUSINESS_RULES and STATE_MACHINES govern behaviour; ARCHITECTURE_AND_ERD governs implementation contracts; PRD governs scope. If conflicts exist, stop and resolve them explicitly.
+## User Journeys
 
-All technical choices described are design recommendations, not deployed functions or verified service quotas. The original supplied seven documents are updated copies; this archive is self-contained.
+1. **Student:** Sign in → create exam plan & confirm sessions → discover eligible scribes → invite primary + optional backup → wait for acceptance → confirm pair → reveal consented contact / message → record submission, milestones, checklists & authority decisions → update outcome.
+2. **Scribe:** Sign in → update profile & availability → accept/decline private invitations → coordinate in private thread (block/report supported) → review confirmed commitments → view/export aggregate impact card.
+3. **Administrator:** Sign in → review pending scribe verification requests (`NEEDS_MORE_INFO` / `VERIFIED`) → resolve synthetic moderation reports → inspect immutable audit events.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart TB
+  Browser["Next.js 16 App Router UI (EN/BN, Tailwind v4)"]
+  Proxy["proxy.ts + Session Guards + Security Headers"]
+  API["Route Handlers (/api/health, /api/heatmap, /api/assistant)"]
+  Actions["Typed Server Actions (app/actions/*)"]
+  Scope["Assistant Guardrails (scope.ts -> privacy.ts -> grounding-guard.ts)"]
+  LLM["Optional Server-Only AI (DeepSeek via Token Harbor / Gemini)"]
+  DB["Supabase PostgreSQL (private schema, RLS, 57 public RPCs, btree_gist)"]
+
+  Browser --> Proxy
+  Proxy --> API
+  Proxy --> Actions
+  Actions --> DB
+  API --> DB
+  API --> Scope
+  Scope -->|"Approved human-reviewed evidence only"| LLM
+  Scope -->|"Deterministic / Refusal (0 LLM calls)"| API
+```
+
+### Database Summary
+- **18** sequential SQL migrations (`20261230190000`–`20261230191700`) deployed to `oxhibajzfxhhxgupwzpn`.
+- **30** tables in `private` / `public`, **all 30 with RLS enabled** (`missing_rls = {}`).
+- **3** internal views (`conversation_participants`, `invitation_summary`, `session_ranges`).
+- **57** authenticated `SECURITY DEFINER` RPCs with pinned empty `search_path`, **1** anonymous RPC (`district_bands`), **0** exposed private helpers.
+- Direct authenticated table editability restricted strictly to `profiles.display_name`.
+
+### Authentication & Privacy Model
+- Supabase Auth with `@supabase/ssr` cookies and `/auth/callback` verification.
+- Private domain tables sit inside the `private` schema with no direct client table access.
+- Emails, BD phone numbers, NID-length IDs, and auth tokens are blocked before any external AI call.
+- Unauthenticated `POST /api/assistant` returns `HTTP 401` with `Cache-Control: no-store, private`.
+- Synthetic demo data is isolated from real minors, real identities, and medical documents.
+
+---
+
+## Assistant Architecture & Limitations
+
+- Pipeline: `POST /api/assistant` (4096-byte UTF-8 cap, sliding-window limiter, Zod) → **12 allowlisted intents** (`scope.ts`) → PII guard (`privacy.ts`) → session-scoped RPC evidence → optional LLM → unified `validateGeneratedAnswer()` check (URLs, `§N(sub)`, `Schedule N`, EN/BN numbers) → server-attached citations.
+- Providers (**no automatic cross-provider failover**): `AI_PROVIDER=deepseek` via Token Harbor (`deepseek-v4.1-flash:free`) and optional `AI_PROVIDER=gemini` (`gemini-2.5-flash`) via Vercel AI SDK.
+- **Knowledge-base status:** `bd-2025-12-10-v2` contains **20 EN + 20 BN** topics with **0/40 human approvals**. `public.search_policy()` intentionally returns `[]` until authorized human reviewers execute the hardened manual approval script in `supabase/manual/`.
+- Direct live Token Harbor fixture eval (`eval-assistant-live.mjs`): **7/7 PASS**, `avg=1925ms`, `p95=2881ms`, `1313` total tokens (cost unverified — depends on Token Harbor tier).
+
+---
+
+## Technology Stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend & Runtime | Next.js 16.5.3 (App Router, Turbopack), React 19, TypeScript 5.9, Node.js ≥20.9.0 |
+| Styling & Typography | Tailwind CSS v4, Lucide React, `Inter`, `Plus Jakarta Sans`, `Noto Sans Bengali` (`next/font/google`) |
+| Forms & Validation | React Hook Form, `@hookform/resolvers`, Zod |
+| Database & Auth | Supabase Auth, PostgreSQL, `btree_gist`, `@supabase/ssr`, `@supabase/supabase-js`, Supabase CLI |
+| AI Assistant | DeepSeek via Token Harbor (`https://tokenharbor.ai/v1`), optional Google Gemini via Vercel AI SDK (`ai`, `@ai-sdk/google`) |
+| Testing & CI | ESLint, Vitest (332 tests / 12 suites), Node smoke tests, GitHub Actions |
+| Hosting | Vercel (HTTPS, security & cache headers in `vercel.json`) |
+
+---
+
+## Local Setup
+
+### Prerequisites
+- Node.js `>=20.9.0` (CI runs Node 22)
+- npm (install with `npm ci` using the committed `package-lock.json`)
+- A configured Supabase project (with migrations `001`–`018` applied)
+
+### Environment Variables (`.env.example`)
+Copy `.env.example` to `.env.local` and supply your own values (**never commit `.env.local` or `test.env`**):
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+
+# Server-only (optional)
+AI_ENABLED=false
+AI_PROVIDER=deepseek
+AI_MODEL=deepseek-v4.1-flash:free
+TOKEN_HARBOR_BASE_URL=https://tokenharbor.ai/v1
+TOKEN_HARBOR_API_KEY=
+GOOGLE_GENERATIVE_AI_API_KEY=
+```
+
+### Commands
+
+```bash
+npm ci                                            # Install exact lockfile dependencies
+npm run dev                                       # Start local dev server
+npm run lint                                      # ESLint check
+npm run typecheck                                 # TypeScript strict check
+npm test                                          # Unit & scope evaluation suite (332 tests)
+npm run test:integration                          # Live Supabase anon/RLS smoke test
+node tests/e2e/public-smoke.mjs http://127.0.0.1:3000  # Public route & header smoke check
+npm run build                                     # Production build (23 generated routes)
+```
+
+For Supabase setup, migrations, restricted admin provisioning, and backup/recovery procedures, see [DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md) and [DEPLOYMENT_CHECKLIST.md](docs/DEPLOYMENT_CHECKLIST.md).
+
+---
+
+## Judge Demo Access
+
+Five isolated, adult-controlled synthetic demo accounts exist for evaluation (`STUDENT`, `STUDENT2`, `SCRIBE`, `BACKUP`, `ADMIN`).  
+Passwords are **intentionally never committed to Git**. Functional judging credentials are distributed through the **SEU CS SPARK 2026 submission portal** and documented at runtime on [/docs](https://shrutilekhok.vercel.app/docs).
+
+> **Important:** Do not enter real personal details, real phone numbers, NID numbers, or medical certificates into demo accounts.
+
+---
+
+## Official Policy Sources & Asset Credits
+
+- **Controlling Policy PDF:** [Ministry of Education — Public and Class Examination Scribe Service Policy 2025 (forwarded by Dhaka Education Board, 22 Dec 2025)](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf) (8 scanned pages; Schedule 1 p. 6; Schedule 2 pp. 6–8; 9 attachments p. 8).
+- **District Names:** [Bangladesh National District Directory](https://bangladesh.gov.bd/views/district-list/) (64 district names; codes and heatmap bands are synthetic/illustrative).
+- **Fonts & Icons:** Google Fonts (`Inter`, `Plus Jakarta Sans`, `Noto Sans Bengali`) and Lucide React.
+- **No external government APIs or third-party map tiles** are connected.
+
+---
+
+## Generative AI Disclosure
+
+- **Coding assistants:** OpenAI Codex and Google Antigravity assisted with scaffolding, SQL/RLS design, typed RPC integration, assistant scope/privacy/grounding guards, bilingual FAQ scan comparison, automated tests, UI refinements, and documentation.
+- **Runtime AI:** Optional server-only DeepSeek (Token Harbor) and optional Google Gemini (Vercel AI SDK), disabled by default (`AI_ENABLED=false`) and strictly gated behind human-reviewed `search_policy` evidence.
+- Full disclosures: [docs/AI_DISCLOSURE.md](docs/AI_DISCLOSURE.md) and [docs/ASSISTANT_EVALUATION.md](docs/ASSISTANT_EVALUATION.md).
+
+---
+
+## Known Limitations
+
+- **Human policy review pending (0/40):** `bd-2025-12-10-v2` FAQs are AI-audited against the Bengali PDF scan ([FINAL_POLICY_AUDIT.md](docs/FINAL_POLICY_AUDIT.md)) but await human reviewer sign-off; `search_policy()` safely returns `[]`.
+- **No official government integration:** Schedule 2 must be completed and submitted outside ShrutiLekhok; authority decisions are student-reported.
+- **Synthetic demo data:** All accounts, plans, impact counts, and heatmap bands are illustrative.
+- **Per-instance API limiter:** Sliding-window API limiter complements global PostgreSQL throttles (`PT429`).
+- **Automated 5-role Playwright mutations:** Pending private demo credentials in local CI runner; public/auth-gate smoke suite runs cleanly without secrets.
+
+---
+
+## Team & Verified Contributions (from Git History)
+
+- **Sifat Mazib** (`scoobydoosifat`) — 56 commits on backend integration, typed RPCs, assistant scope/privacy/grounding guards, Token Harbor DeepSeek integration, tests, and documentation.
+- **Pramit Datta** (`Celestial-Pramit`) — 17 commits across database foundation, migrations/policy integration, portal fixes, UI/hero design system, and final release integration.
+
+*(Confirm full registered team roster in the official SEU CS SPARK 2026 submission portal before final lock.)*
+
+---
+
+## Key Documentation
+
+- [FINAL_POLICY_AUDIT.md](docs/FINAL_POLICY_AUDIT.md) · [FAQ_REVIEW.md](docs/FAQ_REVIEW.md) · [POLICY_VALIDATION.md](docs/POLICY_VALIDATION.md)
+- [SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) · [TEST_RESULTS.md](docs/TEST_RESULTS.md)
+- [ASSISTANT_ARCHITECTURE.md](docs/ASSISTANT_ARCHITECTURE.md) · [ASSISTANT_EVALUATION.md](docs/ASSISTANT_EVALUATION.md) · [AI_DISCLOSURE.md](docs/AI_DISCLOSURE.md)
+- [DEMO_SCENARIOS.md](docs/DEMO_SCENARIOS.md) · [FINAL_DEMO_SCRIPT.md](docs/FINAL_DEMO_SCRIPT.md) · [FINAL_HANDOFF.md](docs/FINAL_HANDOFF.md) · [FINAL_SUBMISSION.md](docs/FINAL_SUBMISSION.md)
+- [DEPLOYMENT_CHECKLIST.md](docs/DEPLOYMENT_CHECKLIST.md) · [SUBMISSION_CHECKLIST.md](docs/SUBMISSION_CHECKLIST.md)
