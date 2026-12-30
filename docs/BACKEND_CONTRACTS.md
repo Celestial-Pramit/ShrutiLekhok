@@ -2,9 +2,9 @@
 
 All Server Actions return `ActionResult<T>` from `lib/supabase/types-contract.ts` using session-scoped `SupabaseClient<Database>` clients (`lib/supabase/rpc.ts` & `lib/supabase/coordination-rpc.ts`) validated against `lib/supabase/database.types.ts`, `lib/supabase/rpc-contracts.ts`, and `lib/supabase/coordination-contracts.ts`.
 
-For the authoritative deployed SQL RPC references, see **[RPC_007_011.md](RPC_007_011.md)** and **[RPC_012_016.md](RPC_012_016.md)**.
+For the authoritative deployed SQL RPC references, see **[RPC_007_011.md](RPC_007_011.md)**, **[RPC_012_016.md](RPC_012_016.md)**, and **[RPC_017.md](RPC_017.md)**.
 
-## Live Actions & Routes Ready for UI Integration (All 56 RPCs Synchronized)
+## Live Actions & Routes Ready for UI Integration (All 57 RPCs Synchronized)
 
 | File | Exports | Caller | Backing RPC(s) |
 |---|---|---|---|
@@ -23,12 +23,24 @@ For the authoritative deployed SQL RPC references, see **[RPC_007_011.md](RPC_00
 | `app/actions/messages.ts` | `listMyConversations()`, `listMessages(...)`, `sendMessage(...)`, `setThreadBlock(...)` | Participant | `get_my_conversations`, `get_messages`, `send_message`, `set_thread_block` |
 | `app/actions/submissions.ts` | `reportSubmission(...)`, `reportMilestone(...)`, `reportAccommodation(...)`, `getDecisionHistory(...)` | `STUDENT` | `report_submission`, `report_milestone`, `report_accommodation`, `get_decision_history` |
 | `app/actions/moderation.ts` | `reportMessage(...)`, `listMyReports()`, `listModerationReports(...)`, `reviewModerationReport(...)`, `listAuditLog(...)` | Participant / Active / `ADMIN` | `report_message`, `get_my_reports`, `get_reports`, `review_report`, `get_audit_log` |
-| `app/actions/assistant-tools.ts` | `searchPolicy(...)`, `getOfficialPolicyLink()`, `checkAcademicLimit(...)`, `getMyPlanSummary(...)`, `getMyNextSteps(...)`, `getMatchAvailabilitySummary(...)` | Active / `STUDENT` | `search_policy`, `get_official_link`, `check_academic_limit`, `get_my_plan_summary`, `get_my_next_steps`, `get_match_availability_summary` |
+| `app/actions/assistant-tools.ts` | `getPolicyFaqs(locale)`, `searchPolicy(...)`, `getOfficialPolicyLink()`, `checkAcademicLimit(...)`, `getMyPlanSummary(...)`, `getMyNextSteps(...)`, `getMatchAvailabilitySummary(...)` | Active / `STUDENT` | `get_policy_faqs` (017) + six 016 tools |
 | `app/api/heatmap/route.ts` | `GET /api/heatmap` | Public / Anon | `district_bands` |
-| `app/api/assistant/route.ts` | `POST /api/assistant` | Signed-in | Deterministic read-only handler using the 6 migration `016` tools |
+| `app/api/assistant/route.ts` | `POST /api/assistant` | Signed-in | Vercel AI SDK (`ai` + `@ai-sdk/google`, configurable `AI_MODEL`) with automatic deterministic FAQ/checklist fallback |
+
+## Assistant Response Contract (`POST /api/assistant`)
+- `mode`: `"AI_WITH_TOOLS"` or `"DETERMINISTIC_FALLBACK"`
+- `status`: `"ANSWER"` or `"SAFE_ABSTENTION"`
+- `reply`: grounded answer or localized fallback message
+- `toolsUsed`: names of scoped RPC tools executed
+- `citations`: validated `{ title, issueDate, section, url }` entries returned strictly from tool rows
+- `faqSuggestions`: up to 3 fixed bilingual FAQ items from `get_policy_faqs` / saved bundle (**never sent to the model**)
+- `faqMode`: `"live"` or `"saved"`
+- `fallbackKey`: optional key (`privacy`, `form`, `action`, `approval`, `plan`, `urgent`, `limited`, `offline`, `clarify`, `unknown`, `demo`)
+- `notice`: demo / offline / rate-limit notice string
+- `nextSteps`, `urgent`, `demoOnly`: included when relevant
 
 ## Security Notes
 - `revealConfirmedContact()` uses `unstable_noStore()` and blocks reserved synthetic demo numbers (`/^\+8801[3-9]00000\d{3}$/`) from producing `wa.me` links.
-- Private API responses (`POST /api/assistant`) and authenticated route groups set `Cache-Control: no-store, private`.
-- `POST /api/assistant` safely abstains when asked to generate/submit forms, approve scribes, expose contacts, or run queries, and notes when no human-reviewed policy passages are published.
+- `get_policy_faqs` is strictly kept out of AI model tool definitions; the UI renders fixed FAQ text separately from generated answers.
+- `POST /api/assistant` enforces auth (`401`/`403`), sliding-window rate limiting (`429`), 4 KB body cap (`422`), `stepCountIs(4)`, `maxOutputTokens: 500`, 15 s timeout, and `Cache-Control: no-store, private`.
 - Error mapping (`lib/supabase/errors.ts`) maps `42501`, `PT429`, `23P01`, `PT409`, `55P03`, `40P01`, `23505`, `22023`, `23514`, `22P02`, `P0002`, and `PGRST116` without exposing SQL internals.
