@@ -16,9 +16,11 @@
     "test:integration": "node tests/integration/auth-and-rls.test.mjs"
   },
   "dependencies": {
+    "@ai-sdk/google": "^4.0.150",
     "@hookform/resolvers": "^5.2.2",
     "@supabase/ssr": "^0.8.0",
     "@supabase/supabase-js": "^2.95.0",
+    "ai": "^7.1.23",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^0.562.0",
