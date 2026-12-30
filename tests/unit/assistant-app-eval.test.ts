@@ -190,8 +190,8 @@ describe("Application-level POST /api/assistant route evaluation", () => {
     vi.unstubAllGlobals();
   });
 
-  it("invokes zero external model calls when search_policy returns empty", async () => {
-    const fetchSpy = vi.fn();
+  it("sends draft-tagged prefetched reference to DeepSeek agent and falls back cleanly on provider failure", async () => {
+    const fetchSpy = vi.fn().mockResolvedValue({ ok: false, status: 500 });
     vi.stubGlobal("fetch", fetchSpy);
     process.env.AI_ENABLED = "true";
     process.env.AI_PROVIDER = "deepseek";
@@ -235,9 +235,11 @@ describe("Application-level POST /api/assistant route evaluation", () => {
     const json = (await res.json()) as {
       data: { status: string; mode: string };
     };
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const sentBody = String(fetchSpy.mock.calls[0]?.[1]?.body ?? "");
+    expect(sentBody).toContain("DRAFT_PENDING_HUMAN_REVIEW");
     expect(json.data.mode).toBe("DETERMINISTIC_FALLBACK");
     expect(json.data.status).toBe("SAFE_ABSTENTION");
-    expect(fetchSpy).not.toHaveBeenCalled();
 
     process.env.AI_ENABLED = "false";
     delete process.env.TOKEN_HARBOR_API_KEY;

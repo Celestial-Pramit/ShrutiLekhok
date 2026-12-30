@@ -214,7 +214,7 @@ describe("Deterministic assistant handler (bilingual & grounding)", () => {
 });
 
 describe("POST /api/assistant route guards", () => {
-  it("rejects multibyte Bangla body exceeding 4096 UTF-8 bytes with HTTP 413", async () => {
+  it("rejects multibyte Bangla body exceeding 8192 UTF-8 bytes with HTTP 413", async () => {
     vi.resetModules();
     vi.doMock("@/lib/auth/session", () => ({
       requireActionProfile: vi.fn(async () => ({
@@ -224,13 +224,13 @@ describe("POST /api/assistant route guards", () => {
     }));
 
     const { POST } = await import("@/app/api/assistant/route");
-    // 1500 Bangla characters = 1500 JS UTF-16 code units (< 4096), but 4500 UTF-8 bytes (> 4096).
+    // 3000 Bangla characters = 3000 JS UTF-16 code units (< 8192), but 9000 UTF-8 bytes (> 8192).
     const payload = JSON.stringify({
-      message: "ক".repeat(1500),
+      message: "ক".repeat(3000),
       locale: "bn",
     });
-    expect(payload.length).toBeLessThan(4096);
-    expect(Buffer.byteLength(payload, "utf8")).toBeGreaterThan(4096);
+    expect(payload.length).toBeLessThan(8192);
+    expect(Buffer.byteLength(payload, "utf8")).toBeGreaterThan(8192);
 
     const req = new NextRequest("http://localhost:3000/api/assistant", {
       method: "POST",

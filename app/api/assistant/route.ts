@@ -1,5 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { tryRunAiAssistant } from "@/lib/assistant/agent";
+import {
+  runAgenticDeepSeekAssistant,
+  tryRunAiAssistant,
+} from "@/lib/assistant/agent";
 import {
   assistantRequestSchema,
   buildOutOfScopeResponse,
@@ -9,12 +12,16 @@ import {
 import { getFaqBundle } from "@/lib/assistant/policy-faq";
 import { hasSensitiveData } from "@/lib/assistant/privacy";
 import { checkAssistantRateLimit } from "@/lib/assistant/rate-limit";
-import { evaluateAssistantScope } from "@/lib/assistant/scope";
+import {
+  evaluateAssistantScope,
+  evaluateHardBlock,
+} from "@/lib/assistant/scope";
 import { requireActionProfile } from "@/lib/auth/session";
+import { getServerEnv } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store, private" };
-export const MAX_ASSISTANT_BODY_BYTES = 4096;
+export const MAX_ASSISTANT_BODY_BYTES = 8192;
 
 /**
  * Reads a Request body up to maxBytes UTF-8 bytes without buffering an unlimited stream.
@@ -104,7 +111,7 @@ export async function POST(request: NextRequest) {
         ok: false,
         error: {
           code: "VALIDATION_ERROR",
-          message: "Request payload exceeds the 4096-byte UTF-8 limit.",
+          message: "Request payload exceeds the 8192-byte UTF-8 limit.",
         },
       },
       { status: 413, headers: NO_STORE_HEADERS },
@@ -143,18 +150,15 @@ export async function POST(request: NextRequest) {
   }
 
   const locale = parsed.data.locale;
+  const serverEnv = getServerEnv();
+  const useDeepSeekAgent =
+    serverEnv.AI_ENABLED &&
+    serverEnv.AI_PROVIDER === "deepseek" &&
+    Boolean(serverEnv.TOKEN_HARBOR_API_KEY);
 
-  // STRICT SCOPE GATE: evaluate intent BEFORE any database RPC or LLM call.
-  const scope = evaluateAssistantScope(parsed.data.message);
-  if (scope.decision === "OUT_OF_SCOPE") {
-    return NextResponse.json(
-      { ok: true, data: buildOutOfScopeResponse(locale) },
-      { status: 200, headers: NO_STORE_HEADERS },
-    );
-  }
-
-  // Ambiguous platform-plausible prompt: ask for clarification with zero DB/LLM calls.
-  if (scope.decision === "AMBIGUOUS") {
+  // Layer 1 fast local pre-guard (zero DB calls, zero LLM calls):
+  // PII/tokens, prompt overrides, dangerous instructions, and imperative disallowed actions.
+  if (hasSensitiveData(parsed.data.message)) {
     const { bundle, mode } = getFaqBundle(locale);
     return NextResponse.json(
       {
@@ -162,26 +166,28 @@ export async function POST(request: NextRequest) {
         data: {
           mode: "DETERMINISTIC_FALLBACK",
           status: "SAFE_ABSTENTION",
-          reply: bundle.fallbacks.clarify,
+          reply: bundle.fallbacks.privacy,
           toolsUsed: [],
           citations: [],
           faqSuggestions: [],
           faqMode: mode,
-          fallbackKey: "clarify",
-          followUps: getClarifyFollowUps(locale),
+          fallbackKey: "privacy",
+          modelInvoked: false,
         },
       },
       { status: 200, headers: NO_STORE_HEADERS },
     );
   }
 
-  // Disallowed in-domain action or sensitive PII: zero model call, zero DB plan/search call.
-  if (
-    scope.decision === "DISALLOWED_ACTION" ||
-    hasSensitiveData(parsed.data.message)
-  ) {
-    const fallbackKey =
-      scope.decision === "DISALLOWED_ACTION" ? scope.fallbackKey : "privacy";
+  const hardBlock = evaluateHardBlock(parsed.data.message);
+  if (hardBlock.blocked) {
+    if (hardBlock.type === "OUT_OF_SCOPE") {
+      return NextResponse.json(
+        { ok: true, data: buildOutOfScopeResponse(locale) },
+        { status: 200, headers: NO_STORE_HEADERS },
+      );
+    }
+    const fallbackKey = hardBlock.fallbackKey ?? "action";
     const { bundle, mode } = getFaqBundle(locale);
     return NextResponse.json(
       {
@@ -195,15 +201,69 @@ export async function POST(request: NextRequest) {
           faqSuggestions: [],
           faqMode: mode,
           fallbackKey,
+          modelInvoked: false,
         },
       },
       { status: 200, headers: NO_STORE_HEADERS },
     );
   }
 
+  // When DeepSeek agentic mode is OFF, preserve strict deterministic keyword scope gate
+  // (zero DB calls for OUT_OF_SCOPE / AMBIGUOUS / DISALLOWED_ACTION).
+  const scope = evaluateAssistantScope(parsed.data.message);
+  if (!useDeepSeekAgent) {
+    if (scope.decision === "OUT_OF_SCOPE") {
+      return NextResponse.json(
+        { ok: true, data: buildOutOfScopeResponse(locale) },
+        { status: 200, headers: NO_STORE_HEADERS },
+      );
+    }
+    if (scope.decision === "AMBIGUOUS") {
+      const { bundle, mode } = getFaqBundle(locale);
+      return NextResponse.json(
+        {
+          ok: true,
+          data: {
+            mode: "DETERMINISTIC_FALLBACK",
+            status: "SAFE_ABSTENTION",
+            reply: bundle.fallbacks.clarify,
+            toolsUsed: [],
+            citations: [],
+            faqSuggestions: [],
+            faqMode: mode,
+            fallbackKey: "clarify",
+            followUps: getClarifyFollowUps(locale),
+            modelInvoked: false,
+          },
+        },
+        { status: 200, headers: NO_STORE_HEADERS },
+      );
+    }
+    if (scope.decision === "DISALLOWED_ACTION") {
+      const { bundle, mode } = getFaqBundle(locale);
+      return NextResponse.json(
+        {
+          ok: true,
+          data: {
+            mode: "DETERMINISTIC_FALLBACK",
+            status: "SAFE_ABSTENTION",
+            reply: bundle.fallbacks[scope.fallbackKey],
+            toolsUsed: [],
+            citations: [],
+            faqSuggestions: [],
+            faqMode: mode,
+            fallbackKey: scope.fallbackKey,
+            modelInvoked: false,
+          },
+        },
+        { status: 200, headers: NO_STORE_HEADERS },
+      );
+    }
+  }
+
   const db = await createClient();
 
-  // Load fixed FAQ bundle separately (never passed to the AI model).
+  // Load fixed FAQ bundle separately.
   const { data: faqData, error: faqError } = await db.rpc("get_policy_faqs", {
     locale_code: locale,
   });
@@ -218,8 +278,42 @@ export async function POST(request: NextRequest) {
         ? bundle.fallbacks.offline
         : null;
 
-  // Prefer deterministic answers for structured queries; invoke AI only where helpful.
-  if (!scope.preferDeterministic) {
+  // Primary Agentic Path: real multi-turn tool-calling DeepSeek agent (no brittle keyword gate).
+  if (useDeepSeekAgent && serverEnv.TOKEN_HARBOR_API_KEY) {
+    const agentPayload = await runAgenticDeepSeekAssistant({
+      baseUrl: serverEnv.TOKEN_HARBOR_BASE_URL,
+      apiKey: serverEnv.TOKEN_HARBOR_API_KEY,
+      model: serverEnv.AI_MODEL,
+      ctx: {
+        db,
+        role: auth.data.role,
+        locale,
+        selectedPlanId:
+          auth.data.role === "STUDENT" ? parsed.data.planId : undefined,
+        bundle,
+      },
+      input: parsed.data,
+      initialNotice,
+    });
+    if (agentPayload) {
+      return NextResponse.json(
+        {
+          ok: true,
+          data: {
+            ...agentPayload,
+            faqMode,
+            intent:
+              agentPayload.status === "OUT_OF_SCOPE"
+                ? undefined
+                : scope.decision === "ALLOW"
+                  ? scope.intent
+                  : undefined,
+          },
+        },
+        { status: 200, headers: NO_STORE_HEADERS },
+      );
+    }
+  } else if (scope.decision === "ALLOW" && !scope.preferDeterministic) {
     const aiPayload = await tryRunAiAssistant(
       db,
       auth.data.role,
@@ -237,6 +331,7 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  // Deterministic fallback (offline, provider error, timeout, or AI_ENABLED=false).
   const fallback = await handleDeterministicAssistant(
     db,
     auth.data.role,
