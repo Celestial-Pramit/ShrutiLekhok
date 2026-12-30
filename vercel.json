@@ -23,6 +23,12 @@
       "headers": [
         { "key": "Cache-Control", "value": "no-store, private" }
       ]
+    },
+    {
+      "source": "/docs",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-store, must-revalidate" }
+      ]
     }
   ]
 }

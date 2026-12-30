@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
-import { signIn, signUp } from "@/app/auth/actions";
+import { signIn, signInAsDemo, signUp } from "@/app/auth/actions";
+import { getDemoQuickRoles } from "@/lib/auth/demo-access";
 
 const errors = new Map([
   ["not_configured", "Sign-in is unavailable until Supabase is configured."],
   ["access", "Your profile is unavailable. Contact the team for help."],
   ["credentials", "Check your email and password and try again."],
+  ["demo_disabled", "Demo quick sign-in is disabled or not configured."],
   ["registration", "Could not register. Check your details and try again."],
   ["auth_callback", "This link could not be verified. Request a new email."],
 ]);
@@ -18,10 +20,11 @@ export async function AuthForm({ register, searchParams }: {
   const query = await searchParams;
   const error = typeof query.error === "string" && errors.get(query.error);
   const title = register ? "Create account" : "Sign in";
+  const quickRoles = register ? [] : getDemoQuickRoles();
   return (
     <section className="mx-auto max-w-md rounded-xl border border-border bg-card p-6">
       <h1 className="text-2xl font-bold">{title}</h1>
-      {error && <p role="alert" className="mt-3">{error}</p>}
+      {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
       {query.check === "email" && <p role="status">Check your inbox for a confirmation link.</p>}
       <form action={register ? signUp : signIn} className="my-5 grid gap-4">
         {register && <>
@@ -53,6 +56,36 @@ export async function AuthForm({ register, searchParams }: {
       <Link className="underline" href={register ? "/auth/sign-in" : "/auth/sign-up"}>
         {register ? "Already registered? Sign in" : "Create an account"}
       </Link>
+
+      {quickRoles.length > 0 && (
+        <div className="mt-6 space-y-3 border-t border-border pt-5">
+          <div className="space-y-1">
+            <h2 className="text-sm font-semibold text-foreground">
+              Judge Quick Sign-In (Synthetic Demo)
+            </h2>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Isolated evaluation accounts only. Open Student in a normal window
+              and Scribe in an Incognito window to test both sides at once.
+            </p>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {quickRoles.map((role) => (
+              <form key={role.key} action={signInAsDemo}>
+                <input type="hidden" name="demo_role" value={role.key} />
+                <button
+                  type="submit"
+                  className="w-full rounded-md border border-border bg-muted/50 px-3 py-2 text-left text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                >
+                  <span className="block font-semibold">{role.label}</span>
+                  <span className="block truncate text-[11px] font-normal text-muted-foreground">
+                    {role.email}
+                  </span>
+                </button>
+              </form>
+            ))}
+          </div>
+        </div>
+      )}
     </section>
   );
 }

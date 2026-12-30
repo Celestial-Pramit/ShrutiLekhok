@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DemoCredentialsPanel } from "@/components/docs/demo-credentials-panel";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -9,6 +10,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { OFFICIAL_RESOURCES } from "@/config/official-resources";
+import {
+  getConfiguredDemoAccounts,
+  isDemoAccessEnabled,
+} from "@/lib/auth/demo-access";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Documentation — ShrutiLekhok",
@@ -77,35 +84,10 @@ const TECH_STACK = [
   },
 ];
 
-const DEMO_ROLES = [
-  {
-    role: "Student (Primary Demo)",
-    account: "sl-student@example.com (synthetic)",
-    access: "Exam plan creation, discovery, invitations, confirmation, timeline & messaging",
-  },
-  {
-    role: "Student 2 (Isolation & Discovery)",
-    account: "sl-student2@example.com (synthetic)",
-    access: "Independent HSC discovery plan and cross-student access-denial checks",
-  },
-  {
-    role: "Scribe (Primary)",
-    account: "sl-scribe@example.com (synthetic)",
-    access: "Verified profile, availability, invitation response, messaging & impact card",
-  },
-  {
-    role: "Scribe (Backup)",
-    account: "sl-backup@example.com (synthetic)",
-    access: "Independent backup invitation, non-conflicting availability & approval separation",
-  },
-  {
-    role: "Administrator",
-    account: "sl-admin@example.com (synthetic)",
-    access: "Platform scribe verification queue, moderation reports & immutable audit log",
-  },
-];
-
 export default function DocsPage() {
+  const demoEnabled = isDemoAccessEnabled();
+  const demoAccounts = getConfiguredDemoAccounts();
+
   return (
     <div className="min-w-0 space-y-8 [overflow-wrap:anywhere] [&_section>*]:min-w-0">
       <header className="space-y-3">
@@ -215,43 +197,7 @@ export default function DocsPage() {
         <h2 className="text-xl font-semibold text-foreground">
           Judge Demo Access (Isolated Synthetic Accounts)
         </h2>
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Role Accounts for Evaluation</CardTitle>
-            <CardDescription>
-              Passwords are never committed to Git. Active demo passwords are
-              provided in the official SEU CS SPARK 2026 submission portal. These
-              accounts are isolated synthetic fixtures—never Supabase owner
-              credentials or real user data.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="p-0">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-y border-border bg-muted/60 text-foreground">
-                  <tr>
-                    <th className="px-4 py-2.5 font-medium">Role</th>
-                    <th className="px-4 py-2.5 font-medium">Demo Identity</th>
-                    <th className="px-4 py-2.5 font-medium">Primary Scope</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border text-muted-foreground">
-                  {DEMO_ROLES.map((entry) => (
-                    <tr key={entry.role}>
-                      <td className="whitespace-nowrap px-4 py-2.5 font-medium text-foreground">
-                        {entry.role}
-                      </td>
-                      <td className="px-4 py-2.5 font-mono text-xs text-foreground">
-                        {entry.account}
-                      </td>
-                      <td className="px-4 py-2.5">{entry.access}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </CardContent>
-        </Card>
+        <DemoCredentialsPanel accounts={demoAccounts} enabled={demoEnabled} />
       </section>
 
       <section className="space-y-4">

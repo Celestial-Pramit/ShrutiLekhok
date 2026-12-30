@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { demoRoleSchema, getDemoCredentialForRole } from "@/lib/auth/demo-access";
 import { getPublicEnv, isSupabaseConfigured } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import { home, requireProfile } from "@/lib/auth/session";
@@ -55,4 +56,20 @@ export async function signOut() {
   const { error } = await db.auth.signOut({ scope: "local" });
   if (error) throw new Error("Unable to sign out. Please retry.");
   redirect("/auth/sign-in");
+}
+
+/**
+ * Normal Supabase password sign-in using server-side env-configured synthetic
+ * demo credentials when DEMO_ACCESS_ENABLED=true. No auth bypass or client secrets.
+ */
+export async function signInAsDemo(form: FormData) {
+  if (!isSupabaseConfigured()) redirect("/auth/sign-in?error=not_configured");
+  const parsed = demoRoleSchema.safeParse(form.get("demo_role"));
+  if (!parsed.success) redirect("/auth/sign-in?error=demo_disabled");
+  const creds = getDemoCredentialForRole(parsed.data);
+  if (!creds) redirect("/auth/sign-in?error=demo_disabled");
+  const db = await createClient();
+  const { error } = await db.auth.signInWithPassword(creds);
+  if (error) redirect("/auth/sign-in?error=credentials");
+  redirect(home[(await requireProfile()).role]);
 }
