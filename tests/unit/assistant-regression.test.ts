@@ -160,6 +160,56 @@ describe("Deterministic assistant handler (bilingual & grounding)", () => {
     expect(res.status).toBe("SAFE_ABSTENTION");
     expect(res.reply).toContain("অনুমতি নেই");
   });
+
+  it("ignores stale candidateLevel/scribeEducationLevel when intent is EXTRA_TIME", async () => {
+    const { bundle, mode } = getFaqBundle("en");
+    const checkSpy = vi.fn();
+    const db = createMockDb({
+      get_official_link: () => ({ data: officialLink, error: null }),
+      check_academic_limit: checkSpy,
+    });
+
+    const res = await handleDeterministicAssistant(
+      db,
+      "STUDENT",
+      {
+        message: "How much extra time can I get?",
+        locale: "en",
+        candidateLevel: "SSC",
+        scribeEducationLevel: "CLASS_8",
+      },
+      bundle,
+      mode,
+    );
+    expect(res.intent).toBe("EXTRA_TIME");
+    expect(res.reply).toContain("one-quarter");
+    expect(checkSpy).not.toHaveBeenCalled();
+  });
+
+  it("answers practical platform guidance questions separately from official policy", async () => {
+    const { bundle, mode } = getFaqBundle("en");
+    const db = createMockDb({});
+    const invite = await handleDeterministicAssistant(
+      db,
+      "STUDENT",
+      { message: "How do I invite a scribe?", locale: "en" },
+      bundle,
+      mode,
+    );
+    expect(invite.status).toBe("ANSWER");
+    expect(invite.reply).toContain("/student/plans/[id]/matches");
+    expect(invite.modelInvoked).toBe(false);
+
+    const backup = await handleDeterministicAssistant(
+      db,
+      "STUDENT",
+      { message: "How do I find a backup scribe?", locale: "en" },
+      bundle,
+      mode,
+    );
+    expect(backup.status).toBe("ANSWER");
+    expect(backup.reply).toContain("BACKUP");
+  });
 });
 
 describe("POST /api/assistant route guards", () => {
