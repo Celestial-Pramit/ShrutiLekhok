@@ -1,6 +1,28 @@
 import type { Metadata } from "next";
+import { Inter, Noto_Sans_Bengali, Plus_Jakarta_Sans } from "next/font/google";
 import Link from "next/link";
+import { SiteHeader } from "@/components/shared/site-header";
 import "./globals.css";
+
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-plus-jakarta",
+  weight: ["600", "700", "800"],
+  display: "swap",
+});
+
+const notoBengali = Noto_Sans_Bengali({
+  subsets: ["bengali"],
+  variable: "--font-bengali",
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "ShrutiLekhok — Every Voice Deserves to Be Written",
@@ -14,72 +36,120 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className="min-h-screen antialiased">
+    <html
+      lang="en"
+      className={`${inter.variable} ${plusJakarta.variable} ${notoBengali.variable}`}
+    >
+      <body className="min-h-screen bg-background text-foreground antialiased">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
         >
           Skip to main content
         </a>
 
-        <header className="border-b border-border bg-card">
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-            <Link
-              href="/"
-              className="flex flex-col leading-tight focus-visible:rounded-sm"
-            >
-              <span className="text-base font-bold tracking-tight text-foreground">
-                ShrutiLekhok
-              </span>
-              <span className="text-xs text-muted-foreground">
-                Every Voice Deserves to Be Written
-              </span>
-            </Link>
+        <SiteHeader />
 
-            <nav
-              aria-label="Primary navigation"
-              className="flex flex-wrap items-center gap-3 text-sm font-medium text-muted-foreground sm:gap-5"
-            >
-              <Link href="/policy" className="hover:text-foreground">
-                Policy
-              </Link>
-              <Link href="/heatmap" className="hover:text-foreground">
-                Heatmap
-              </Link>
-              <Link href="/assistant" className="hover:text-foreground">
-                Assistant
-              </Link>
-              <Link
-                href="/auth/sign-in"
-                className="rounded-md border border-border bg-card px-3 py-1.5 text-foreground hover:bg-muted"
-              >
-                Sign in
-              </Link>
-            </nav>
-          </div>
-        </header>
-
-        <main
-          id="main-content"
-          className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10"
-        >
-          {children}
+        <main id="main-content" className="min-h-[calc(100vh-220px)]">
+          <div className="cw-frame px-4 py-8 sm:px-6 sm:py-10">{children}</div>
         </main>
 
-        <footer className="border-t border-border bg-card">
-          <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <p>
-              Coordination tool only — examination authorities make all formal
-              decisions independently.
-            </p>
-            <div className="flex items-center gap-4">
-              <Link href="/privacy" className="hover:text-foreground">
-                Privacy
-              </Link>
-              <Link href="/docs" className="hover:text-foreground">
-                Docs
-              </Link>
+        <footer className="border-t border-border bg-white">
+          <div className="cw-frame px-4 py-12 sm:px-6">
+            <div className="grid gap-8 md:grid-cols-[minmax(220px,1.4fr)_1fr_1fr_1fr]">
+              <div className="space-y-3">
+                <p className="font-display text-lg font-bold tracking-[-0.03em] text-foreground">
+                  ShrutiLekhok
+                </p>
+                <p className="max-w-xs text-[13.5px] leading-relaxed text-muted-foreground">
+                  Every Voice Deserves to Be Written. Policy-aware scribe
+                  coordination for public and class examinations in Bangladesh.
+                </p>
+                <div className="inline-flex items-center gap-2 rounded-full border border-border bg-[#fcfcfd] px-3 py-1 text-xs font-medium text-foreground">
+                  <span
+                    className="h-2 w-2 rounded-full bg-[#12946a]"
+                    aria-hidden="true"
+                  />
+                  SDG 10 · Target 10.2
+                </div>
+              </div>
+
+              <div className="space-y-2.5 text-[13.5px]">
+                <p className="cw-eyebrow">Platform</p>
+                <ul className="space-y-2 text-muted-foreground">
+                  <li>
+                    <Link href="/student" className="hover:text-foreground">
+                      Student Workspace
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/scribe" className="hover:text-foreground">
+                      Scribe Portal
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/assistant" className="hover:text-foreground">
+                      Bilingual Assistant
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="space-y-2.5 text-[13.5px]">
+                <p className="cw-eyebrow">Resources</p>
+                <ul className="space-y-2 text-muted-foreground">
+                  <li>
+                    <Link href="/policy" className="hover:text-foreground">
+                      Official Policy Center
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/heatmap" className="hover:text-foreground">
+                      64-District Heatmap
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/docs" className="hover:text-foreground">
+                      Documentation
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="space-y-2.5 text-[13.5px]">
+                <p className="cw-eyebrow">Trust</p>
+                <ul className="space-y-2 text-muted-foreground">
+                  <li>
+                    <Link href="/privacy" className="hover:text-foreground">
+                      Privacy &amp; Safeguarding
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/auth/sign-in"
+                      className="hover:text-foreground"
+                    >
+                      Sign in
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/auth/sign-up"
+                      className="hover:text-foreground"
+                    >
+                      Create account
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="mt-10 flex flex-col gap-2 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+              <p>
+                Coordination tool only — examination authorities make all formal
+                decisions independently.
+              </p>
+              <p>© 2026 ShrutiLekhok</p>
             </div>
           </div>
         </footer>
