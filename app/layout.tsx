@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Noto_Sans_Bengali, Plus_Jakarta_Sans } from "next/font/google";
 import Link from "next/link";
+import { MainContainer } from "@/components/shared/main-container";
 import { SiteHeader } from "@/components/shared/site-header";
 import "./globals.css";
 
@@ -50,9 +51,7 @@ export default function RootLayout({
 
         <SiteHeader />
 
-        <main id="main-content" className="min-h-[calc(100vh-220px)]">
-          <div className="cw-frame px-4 py-8 sm:px-6 sm:py-10">{children}</div>
-        </main>
+        <MainContainer>{children}</MainContainer>
 
         <footer className="border-t border-border bg-white">
           <div className="cw-frame px-4 py-12 sm:px-6">

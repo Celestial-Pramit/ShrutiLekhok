@@ -16,44 +16,52 @@ import { OFFICIAL_RESOURCES } from "@/config/official-resources";
 
 export default function HomePage() {
   return (
-    <div className="-mx-4 -my-8 sm:-mx-6 sm:-my-10">
-      {/* Full-bleed HERO matching Chatwoot's exact white reading zone + outer pixel wings */}
-      <section className="cw-rule relative left-1/2 isolate -ml-[50vw] w-screen overflow-hidden">
+    <div className="w-full">
+      {/* #top HERO — full-width canvas with .cw-frame guide rails directly over it */}
+      <section
+        id="top"
+        className="relative isolate w-full overflow-x-clip border-b border-border"
+      >
         <HeroCobaltCanvas />
 
-        <div className="cw-frame relative z-10 px-4 pt-14 sm:px-8 sm:pt-20">
-          <div className="max-w-2xl space-y-5">
+        <div className="cw-frame pb-[clamp(40px,5vw,64px)]">
+          <div className="px-4 pb-12 pt-[clamp(44px,5.4vw,76px)] sm:px-6 sm:pb-[clamp(36px,4vw,56px)]">
             <Link
               href="/policy"
-              className="group inline-flex items-center gap-2 text-[13px] font-medium text-[#60646c] transition-colors hover:text-[#1c2024]"
+              className="group -ms-2 mb-5 inline-flex items-center gap-2.5 rounded-full py-1.5 pe-3 ps-2 text-[15px] font-medium tracking-[-0.01em] text-[#1c2024] transition-colors hover:bg-[#f2f3f5]"
             >
-              <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#e8f2fe] text-[#1875ee]">
+              <span className="relative inline-flex h-[18px] w-[18px] items-center justify-center rounded-full bg-[#e8f2fe] text-[#1875ee]">
                 <BookOpen className="h-3 w-3" />
+                <span
+                  className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-[#3dbd8c] shadow-[0_0_0_2px_#fff]"
+                  aria-hidden="true"
+                />
               </span>
               <span>SDG 10 · Scribe Service Policy 2025</span>
               <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
             </Link>
 
-            <h1 className="font-display text-[clamp(36px,5.2vw,62px)] font-bold leading-[1.03] tracking-[-0.045em] text-[#1c2024]">
-              Every Voice Deserves to Be Written.
+            <h1 className="m-0 font-display text-[clamp(34px,5vw,64px)] font-bold leading-[1.02] tracking-[-0.045em] text-[#1c2024]">
+              <span className="lg:block">Every Voice Deserves</span>{" "}
+              <span className="lg:block">to Be Written.</span>
             </h1>
 
-            <p className="max-w-xl text-[clamp(16px,1.45vw,19px)] leading-[1.52] text-[#60646c]">
-              A physical barrier should never become an educational barrier.
+            <p className="mt-3 max-w-[820px] text-[clamp(17px,1.55vw,20px)] leading-normal text-[#1c2024] [text-wrap:pretty]">
               Private scribe coordination, bilingual policy guidance, and
-              conflict-free exam timelines—shaped around students in Bangladesh.
+              conflict-free exam timelines. Easy to set up, and built around
+              students across Bangladesh.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="mt-7 flex flex-wrap gap-4">
               <Link
                 href="/student"
-                className="cw-btn-primary inline-flex h-11 items-center justify-center rounded-lg px-5 text-[15px]"
+                className="cw-btn-primary inline-flex h-12 items-center justify-center rounded-md px-5 text-[16px]"
               >
                 Find a Scribe
               </Link>
               <Link
                 href="/scribe"
-                className="cw-btn-secondary inline-flex h-11 items-center justify-center rounded-lg px-5 text-[15px]"
+                className="cw-btn-secondary inline-flex h-12 items-center justify-center rounded-md px-5 text-[16px]"
               >
                 Volunteer as a Scribe
               </Link>
@@ -64,234 +72,315 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Full-bleed Architectural Pixel Band Separator */}
-      <div
-        className="cw-pixel-band relative left-1/2 -ml-[50vw] w-screen"
-        aria-hidden="true"
-      />
-
-      {/* Core pillars in hairline-divided Swiss grid */}
-      <section className="cw-rule px-4 py-14 sm:px-8 sm:py-16">
-        <div className="mb-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="space-y-3">
-            <div
-              className="cw-section-tag"
-              style={{ ["--tag-ink" as string]: "#0f2459" }}
-            >
-              <span className="cw-section-tag-inner">
-                <span className="inline-flex h-6 w-6 items-center justify-center rounded-[4px] bg-[#1875ee] text-white">
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                </span>
-                Coordination Architecture
-              </span>
-            </div>
-            <h2 className="font-display text-[clamp(26px,3vw,38px)] font-bold leading-[1.08] tracking-[-0.035em] text-foreground">
-              Built for safe, dignified examinations
-            </h2>
-          </div>
-          <p className="max-w-sm text-sm text-muted-foreground">
-            Every permission, eligibility ceiling, and contact reveal is
-            enforced at the PostgreSQL layer—not just hidden in the UI.
-          </p>
-        </div>
-
-        <div className="cw-hairline-grid grid overflow-hidden rounded-lg border border-border md:grid-cols-3">
-          <div className="bg-white p-6 transition-colors hover:bg-[#fbfcfd]">
-            <span className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-[#e6e8eb] bg-white text-[#1875ee]">
-              <Lock className="h-5 w-5" />
-            </span>
-            <h3 className="mt-4 font-display text-lg font-semibold tracking-[-0.02em] text-foreground">
-              Private Coordination
-            </h3>
-            <p className="mt-2 text-[14.5px] leading-relaxed text-muted-foreground">
-              No public student requests or open phone directories. Invite
-              verified scribes privately for Primary and Backup slots; WhatsApp
-              contact unlocks only after mutual confirmation.
-            </p>
-          </div>
-
-          <div className="bg-white p-6 transition-colors hover:bg-[#fbfcfd]">
-            <span className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-[#e6e8eb] bg-white text-[#12946a]">
-              <Users className="h-5 w-5" />
-            </span>
-            <h3 className="mt-4 font-display text-lg font-semibold tracking-[-0.02em] text-foreground">
-              Conflict-Free Scheduling
-            </h3>
-            <p className="mt-2 text-[14.5px] leading-relaxed text-muted-foreground">
-              Database exclusion constraints prevent double-booking a scribe
-              across overlapping sessions, paired with a student-managed
-              preparation checklist and timeline.
-            </p>
-          </div>
-
-          <div className="bg-white p-6 transition-colors hover:bg-[#fbfcfd]">
-            <span className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-[#e6e8eb] bg-white text-[#0f2459]">
-              <BookOpen className="h-5 w-5" />
-            </span>
-            <h3 className="mt-4 font-display text-lg font-semibold tracking-[-0.02em] text-foreground">
-              Official Form Integrity
-            </h3>
-            <p className="mt-2 text-[14.5px] leading-relaxed text-muted-foreground">
-              ShrutiLekhok never fabricates or submits official applications.
-              Download forms directly from{" "}
-              <strong className="font-medium text-foreground">
-                {OFFICIAL_RESOURCES.issuingAuthority}
-              </strong>{" "}
-              ({OFFICIAL_RESOURCES.policyDate}).
-            </p>
+      {/* Subtle white trust / coverage strip matching Chatwoot's logo strip */}
+      <section className="w-full border-b border-border bg-white">
+        <div
+          className="cw-frame px-4 py-9 sm:px-6"
+          style={{
+            backgroundImage:
+              "radial-gradient(#e5e7eb 1px, transparent 1px)",
+            backgroundSize: "16px 16px",
+          }}
+        >
+          <div className="flex flex-wrap items-center justify-center gap-x-10 gap-y-3 text-xs font-semibold uppercase tracking-[0.12em] text-[#6e7279]">
+            <span>64 Districts Covered</span>
+            <span>PostgreSQL RLS Isolation</span>
+            <span>Bilingual · বাংলা / EN</span>
+            <span>SDG 10 · Target 10.2</span>
+            <span>Schedule 2 Reference</span>
           </div>
         </div>
       </section>
 
-      {/* Product Modules with Chatwoot-style per-pillar accents */}
-      <section className="cw-rule px-4 py-14 sm:px-8 sm:py-16">
-        <div className="mb-10 space-y-2">
-          <p className="cw-eyebrow">Public Modules</p>
-          <h2 className="font-display text-[clamp(26px,3vw,38px)] font-bold leading-[1.08] tracking-[-0.035em] text-foreground">
-            Explore every tool without signing in
-          </h2>
-        </div>
-
-        <div className="grid gap-5 md:grid-cols-2">
-          <Link
-            href="/policy"
-            className="cw-card cw-card-hover group rounded-lg p-6"
-          >
-            <div
-              className="cw-section-tag"
-              style={{ ["--tag-ink" as string]: "#0f2459" }}
-            >
-              <span className="cw-section-tag-inner">
-                <span className="inline-flex h-6 w-6 items-center justify-center rounded-[4px] bg-[#1875ee] text-white">
-                  <BookOpen className="h-3.5 w-3.5" />
+      {/* Core architecture — flush hairline grid inside .cw-frame */}
+      <section className="w-full border-b border-border bg-white">
+        <div className="cw-frame">
+          <div className="flex flex-col gap-4 px-4 pb-10 pt-14 sm:flex-row sm:items-end sm:justify-between sm:px-6 sm:pt-16">
+            <div className="space-y-3">
+              <div
+                className="cw-section-tag"
+                style={{ ["--tag-ink" as string]: "#0f2459" }}
+              >
+                <span className="cw-section-tag-inner">
+                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-[4px] bg-[#1875ee] text-white">
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                  </span>
+                  Coordination Architecture
                 </span>
-                Policy Center
-              </span>
+              </div>
+              <h2 className="font-display text-[clamp(26px,3vw,38px)] font-bold leading-[1.08] tracking-[-0.035em] text-foreground">
+                Built for safe, dignified examinations
+              </h2>
             </div>
-            <h3 className="mt-5 font-display text-xl font-bold tracking-[-0.025em] text-foreground group-hover:text-[#1875ee]">
-              Bilingual FAQ, Eligibility &amp; Extra Time
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Search 20 Bangla and 20 English policy drafts with direct PDF page
-              citations, check qualification ceilings, and calculate additional
-              exam time.
+            <p className="max-w-sm text-sm text-muted-foreground">
+              Every permission, eligibility ceiling, and contact reveal is
+              enforced at the database layer—not just hidden in the UI.
             </p>
-          </Link>
+          </div>
 
-          <Link
-            href="/assistant"
-            className="cw-card cw-card-hover group rounded-lg p-6"
-          >
-            <div
-              className="cw-section-tag"
-              style={{ ["--tag-ink" as string]: "#2c1d52" }}
-            >
-              <span className="cw-section-tag-inner">
-                <span className="inline-flex h-6 w-6 items-center justify-center rounded-[4px] bg-[#7e5bdc] text-white">
-                  <Sparkles className="h-3.5 w-3.5" />
-                </span>
-                AI Assistant
+          <div className="cw-hairline-grid grid border-t border-border md:grid-cols-3">
+            <div className="bg-white p-6 transition-colors hover:bg-[#fbfcfd] sm:p-8">
+              <span className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-[#e6e8eb] bg-white text-[#1875ee]">
+                <Lock className="h-5 w-5" />
               </span>
+              <h3 className="mt-4 font-display text-lg font-semibold tracking-[-0.02em] text-foreground">
+                Private Coordination
+              </h3>
+              <p className="mt-2 text-[14.5px] leading-relaxed text-muted-foreground">
+                No public student requests or open phone directories. Invite
+                verified scribes privately for Primary and Backup slots;
+                WhatsApp contact unlocks only after mutual confirmation.
+              </p>
             </div>
-            <h3 className="mt-5 font-display text-xl font-bold tracking-[-0.025em] text-foreground group-hover:text-[#7e5bdc]">
-              Scoped Bilingual Guidance
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Powered by DeepSeek via Token Harbor with strict scope gates,
-              pre-model PII blocking, and zero unapproved citations.
-            </p>
-          </Link>
 
-          <Link
-            href="/heatmap"
-            className="cw-card cw-card-hover group rounded-lg p-6"
-          >
-            <div
-              className="cw-section-tag"
-              style={{ ["--tag-ink" as string]: "#0b3527" }}
-            >
-              <span className="cw-section-tag-inner">
-                <span className="inline-flex h-6 w-6 items-center justify-center rounded-[4px] bg-[#12946a] text-white">
-                  <MapPin className="h-3.5 w-3.5" />
-                </span>
-                64-District Heatmap
+            <div className="bg-white p-6 transition-colors hover:bg-[#fbfcfd] sm:p-8">
+              <span className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-[#e6e8eb] bg-white text-[#12946a]">
+                <Users className="h-5 w-5" />
               </span>
+              <h3 className="mt-4 font-display text-lg font-semibold tracking-[-0.02em] text-foreground">
+                Conflict-Free Scheduling
+              </h3>
+              <p className="mt-2 text-[14.5px] leading-relaxed text-muted-foreground">
+                Database exclusion constraints prevent double-booking a scribe
+                across overlapping sessions, paired with a student-managed
+                preparation checklist and timeline.
+              </p>
             </div>
-            <h3 className="mt-5 font-display text-xl font-bold tracking-[-0.025em] text-foreground group-hover:text-[#12946a]">
-              Privacy-Suppressed Regional Bands
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Inspect 14-day demand and supply gaps across Bangladesh with
-              district search, filters, and an accessible table equivalent.
-            </p>
-          </Link>
 
-          <Link
-            href="/scribe"
-            className="cw-card cw-card-hover group rounded-lg p-6"
-          >
-            <div
-              className="cw-section-tag"
-              style={{ ["--tag-ink" as string]: "#3c2b10" }}
-            >
-              <span className="cw-section-tag-inner">
-                <span className="inline-flex h-6 w-6 items-center justify-center rounded-[4px] bg-[#e2a336] text-[#3c2b10]">
-                  <Award className="h-3.5 w-3.5" />
-                </span>
-                Scribe Impact
+            <div className="bg-white p-6 transition-colors hover:bg-[#fbfcfd] sm:p-8">
+              <span className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-[#e6e8eb] bg-white text-[#0f2459]">
+                <BookOpen className="h-5 w-5" />
               </span>
+              <h3 className="mt-4 font-display text-lg font-semibold tracking-[-0.02em] text-foreground">
+                Official Form Integrity
+              </h3>
+              <p className="mt-2 text-[14.5px] leading-relaxed text-muted-foreground">
+                ShrutiLekhok never fabricates or submits official applications.
+                Download forms directly from{" "}
+                <strong className="font-medium text-foreground">
+                  {OFFICIAL_RESOURCES.issuingAuthority}
+                </strong>{" "}
+                ({OFFICIAL_RESOURCES.policyDate}).
+              </p>
             </div>
-            <h3 className="mt-5 font-display text-xl font-bold tracking-[-0.025em] text-foreground group-hover:text-[#b47b17]">
-              Shareable Bilingual Impact Cards
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Celebrate verified student-reported contributions with PNG export
-              and milestone badges—with no public leaderboards or student IDs.
-            </p>
-          </Link>
+          </div>
         </div>
       </section>
 
-      {/* Full-bleed Warm Yellow Security/Trust Band (Chatwoot open-source inspired) */}
-      <section className="relative left-1/2 -ml-[50vw] w-screen bg-[#ffcb47] text-[#3c2b10]">
-        <div className="cw-frame grid items-center gap-8 px-4 py-12 sm:px-8 sm:py-14 md:grid-cols-[1.2fr_1fr]">
-          <div className="space-y-3">
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#3c2b10]/80">
-              Privacy &amp; Open Documentation
-            </p>
-            <h2 className="font-display text-[clamp(24px,2.8vw,34px)] font-bold leading-[1.08] tracking-[-0.035em] text-[#3c2b10]">
-              Auditable RLS isolation. Zero hidden contact leaks.
+      {/* Public Modules — flat hairline bento with per-pillar tags */}
+      <section className="w-full border-b border-border bg-white">
+        <div className="cw-frame">
+          <div className="px-4 pb-10 pt-14 sm:px-6 sm:pt-16">
+            <p className="cw-eyebrow">Public Modules</p>
+            <h2 className="mt-2 font-display text-[clamp(26px,3vw,38px)] font-bold leading-[1.08] tracking-[-0.035em] text-foreground">
+              Explore every tool without signing in
             </h2>
-            <p className="max-w-lg text-sm leading-relaxed text-[#3c2b10]/85">
-              Every security guarantee, database contract, synthetic demo guard,
-              and AI disclosure is publicly documented and tested.
-            </p>
-            <div className="flex flex-wrap gap-3 pt-2">
-              <Link
-                href="/docs"
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-[#0f1113] px-4 text-sm font-semibold text-white hover:bg-[#1c2024]"
-              >
-                <MessageSquareText className="h-4 w-4" />
-                Read Docs
-              </Link>
-              <Link
-                href="/privacy"
-                className="inline-flex h-10 items-center justify-center rounded-md border border-[#3c2b10]/25 bg-[#fff6dc] px-4 text-sm font-semibold text-[#3c2b10] hover:bg-white"
-              >
-                Privacy Policy
-              </Link>
-            </div>
           </div>
 
-          <div className="rounded-lg bg-[#0f1113] p-5 font-mono text-xs leading-relaxed text-[#e5e7eb] shadow-[4px_4px_0_rgba(60,43,16,0.25)]">
-            <p className="text-[#ffd98a]">$ npm run test:integration</p>
-            <p className="mt-2 text-[#86efac]">PASS Auth health HTTP 200</p>
-            <p className="text-[#86efac]">PASS district_bands: 64 rows</p>
-            <p className="text-[#86efac]">PASS anon profiles: HTTP 401</p>
-            <p className="text-[#86efac]">PASS anon reveal_contact: HTTP 401</p>
-            <p className="mt-2 text-[#9ca3af]">
-              Unit &amp; eval suites: 322/322 passing
-            </p>
+          <div className="cw-hairline-grid grid border-t border-border md:grid-cols-2">
+            <Link
+              href="/policy"
+              className="group bg-white p-6 transition-colors hover:bg-[#fbfcfd] sm:p-8"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div
+                  className="cw-section-tag"
+                  style={{ ["--tag-ink" as string]: "#0f2459" }}
+                >
+                  <span className="cw-section-tag-inner">
+                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-[4px] bg-[#1875ee] text-white">
+                      <BookOpen className="h-3.5 w-3.5" />
+                    </span>
+                    Policy Center
+                  </span>
+                </div>
+                <ArrowRight className="h-4 w-4 text-[#80838d] transition-transform group-hover:translate-x-1 group-hover:text-[#1875ee]" />
+              </div>
+              <h3 className="mt-5 font-display text-xl font-bold tracking-[-0.025em] text-foreground group-hover:text-[#1875ee]">
+                Bilingual FAQ, Eligibility &amp; Extra Time
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                Search 20 Bangla and 20 English policy drafts with direct PDF
+                page citations, check qualification ceilings, and calculate
+                additional exam time.
+              </p>
+            </Link>
+
+            <Link
+              href="/assistant"
+              className="group bg-white p-6 transition-colors hover:bg-[#fbfcfd] sm:p-8"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div
+                  className="cw-section-tag"
+                  style={{ ["--tag-ink" as string]: "#2c1d52" }}
+                >
+                  <span className="cw-section-tag-inner">
+                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-[4px] bg-[#7e5bdc] text-white">
+                      <Sparkles className="h-3.5 w-3.5" />
+                    </span>
+                    AI Assistant
+                  </span>
+                </div>
+                <ArrowRight className="h-4 w-4 text-[#80838d] transition-transform group-hover:translate-x-1 group-hover:text-[#7e5bdc]" />
+              </div>
+              <h3 className="mt-5 font-display text-xl font-bold tracking-[-0.025em] text-foreground group-hover:text-[#7e5bdc]">
+                Scoped Bilingual Guidance
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                Powered by DeepSeek via Token Harbor with strict scope gates,
+                pre-model PII blocking, and exact numeral/section validation.
+              </p>
+            </Link>
+
+            <Link
+              href="/heatmap"
+              className="group bg-white p-6 transition-colors hover:bg-[#fbfcfd] sm:p-8"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div
+                  className="cw-section-tag"
+                  style={{ ["--tag-ink" as string]: "#0b3527" }}
+                >
+                  <span className="cw-section-tag-inner">
+                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-[4px] bg-[#12946a] text-white">
+                      <MapPin className="h-3.5 w-3.5" />
+                    </span>
+                    64-District Heatmap
+                  </span>
+                </div>
+                <ArrowRight className="h-4 w-4 text-[#80838d] transition-transform group-hover:translate-x-1 group-hover:text-[#12946a]" />
+              </div>
+              <h3 className="mt-5 font-display text-xl font-bold tracking-[-0.025em] text-foreground group-hover:text-[#12946a]">
+                Privacy-Suppressed Regional Bands
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                Inspect 14-day demand and supply gaps across Bangladesh with
+                district search, filters, and an accessible table equivalent.
+              </p>
+            </Link>
+
+            <Link
+              href="/scribe"
+              className="group bg-white p-6 transition-colors hover:bg-[#fbfcfd] sm:p-8"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div
+                  className="cw-section-tag"
+                  style={{ ["--tag-ink" as string]: "#3c2b10" }}
+                >
+                  <span className="cw-section-tag-inner">
+                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-[4px] bg-[#e2a336] text-[#3c2b10]">
+                      <Award className="h-3.5 w-3.5" />
+                    </span>
+                    Scribe Impact
+                  </span>
+                </div>
+                <ArrowRight className="h-4 w-4 text-[#80838d] transition-transform group-hover:translate-x-1 group-hover:text-[#b47b17]" />
+              </div>
+              <h3 className="mt-5 font-display text-xl font-bold tracking-[-0.025em] text-foreground group-hover:text-[#b47b17]">
+                Shareable Bilingual Impact Cards
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                Celebrate verified student-reported contributions with PNG
+                export and milestone badges—no public leaderboards or student
+                IDs.
+              </p>
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Frame-contained #FFCB47 Trust Band with subtle gridlines & 2x2 KPIs */}
+      <section className="w-full overflow-x-clip bg-white">
+        <div
+          className="cw-frame relative text-[#3c2b10]"
+          style={{
+            backgroundColor: "#ffcb47",
+            backgroundImage:
+              "linear-gradient(to right, rgba(60,43,16,0.10) 1px, transparent 1px), linear-gradient(to bottom, rgba(60,43,16,0.10) 1px, transparent 1px)",
+            backgroundSize: "48px 48px",
+          }}
+        >
+          <div className="grid items-center gap-8 px-4 py-14 sm:px-8 sm:py-16 md:grid-cols-[1.15fr_1fr]">
+            <div className="space-y-5">
+              <div
+                className="cw-section-tag"
+                style={{ ["--tag-ink" as string]: "#3c2b10" }}
+              >
+                <span className="cw-section-tag-inner">
+                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-[4px] bg-[#3c2b10] text-[#ffcb47]">
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                  </span>
+                  Auditable &amp; Privacy-First
+                </span>
+              </div>
+
+              <h2 className="font-display text-[clamp(26px,3vw,36px)] font-bold leading-[1.08] tracking-[-0.035em] text-[#3c2b10]">
+                Verified RLS isolation. Zero hidden contact leaks.
+              </h2>
+
+              <p className="max-w-lg text-sm leading-relaxed text-[#3c2b10]/85">
+                Every security guarantee, database contract, synthetic demo
+                guard, and AI disclosure is publicly documented and tested.
+              </p>
+
+              <div className="flex flex-wrap gap-3">
+                <Link
+                  href="/docs"
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-[#0f1113] px-4 text-sm font-semibold text-white hover:bg-[#1c2024]"
+                >
+                  <MessageSquareText className="h-4 w-4" />
+                  Read Docs
+                </Link>
+                <Link
+                  href="/privacy"
+                  className="inline-flex h-10 items-center justify-center rounded-md border border-[#3c2b10]/25 bg-[#fff6dc] px-4 text-sm font-semibold text-[#3c2b10] hover:bg-white"
+                >
+                  Privacy Policy
+                </Link>
+              </div>
+
+              <div className="grid max-w-md grid-cols-2 gap-px overflow-hidden rounded-md border border-[#3c2b10]/20 bg-[#3c2b10]/20 pt-0 text-[#3c2b10]">
+                <div className="bg-[#ffcb47] p-3.5">
+                  <p className="font-display text-xl font-bold">64</p>
+                  <p className="text-[11px] font-medium opacity-80">
+                    Districts covered
+                  </p>
+                </div>
+                <div className="bg-[#ffcb47] p-3.5">
+                  <p className="font-display text-xl font-bold">325/325</p>
+                  <p className="text-[11px] font-medium opacity-80">
+                    Unit &amp; eval tests passing
+                  </p>
+                </div>
+                <div className="bg-[#ffcb47] p-3.5">
+                  <p className="font-display text-xl font-bold">HTTP 401</p>
+                  <p className="text-[11px] font-medium opacity-80">
+                    Anon private data blocked
+                  </p>
+                </div>
+                <div className="bg-[#ffcb47] p-3.5">
+                  <p className="font-display text-xl font-bold">2025</p>
+                  <p className="text-[11px] font-medium opacity-80">
+                    Official policy reference
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-lg bg-[#0f1113] p-5 font-mono text-xs leading-relaxed text-[#e5e7eb] shadow-[4px_4px_0_rgba(60,43,16,0.25)]">
+              <p className="text-[#ffd98a]">$ npm run test:integration</p>
+              <p className="mt-2 text-[#86efac]">PASS Auth health HTTP 200</p>
+              <p className="text-[#86efac]">PASS district_bands: 64 rows</p>
+              <p className="text-[#86efac]">PASS anon profiles: HTTP 401</p>
+              <p className="text-[#86efac]">
+                PASS anon reveal_contact: HTTP 401
+              </p>
+              <p className="mt-2 text-[#9ca3af]">
+                Unit &amp; eval suites: 325/325 passing
+              </p>
+            </div>
           </div>
         </div>
       </section>

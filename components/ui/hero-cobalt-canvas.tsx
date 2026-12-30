@@ -9,11 +9,11 @@ interface Ripple {
 }
 
 /**
- * Full-bleed pixel mosaic matching Chatwoot's exact hero geometry:
- * - Fine crisp 7px square pixels with 1px white gaps
- * - Pure white (#FFFFFF) reading zone behind centered headline, copy & CTAs
- * - Delicate pale ice-blue/slate mosaic on the far left outer edge
- * - Rich cobalt -> royal blue -> deep navy mosaic framing the far right edge
+ * Full-width pixel mosaic matching Chatwoot's hero canvas:
+ * - Organic radial/wave feathering (no hard rectangular box cutoffs)
+ * - Soft ice-blue dither along the left outer gutter fading into #FFFFFF
+ * - Pure #FFFFFF behind the entire hero headline, subtitle, and CTAs
+ * - Rich curved cobalt -> royal -> deep navy wall running top-to-bottom on the right
  * - Smooth 60fps damped pointer glow and radial ripple on hover
  */
 export function HeroCobaltCanvas() {
@@ -78,34 +78,38 @@ export function HeroCobaltCanvas() {
       return a + (b - a) * t;
     }
 
-    function pickLeftColor(intensity: number, glow: number) {
-      if (intensity < 0.08 && glow < 0.06) return null;
-      const g = Math.max(0, Math.min(1, glow));
-      const t = Math.max(0, Math.min(1, intensity));
-      // Soft ice-blue & cool slate mosaic on the left outer wing
-      const r = Math.round(lerp(241, 147, t * 0.75) + g * 28);
-      const gr = Math.round(lerp(245, 197, t * 0.75) + g * 26);
-      const b = Math.round(lerp(253, 250, t * 0.75) + g * 5);
-      const alpha = Math.min(0.95, 0.25 + t * 0.65 + g * 0.3);
-      return `rgba(${Math.min(255, r)}, ${Math.min(255, gr)}, ${Math.min(255, b)}, ${alpha.toFixed(2)})`;
+    function smoothstep(edge0: number, edge1: number, x: number) {
+      const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+      return t * t * (3 - 2 * t);
     }
 
-    function pickRightColor(intensity: number, glow: number) {
-      if (intensity < 0.05 && glow < 0.06) return null;
+    function pickColor(intensity: number, glow: number, rightSide: boolean) {
       const g = Math.max(0, Math.min(1, glow));
-      if (intensity < 0.22) {
-        return `rgb(${Math.round(lerp(226, 165, g))}, ${Math.round(lerp(238, 206, g))}, 254)`;
+      const v = Math.max(0, Math.min(1, intensity));
+      if (v < 0.04 && g < 0.06) return null;
+
+      if (!rightSide) {
+        // Airy pale ice-blue/slate mosaic on the left outer wing
+        const r = Math.round(lerp(244, 152, v * 0.85) + g * 24);
+        const gr = Math.round(lerp(247, 198, v * 0.85) + g * 22);
+        const b = Math.round(lerp(253, 250, v * 0.85) + g * 5);
+        const alpha = Math.min(0.92, v * 0.85 + g * 0.35);
+        return `rgba(${Math.min(255, r)}, ${Math.min(255, gr)}, ${Math.min(255, b)}, ${alpha.toFixed(3)})`;
       }
-      if (intensity < 0.44) {
-        return `rgb(${Math.round(lerp(96, 185, g))}, ${Math.round(lerp(165, 224, g))}, 252)`;
+
+      if (v < 0.22) {
+        return `rgb(${Math.round(lerp(222, 165, g))}, ${Math.round(lerp(235, 206, g))}, 254)`;
       }
-      if (intensity < 0.68) {
-        return `rgb(${Math.round(lerp(24, 130, g))}, ${Math.round(lerp(117, 196, g))}, ${Math.round(lerp(238, 255, g))})`;
+      if (v < 0.45) {
+        return `rgb(${Math.round(lerp(110, 192, g))}, ${Math.round(lerp(172, 224, g))}, 252)`;
       }
-      if (intensity < 0.86) {
-        return `rgb(${Math.round(lerp(14, 72, g))}, ${Math.round(lerp(74, 152, g))}, ${Math.round(lerp(184, 245, g))})`;
+      if (v < 0.7) {
+        return `rgb(${Math.round(lerp(24, 134, g))}, ${Math.round(lerp(117, 196, g))}, ${Math.round(lerp(238, 255, g))})`;
       }
-      return `rgb(${Math.round(lerp(12, 54, g))}, ${Math.round(lerp(36, 118, g))}, ${Math.round(lerp(92, 226, g))})`;
+      if (v < 0.88) {
+        return `rgb(${Math.round(lerp(12, 68, g))}, ${Math.round(lerp(66, 150, g))}, ${Math.round(lerp(176, 244, g))})`;
+      }
+      return `rgb(${Math.round(lerp(6, 52, g))}, ${Math.round(lerp(43, 118, g))}, ${Math.round(lerp(117, 228, g))})`;
     }
 
     function draw() {
@@ -115,7 +119,6 @@ export function HeroCobaltCanvas() {
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, width, height);
 
-      // Damped pointer tracking
       const target = targetRef.current;
       const smooth = smoothRef.current;
       if (target.active) {
@@ -136,18 +139,17 @@ export function HeroCobaltCanvas() {
       const pStrength = smooth.strength;
       const ripples = ripplesRef.current;
 
-      // Compute centered white reading zone dynamically around the 1200px frame
       const frameLeft = Math.max(0, (width - 1200) * 0.5);
       const frameRight = Math.min(width, frameLeft + 1200);
-      const textClearLeft = frameLeft + Math.min(80, width * 0.04);
-      const textClearRight = frameRight - Math.min(260, width * 0.14);
 
       for (let r = 0; r < rows; r += 1) {
         const cy = r * stride + cellSize * 0.5;
         const ny = cy / height;
-        // Organic scalloped edge along the right cobalt wall
-        const rightEdgeWave =
-          Math.sin(ny * 10.5 + 0.4) * 32 + Math.cos(ny * 21.0) * 16;
+        // Organic wave contour along both outer edges (no sharp boxes)
+        const rightContour =
+          Math.sin(ny * 7.2 + 0.3) * 44 + Math.cos(ny * 15.0 + 1.1) * 20;
+        const leftContour =
+          Math.sin(ny * 6.4 + 1.6) * 28 + Math.cos(ny * 13.5) * 14;
 
         for (let c = 0; c < cols; c += 1) {
           const idx = r * cols + c;
@@ -155,20 +157,19 @@ export function HeroCobaltCanvas() {
           const nx = cx / width;
           const seed = seeds[idx] ?? 0;
 
-          // Subtle ambient drift
           const ambient = prefersReducedMotion
             ? 0
-            : Math.sin(time * 0.8 + nx * 5.2 + ny * 3.8 + seed * 6.28) * 0.035;
+            : Math.sin(time * 0.75 + nx * 4.8 + ny * 3.2 + seed * 6.28) * 0.03;
 
-          // Determine hover glow
+          // Smooth cursor glow + ripple
           let desiredGlow = 0;
           if (pStrength > 0.01) {
             const dist = Math.hypot(cx - px, cy - py);
-            const radius = 140;
+            const radius = 148;
             if (dist < radius) {
               const t = 1 - dist / radius;
               const eased = t * t * (3 - 2 * t);
-              const wave = Math.sin(dist * 0.085 - time * 3.0) * 0.25 + 0.75;
+              const wave = Math.sin(dist * 0.08 - time * 3.0) * 0.22 + 0.78;
               desiredGlow = Math.max(desiredGlow, eased * wave * pStrength);
             }
           }
@@ -183,7 +184,7 @@ export function HeroCobaltCanvas() {
               const f = 1 - delta / ringWidth;
               const smoothRing = f * f * (3 - 2 * f);
               const fade = Math.max(0, 1 - rp.age / 80);
-              desiredGlow = Math.max(desiredGlow, smoothRing * fade * 0.88);
+              desiredGlow = Math.max(desiredGlow, smoothRing * fade * 0.85);
             }
           }
 
@@ -191,50 +192,54 @@ export function HeroCobaltCanvas() {
           const next =
             desiredGlow > prev
               ? lerp(prev, desiredGlow, 0.28)
-              : lerp(prev, desiredGlow, 0.09);
+              : lerp(prev, desiredGlow, 0.085);
           cellGlow[idx] = next;
 
-          // 1. Keep center text reading zone crisp white (faint hover shimmer only)
-          const inTextZone =
-            cy < Math.min(height * 0.68, 430) &&
-            cx > textClearLeft &&
-            cx < textClearRight;
-          if (inTextZone) {
-            if (next > 0.14) {
-              ctx.fillStyle = `rgba(226, 236, 253, ${(next * 0.42).toFixed(3)})`;
-              ctx.fillRect(c * stride, r * stride, cellSize, cellSize);
-            }
-            continue;
-          }
+          // Smooth feathered left gutter (fades cleanly to 0 before hero text)
+          const leftMask =
+            1 - smoothstep(frameLeft - 10 + leftContour, frameLeft + 150 + leftContour, cx);
 
-          // 2. Right cobalt wall (rich saturated mosaic like Chatwoot)
-          const rightDist = (cx - (width * 0.69 + rightEdgeWave)) / (width * 0.31);
-          if (rightDist > -0.18) {
-            const rawIntensity =
-              Math.max(0, rightDist * 1.18 + (0.28 - ny) * 0.18) +
-              (seed - 0.5) * 0.36 +
-              ambient;
-            const clamped = Math.max(0, Math.min(1, rawIntensity));
-            const color = pickRightColor(clamped, next);
+          // Smooth feathered right cobalt wall running full height of hero
+          const rightStart = Math.max(frameRight - 220, width * 0.68) + rightContour;
+          const rightMask = smoothstep(rightStart, width * 0.94 + rightContour * 0.2, cx);
+
+          // Subtle top horizon whisper so top edge feels connected like Chatwoot
+          const topWhisper = (1 - smoothstep(0, 120, cy)) * 0.16;
+
+          // Keep central hero reading zone crystal white
+          const readingMask =
+            smoothstep(frameLeft + 24, frameLeft + 80, cx) *
+            (1 - smoothstep(frameRight - 260, frameRight - 110, cx)) *
+            (1 - smoothstep(380, 520, cy));
+
+          const dither = (seed - 0.5) * 0.34;
+          const rightIntensity = rightMask * 1.15 + (rightMask > 0.08 ? dither + ambient : 0);
+          const leftIntensity =
+            Math.max(leftMask * 0.95, topWhisper) +
+            (leftMask > 0.05 || topWhisper > 0.05 ? dither * 0.9 + ambient : 0);
+
+          if (rightMask > 0.04 && readingMask < 0.7) {
+            const color = pickColor(
+              rightIntensity * (1 - readingMask * 0.85),
+              next,
+              true,
+            );
             if (color) {
               ctx.fillStyle = color;
               ctx.fillRect(c * stride, r * stride, cellSize, cellSize);
             }
-            continue;
-          }
-
-          // 3. Left delicate ice-blue wing (soft airy mosaic like Chatwoot)
-          const leftReach = Math.max(0.18, (frameLeft + 180) / width);
-          const leftFactor = Math.max(0, 1 - nx / leftReach);
-          const topWhisper = ny < 0.09 ? (1 - ny / 0.09) * 0.4 : 0;
-          const leftIntensity =
-            Math.max(leftFactor * 0.92, topWhisper) +
-            (seed - 0.5) * 0.42 +
-            ambient;
-
-          const color = pickLeftColor(leftIntensity, next);
-          if (color) {
-            ctx.fillStyle = color;
+          } else if (leftMask > 0.03 || topWhisper > 0.06) {
+            const color = pickColor(
+              leftIntensity * (1 - readingMask * 0.9),
+              next,
+              false,
+            );
+            if (color) {
+              ctx.fillStyle = color;
+              ctx.fillRect(c * stride, r * stride, cellSize, cellSize);
+            }
+          } else if (next > 0.14) {
+            ctx.fillStyle = `rgba(226, 236, 253, ${(next * 0.36).toFixed(3)})`;
             ctx.fillRect(c * stride, r * stride, cellSize, cellSize);
           }
         }
@@ -261,7 +266,7 @@ export function HeroCobaltCanvas() {
 
       if (inside && !prefersReducedMotion) {
         const now = performance.now();
-        if (now - lastRippleAtRef.current > 160) {
+        if (now - lastRippleAtRef.current > 170) {
           lastRippleAtRef.current = now;
           ripplesRef.current.push({ x, y, age: 0 });
           if (ripplesRef.current.length > 6) ripplesRef.current.shift();
