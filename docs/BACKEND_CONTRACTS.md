@@ -1,81 +1,30 @@
-# Backend Integration Contracts (UI & DB Owner Handoff)
+# Backend Integration Contracts (UI Handoff)
 
-All Server Actions return a unified `ActionResult<T>` from `lib/supabase/types-contract.ts`:
+All Server Actions return `ActionResult<T>` from `lib/supabase/types-contract.ts` using session-scoped `SupabaseClient<Database>` clients (`lib/supabase/rpc.ts`) validated against `lib/supabase/rpc-contracts.ts` and `lib/supabase/database.types.ts`.
 
-```ts
-export type ActionResult<T> =
-  | { ok: true; data: T; error?: never }
-  | { ok: false; data?: never; error: { code: string; message: string } };
-```
+For the authoritative deployed SQL RPC reference (migrations `007–011`), see **[RPC_007_011.md](RPC_007_011.md)**.
 
-All actions verify the caller via `requireActionProfile()` (`lib/auth/session.ts`) using a session-scoped Supabase client (`getUser()`, never `getSession()`, never `service_role`). Database authorization remains enforced inside PostgreSQL RPCs and RLS.
-
-## Error Codes
-| Code | Meaning |
-|---|---|
-| `NOT_CONFIGURED` | Supabase env vars missing |
-| `UNAUTHENTICATED` | No verified active session |
-| `FORBIDDEN` | Wrong role, inactive account, or access denied (`42501`) |
-| `NOT_FOUND` | Record missing or unavailable (`PGRST116`) |
-| `VALIDATION_ERROR` | Zod or SQL constraint check failed (`23514`, `22P02`) |
-| `CONFLICT` | Duplicate slot/record or invalid state transition (`23505`) |
-| `SCHEDULE_CONFLICT` | Overlapping confirmed session (`23P01`) |
-| `RATE_LIMITED` | Per-minute RPC throttle exceeded (`PT429`) |
-| `NOT_IMPLEMENTED` | Action stubbed pending migration `007+` RPC confirmation |
-| `INTERNAL_ERROR` | Safe fallback without SQL/internal leaks |
-
----
-
-## 1. Live Actions Ready for UI Integration (migrations 001–006)
+## Live Actions Ready for UI Integration (All 34 RPCs Wired)
 
 | File | Action | Caller | Backing RPC |
 |---|---|---|---|
-| `app/auth/actions.ts` | `signIn(formData)` | Public | Supabase Auth + `profiles` |
-| `app/auth/actions.ts` | `signUp(formData)` | Public | Supabase Auth (`STUDENT`/`SCRIBE` only) |
-| `app/auth/actions.ts` | `signOut()` | Signed-in | Supabase Auth (`scope: "local"`) |
-| `app/actions/contact.ts` | `setMyContact({ phone, allowReveal })` | Active user | `public.set_contact` |
-| `app/actions/contact.ts` | `revealConfirmedContact({ nominationId })` | Confirmed pair | `public.reveal_contact` (`noStore()`, blocks synthetic demo `wa.me` URLs) |
-| `app/actions/nominations.ts` | `findEligibleScribes({ planId, requestedSlot })` | `STUDENT` | `public.find_scribes` |
-| `app/actions/nominations.ts` | `inviteScribe({ planId, scribeId, requestedSlot, expiry? })` | `STUDENT` | `public.invite_scribe` |
-| `app/actions/nominations.ts` | `performNominationAction({ nominationId, op })` | Pair | `public.nomination_action` |
-| `app/actions/reporting.ts` | `reportAuthorityDecision({ nominationId, decision, reason? })` | `STUDENT` | `public.report_decision` |
-| `app/actions/reporting.ts` | `getPlanProgress({ planId })` | `STUDENT` | `public.plan_progress` |
-| `app/actions/reporting.ts` | `reportScribeHelp({ planId, nominationId })` | `STUDENT` | `public.report_help` |
-| `app/actions/reporting.ts` | `getMyImpact()` | `SCRIBE` | `public.my_impact` |
-| `app/actions/admin.ts` | `reviewScribeVerification({ reviewId, outcome })` | `ADMIN` | `public.review_scribe` |
-| `app/api/heatmap/route.ts` | `GET /api/heatmap` | Public / Anon | `public.district_bands` |
+| `app/auth/actions.ts` | `signIn`, `signUp`, `signOut` | Public / Signed-in | Supabase Auth + `profiles` |
+| `app/actions/reference.ts` | `getDistricts()` | Signed-in | `get_districts` |
+| `app/actions/contact.ts` | `getMyContact()`, `setMyContact(...)`, `revealConfirmedContact(...)` | Active / Pair | `get_my_contact`, `set_contact`, `reveal_contact` |
+| `app/actions/scribe.ts` | `getMyScribeProfile()`, `upsertMyScribeProfile(...)` | `SCRIBE` | `get_my_scribe_profile`, `upsert_scribe_profile` |
+| `app/actions/scribe.ts` | `listMyAvailabilityWindows()`, `addAvailabilityWindow(...)`, `updateAvailabilityWindow(...)`, `deleteAvailabilityWindow(...)` | `SCRIBE` | `get_my_availability`, `add_availability`, `update_availability`, `remove_availability` |
+| `app/actions/scribe.ts` | `submitVerificationRequest()`, `getMyVerificationStatus()` | `SCRIBE` | `submit_verification`, `get_my_verification_status` |
+| `app/actions/scribe.ts` | `listVerificationQueue()` | `ADMIN` | `get_verification_queue` |
+| `app/actions/admin.ts` | `reviewScribeVerification(...)` | `ADMIN` | `review_scribe` |
+| `app/actions/plans.ts` | `listMyExamPlans()`, `getExamPlanById(...)`, `createExamPlan(...)`, `updateExamPlan(...)`, `archiveExamPlan(...)` | `STUDENT` | `get_my_exam_plans`, `get_exam_plan`, `create_exam_plan`, `update_exam_plan`, `archive_exam_plan` |
+| `app/actions/plans.ts` | `upsertExamSession(...)`, `removeExamSession(...)` | `STUDENT` | `upsert_exam_session`, `remove_exam_session` |
+| `app/actions/nominations.ts` | `findEligibleScribes(...)`, `inviteScribe(...)`, `performNominationAction(...)` | `STUDENT` / Pair | `find_scribes`, `invite_scribe`, `nomination_action` |
+| `app/actions/inbox.ts` | `listMyInvitations(...)`, `listPlanNominations(...)`, `getInvitationDetails(...)`, `expirePlanInvitations(...)`, `replaceNominatedScribe(...)` | `SCRIBE` / `STUDENT` / Pair | `get_my_invitations`, `get_plan_nominations`, `get_invitation_details`, `expire_invitations`, `replace_scribe` |
+| `app/actions/reporting.ts` | `reportAuthorityDecision(...)`, `getPlanProgress(...)`, `reportScribeHelp(...)`, `getMyImpact()` | `STUDENT` / `SCRIBE` | `report_decision`, `plan_progress`, `report_help`, `my_impact` |
+| `app/api/heatmap/route.ts` | `GET /api/heatmap` | Public / Anon | `district_bands` |
 
-### Synthetic Demo Phone Guard
-`buildWhatsAppUrl()` in `lib/validation/rpc.ts` blocks reserved synthetic demo numbers matching `/^\+8801[3-9]00000\d{3}$/` from returning a `wa.me` URL (`whatsappUrl: null`) while still returning the normalized phone for visibility testing.
-
----
-
-## 2. Phase 2–4 Actions Pending Migration `007+` RPC Confirmation
-
-These actions already enforce auth and Zod validation (`lib/validation/{scribe,exam-plan,inbox}.ts`) and return `NOT_IMPLEMENTED` until the DB owner confirms the exact RPC signatures below:
-
-### Scribe Profile, Availability & Verification (`app/actions/scribe.ts`)
-- `getMyScribeProfile()` → proposed `public.get_my_scribe_profile()`
-- `upsertMyScribeProfile(input)` → proposed `public.upsert_scribe_profile(...)` (reset verification if `education_level` changes)
-- `listMyAvailabilityWindows()` → proposed `public.list_my_availability()`
-- `addAvailabilityWindow(input)` → proposed `public.add_availability_window(district_code, start_at, end_at)`
-- `deleteAvailabilityWindow({ windowId })` → proposed `public.delete_availability_window(window_id)`
-- `submitVerificationRequest(input)` → proposed `public.submit_verification(verification_type, note)`
-- `listVerificationQueue()` → proposed `public.list_verification_queue()` (`ADMIN` only)
-
-### Exam Plans & Sessions (`app/actions/plans.ts`)
-- `listMyExamPlans()` → proposed `public.list_my_exam_plans()`
-- `getExamPlanById(planId)` → proposed `public.get_exam_plan(plan_id)`
-- `createExamPlan(input)` → proposed `public.create_exam_plan(...)`
-- `updateExamPlan(input)` → proposed `public.update_exam_plan(...)`
-- `upsertExamSession(input)` → proposed `public.upsert_exam_session(...)` (triggers schedule invalidation + `RECHECK_REQUIRED`)
-
-### Invitation Inbox & Nominations (`app/actions/inbox.ts`)
-- `listMyNominations({ planId?, includeHistory? })` → proposed `public.list_my_nominations(plan_id, include_history)`
-  - Never returns peer phone numbers; returns `canRevealContact: boolean` only.
-
-### Reference Data Needed (Migrations `007+`)
-- `private.districts` populated + read RPC `public.list_districts()`
-- `private.policy_versions` reviewed/activated (`active = true`, `reviewed_at is not null`)
-- `get_my_contact()` (own normalized phone + consent boolean)
-- Synthetic demo accounts for `STUDENT`, `SCRIBE`, and `ADMIN` for live integration testing
+## Security Notes
+- `revealConfirmedContact()` uses `unstable_noStore()` and blocks reserved synthetic demo numbers (`/^\+8801[3-9]00000\d{3}$/`) from producing `wa.me` links.
+- Scribe inbox DTOs (`ScribeInvitationItem`) intentionally omit student identity, plan ID, custom exam name, and location.
+- Public profile labels reject obvious phone numbers and URLs.
+- Error mapping (`lib/supabase/errors.ts`) maps `42501`, `PT429`, `23P01`, `PT409`, `55P03`, `40P01`, `23505`, `22023`, `23514`, `22P02`, `P0002`, and `PGRST116` without exposing SQL internals.

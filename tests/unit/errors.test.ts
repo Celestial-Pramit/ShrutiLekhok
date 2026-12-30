@@ -6,9 +6,14 @@ describe("mapDatabaseError", () => {
     expect(mapDatabaseError({ code: "42501" }).code).toBe("FORBIDDEN");
     expect(mapDatabaseError({ code: "PT429" }).code).toBe("RATE_LIMITED");
     expect(mapDatabaseError({ code: "23P01" }).code).toBe("SCHEDULE_CONFLICT");
+    expect(mapDatabaseError({ code: "PT409" }).code).toBe("CONFLICT");
+    expect(mapDatabaseError({ code: "55P03" }).code).toBe("CONFLICT");
+    expect(mapDatabaseError({ code: "40P01" }).code).toBe("CONFLICT");
     expect(mapDatabaseError({ code: "23505" }).code).toBe("CONFLICT");
+    expect(mapDatabaseError({ code: "22023" }).code).toBe("VALIDATION_ERROR");
     expect(mapDatabaseError({ code: "23514" }).code).toBe("VALIDATION_ERROR");
     expect(mapDatabaseError({ code: "22P02" }).code).toBe("VALIDATION_ERROR");
+    expect(mapDatabaseError({ code: "P0002" }).code).toBe("NOT_FOUND");
     expect(mapDatabaseError({ code: "PGRST116" }).code).toBe("NOT_FOUND");
   });
 

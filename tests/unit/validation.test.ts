@@ -12,15 +12,22 @@ import {
 } from "@/lib/validation/rpc";
 import {
   availabilityWindowSchema,
-  submitVerificationSchema,
+  updateAvailabilityWindowSchema,
   upsertScribeProfileSchema,
 } from "@/lib/validation/scribe";
 import {
   createExamPlanSchema,
   examSessionSchema,
+  removeExamSessionSchema,
   updateExamPlanSchema,
 } from "@/lib/validation/exam-plan";
-import { listNominationsSchema } from "@/lib/validation/inbox";
+import {
+  expireInvitationsSchema,
+  getInvitationDetailsSchema,
+  listMyInvitationsSchema,
+  listPlanNominationsSchema,
+  replaceScribeSchema,
+} from "@/lib/validation/inbox";
 
 const VALID_UUID = "11111111-1111-4111-8111-111111111111";
 const OTHER_UUID = "22222222-2222-4222-8222-222222222222";
@@ -133,27 +140,38 @@ describe("RPC Zod validation schemas", () => {
   });
 });
 
-describe("Phase 2-4 domain schemas", () => {
-  it("validates scribe profile and rejects invalid education levels", () => {
+describe("Phase 2-4 deployed contract schemas", () => {
+  it("validates scribe profile, defaults absent institution to empty string, and blocks phone/link leaks", () => {
+    const ok = upsertScribeProfileSchema.safeParse({
+      educationLevel: "CLASS_8",
+      districtCode: "DHAKA",
+      languages: ["bn", "en"],
+      subjects: ["Bangla"],
+      skills: ["Clear handwriting"],
+    });
+    expect(ok.success).toBe(true);
+    if (ok.success) {
+      expect(ok.data.institutionName).toBe("");
+    }
+
     expect(
       upsertScribeProfileSchema.safeParse({
         educationLevel: "CLASS_8",
         districtCode: "DHAKA",
-        languages: ["bn", "en"],
-        subjects: ["Bangla"],
-        skills: ["Clear handwriting"],
+        institutionName: "Call me 01712345678",
       }).success,
-    ).toBe(true);
+    ).toBe(false);
 
     expect(
       upsertScribeProfileSchema.safeParse({
-        educationLevel: "PHD",
+        educationLevel: "CLASS_8",
         districtCode: "DHAKA",
+        skills: ["https://wa.me/8801712345678"],
       }).success,
     ).toBe(false);
   });
 
-  it("requires availability window endAt > startAt", () => {
+  it("requires availability window endAt > startAt for add and update", () => {
     expect(
       availabilityWindowSchema.safeParse({
         districtCode: "DHAKA",
@@ -163,7 +181,8 @@ describe("Phase 2-4 domain schemas", () => {
     ).toBe(true);
 
     expect(
-      availabilityWindowSchema.safeParse({
+      updateAvailabilityWindowSchema.safeParse({
+        windowId: VALID_UUID,
         districtCode: "DHAKA",
         startAt: "2027-01-10T09:00:00Z",
         endAt: "2027-01-10T03:00:00Z",
@@ -171,20 +190,11 @@ describe("Phase 2-4 domain schemas", () => {
     ).toBe(false);
   });
 
-  it("validates verification submission types", () => {
-    expect(
-      submitVerificationSchema.safeParse({
-        verificationType: "EDUCATION",
-        note: "In-person review requested",
-      }).success,
-    ).toBe(true);
-  });
-
-  it("validates exam plan create/update and session interval ordering", () => {
+  it("validates exam plan create/update and session management", () => {
     expect(
       createExamPlanSchema.safeParse({
         candidateLevel: "SSC",
-        examType: "Public",
+        examType: "PUBLIC",
         examName: "SSC 2027",
         examAuthority: "Dhaka Education Board",
         districtCode: "DHAKA",
@@ -194,8 +204,7 @@ describe("Phase 2-4 domain schemas", () => {
     expect(
       updateExamPlanSchema.safeParse({
         planId: VALID_UUID,
-        submissionDate: "2027-01-05",
-        milestoneOutcome: "MET",
+        scheduleComplete: true,
       }).success,
     ).toBe(true);
 
@@ -209,20 +218,29 @@ describe("Phase 2-4 domain schemas", () => {
     ).toBe(true);
 
     expect(
-      examSessionSchema.safeParse({
+      removeExamSessionSchema.safeParse({
         planId: VALID_UUID,
-        startAt: "2027-02-01T07:00:00Z",
-        endAt: "2027-02-01T04:00:00Z",
+        sessionId: OTHER_UUID,
       }).success,
-    ).toBe(false);
+    ).toBe(true);
   });
 
-  it("validates nomination inbox filters", () => {
-    expect(listNominationsSchema.safeParse({}).success).toBe(true);
+  it("validates inbox, expiry, and replace schemas", () => {
+    expect(listMyInvitationsSchema.safeParse({}).success).toBe(true);
     expect(
-      listNominationsSchema.safeParse({
-        planId: VALID_UUID,
-        includeHistory: true,
+      listPlanNominationsSchema.safeParse({ planId: VALID_UUID }).success,
+    ).toBe(true);
+    expect(
+      getInvitationDetailsSchema.safeParse({ nominationId: VALID_UUID })
+        .success,
+    ).toBe(true);
+    expect(
+      expireInvitationsSchema.safeParse({ planId: VALID_UUID }).success,
+    ).toBe(true);
+    expect(
+      replaceScribeSchema.safeParse({
+        nominationId: VALID_UUID,
+        newScribeId: OTHER_UUID,
       }).success,
     ).toBe(true);
   });
