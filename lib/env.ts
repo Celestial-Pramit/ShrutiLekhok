@@ -1,0 +1,74 @@
+import { z } from "zod";
+
+const publicEnvSchema = z.object({
+  NEXT_PUBLIC_SUPABASE_URL: z.string().url().optional(),
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(1).optional(),
+  NEXT_PUBLIC_SITE_URL: z.string().url().default("http://localhost:3000"),
+});
+
+const serverEnvSchema = publicEnvSchema.extend({
+  SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),
+  AI_ENABLED: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true"),
+  AI_MODEL: z.string().min(1).default("gemini-2.5-flash"),
+  GOOGLE_GENERATIVE_AI_API_KEY: z.string().min(1).optional(),
+});
+
+export type PublicEnv = z.infer<typeof publicEnvSchema>;
+export type ServerEnv = z.infer<typeof serverEnvSchema>;
+
+function normalizeEmpty(value: string | undefined): string | undefined {
+  if (!value || value.trim() === "") return undefined;
+  return value.trim();
+}
+
+export function getPublicEnv(): PublicEnv {
+  return publicEnvSchema.parse({
+    NEXT_PUBLIC_SUPABASE_URL: normalizeEmpty(process.env.NEXT_PUBLIC_SUPABASE_URL),
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: normalizeEmpty(
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    ),
+    NEXT_PUBLIC_SITE_URL: normalizeEmpty(process.env.NEXT_PUBLIC_SITE_URL),
+  });
+}
+
+export function isSupabaseConfigured(): boolean {
+  const env = getPublicEnv();
+  return Boolean(
+    env.NEXT_PUBLIC_SUPABASE_URL && env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+  );
+}
+
+export function requirePublicSupabaseEnv(): { url: string; anonKey: string } {
+  const env = getPublicEnv();
+  if (!env.NEXT_PUBLIC_SUPABASE_URL || !env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+    throw new Error(
+      "Supabase is not configured. Copy .env.example to .env.local and set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
+    );
+  }
+  return {
+    url: env.NEXT_PUBLIC_SUPABASE_URL,
+    anonKey: env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+  };
+}
+
+export function getServerEnv(): ServerEnv {
+  if (typeof window !== "undefined") {
+    throw new Error("getServerEnv() must never be called from browser code.");
+  }
+  return serverEnvSchema.parse({
+    NEXT_PUBLIC_SUPABASE_URL: normalizeEmpty(process.env.NEXT_PUBLIC_SUPABASE_URL),
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: normalizeEmpty(
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    ),
+    NEXT_PUBLIC_SITE_URL: normalizeEmpty(process.env.NEXT_PUBLIC_SITE_URL),
+    SUPABASE_SERVICE_ROLE_KEY: normalizeEmpty(process.env.SUPABASE_SERVICE_ROLE_KEY),
+    AI_ENABLED: normalizeEmpty(process.env.AI_ENABLED),
+    AI_MODEL: normalizeEmpty(process.env.AI_MODEL),
+    GOOGLE_GENERATIVE_AI_API_KEY: normalizeEmpty(
+      process.env.GOOGLE_GENERATIVE_AI_API_KEY,
+    ),
+  });
+}
