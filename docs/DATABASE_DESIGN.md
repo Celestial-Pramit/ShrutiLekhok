@@ -1,6 +1,6 @@
 # ShrutiLekhok database handoff
 
-Migrations 001–011 are applied to the hackathon project. See [the current RPC handoff](RPC_007_011.md) for 007–011, which supersedes the initial design notes below. Authenticated end-to-end checks remain outstanding. Do not run against another populated project without a backfill plan.
+Migrations 001–016 are applied to the hackathon project. The [profile and planning contracts](RPC_007_011.md) and [coordination contracts and demo checks](RPC_012_016.md) supersede the initial design notes below. Authenticated RPC checks cover the demo backend. Full browser workflows depend on the app integration. Do not run against another populated project without a backfill plan.
 
 ## Phase 1 handoff
 
