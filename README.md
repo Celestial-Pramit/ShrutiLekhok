@@ -2,9 +2,11 @@
 
 **Every Voice Deserves to Be Written.**
 
-**Document set:** 2.0 • Pre-development source of truth • 31 December 2026  
+**Database handoff** · 31 December 2026
 **Context:** Bangladesh public and class examinations; SEU CS SPARK 2026, Domain B / SDG 10  
-**Status** Phase 1 integration in progress. Auth and database migrations are implemented but unverified. Dashboard content and later features remain placeholders.
+**Database status** — Migrations 001–018 are deployed. The [verification record](docs/TEST_RESULTS.md) covers five synthetic accounts and the database branch. Application integration and public release checks remain separate.
+
+Start with the [Sifat handoff and recovery procedure](docs/DEPLOYMENT_CHECKLIST.md), [security review](docs/SECURITY_AUDIT.md) and [policy validation](docs/POLICY_VALIDATION.md). Use the [judge scenarios](docs/DEMO_SCENARIOS.md) and [submission checklist](docs/SUBMISSION_CHECKLIST.md) for the final build.
 
 ## Local setup
 
@@ -12,7 +14,25 @@ Use Node.js 20.9 or newer. Run `npm ci`, copy `.env.example` to `.env.local` and
 
 The profile role controls the landing page. Check session and ownership again inside every protected data operation. Layout checks alone cannot authorize server actions.
 
-Codex assisted with database design, SQL migrations, integration and authentication code. The team must review these changes and complete the dependency and AI disclosures before submission.
+## AI and third-party disclosure
+
+ShrutiLekhok helps exam candidates coordinate with scribes. The team selected the problem, defined the journeys and is responsible for the implementation, testing and submission. OpenAI Codex assisted with design, authentication and integration code, SQL and migration work, synthetic fixtures, bilingual FAQ drafting and correction, tests, review and documentation. AI review does not establish human approval or official endorsement.
+
+The database provides fixed bilingual FAQs, a saved fallback and scoped read-only assistant tools. The backend preview at e8acba8 includes optional Google generative AI via the Vercel AI SDK and @ai-sdk/google. Model availability and output were not verified. If enabled, declare the actual model and what data leaves the server. Keep messages, contact information, IDs and medical evidence out of prompts and logs. Do not advertise autonomous submission or government integration.
+
+| Component | Contribution |
+|---|---|
+| Next.js, React, React DOM, TypeScript, Node.js | Application framework, rendering, language and runtime |
+| Supabase Auth, PostgreSQL, btree_gist, @supabase/ssr, @supabase/supabase-js and Supabase CLI | Sessions, data, exclusion constraints, client access, migration and testing |
+| React Hook Form, @hookform/resolvers, Zod | Forms and validation |
+| Tailwind CSS, @tailwindcss/postcss, PostCSS, clsx, class-variance-authority, tailwind-merge, Lucide React | Styling, component variants and icons |
+| ESLint, eslint-config-next, Vitest, Node and React type packages | Development and verification |
+| GitHub, GitHub Actions | Source history and automated checks |
+| Temporary local tools | Embedded PostgreSQL 17, node-postgres and Poppler for concurrency and policy inspection. No runtime dependency. |
+| [Ministry policy via Dhaka Board](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf) | Bengali policy, education limits and original Schedule 2. English explanations are unofficial. |
+| [National district directory](https://bangladesh.gov.bd/views/district-list/) | District names. Application codes and demonstration bands are synthetic or locally assigned. |
+
+Cross-check package-lock.json in the submitted commit for exact versions and transitive dependencies. Before submission reconcile all teammates’ AI tools, hosting provider, assets, maps, fonts, UI kit components, datasets and licences. Publish the consolidated disclosure in README and live /docs. This inventory covers the reviewed database branch and named backend preview.
 
 ShrutiLekhok bridges students and families with prospective scribes through policy-aware discovery, private invitations, primary/optional backup coordination, private messaging, consent-based contact reveal, and a student-managed live preparation timeline. An agentic query assistant explains vetted policy and next steps. A privacy-preserving district heatmap highlights broad availability gaps. Examination authorities make all formal decisions independently.
 
@@ -51,4 +71,4 @@ Ministry of Education, Secondary and Higher Education Division, Public and Class
 
 Every change states document/section, reason, policy interpretation, UX/schema/security impact and tests. Rules in BUSINESS_RULES and STATE_MACHINES govern behaviour; ARCHITECTURE_AND_ERD governs implementation contracts; PRD governs scope. If conflicts exist, stop and resolve them explicitly.
 
-All technical choices described are design recommendations, not deployed functions or verified service quotas. The original supplied seven documents are updated copies; this archive is self-contained.
+Earlier planning documents describe the intended product. Use the dated verification record for measured results.
