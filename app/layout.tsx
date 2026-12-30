@@ -109,6 +109,11 @@ export default function RootLayout({
                     </Link>
                   </li>
                   <li>
+                    <Link href="/policy#sources" className="hover:text-foreground">
+                      Official Sources
+                    </Link>
+                  </li>
+                  <li>
                     <Link href="/docs" className="hover:text-foreground">
                       Documentation
                     </Link>

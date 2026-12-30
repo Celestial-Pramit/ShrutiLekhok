@@ -12,6 +12,20 @@ const credentials = z.object({
   password: z.string().min(1).max(256),
 });
 
+function safeNextPath(raw: FormDataEntryValue | null, fallback: string): string {
+  if (typeof raw !== "string") return fallback;
+  const trimmed = raw.trim();
+  if (
+    trimmed.startsWith("/") &&
+    !trimmed.startsWith("//") &&
+    !trimmed.includes("\\") &&
+    !trimmed.startsWith("/auth/")
+  ) {
+    return trimmed;
+  }
+  return fallback;
+}
+
 export async function signIn(form: FormData) {
   if (!isSupabaseConfigured()) redirect("/auth/sign-in?error=not_configured");
   const input = credentials.safeParse(Object.fromEntries(form));
@@ -19,7 +33,8 @@ export async function signIn(form: FormData) {
   const db = await createClient();
   const { error } = await db.auth.signInWithPassword(input.data);
   if (error) redirect("/auth/sign-in?error=credentials");
-  redirect(home[(await requireProfile()).role]);
+  const roleHome = home[(await requireProfile()).role];
+  redirect(safeNextPath(form.get("next"), roleHome));
 }
 
 export async function signUp(form: FormData) {
@@ -47,7 +62,8 @@ export async function signUp(form: FormData) {
   });
   if (error) redirect("/auth/sign-up?error=registration");
   if (!data.session) redirect("/auth/sign-in?check=email");
-  redirect(home[(await requireProfile()).role]);
+  const roleHome = home[(await requireProfile()).role];
+  redirect(safeNextPath(form.get("next"), roleHome));
 }
 
 export async function signOut() {
@@ -71,5 +87,6 @@ export async function signInAsDemo(form: FormData) {
   const db = await createClient();
   const { error } = await db.auth.signInWithPassword(creds);
   if (error) redirect("/auth/sign-in?error=credentials");
-  redirect(home[(await requireProfile()).role]);
+  const roleHome = home[(await requireProfile()).role];
+  redirect(safeNextPath(form.get("next"), roleHome));
 }
