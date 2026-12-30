@@ -1,6 +1,6 @@
 # ShrutiLekhok database handoff
 
-Six ordered migrations in supabase/migrations target a fresh Supabase PostgreSQL project with auth.users, auth.uid(), extensions and the standard API roles. This is a proposed schema and a first set of database operations. It has not been applied or tested. Review in an isolated development project before connecting the demo. Do not run against an existing populated project without a backfill plan.
+Migrations 001–011 are applied to the hackathon project. See [the current RPC handoff](RPC_007_011.md) for 007–011, which supersedes the initial design notes below. Authenticated end-to-end checks remain outstanding. Do not run against another populated project without a backfill plan.
 
 ## Phase 1 handoff
 
