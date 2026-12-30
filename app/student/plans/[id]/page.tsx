@@ -17,7 +17,7 @@ export default async function StudentPlanDetailPage({
     getExamPlanById(id),
     listPlanNominations({ planId: id, includeHistory: false }),
     getTimeline(id),
-    getPlanProgress(id),
+    getPlanProgress({ planId: id }),
   ]);
 
   if (!planRes.ok || !planRes.data) {

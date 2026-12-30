@@ -79,10 +79,10 @@ export default async function StudentHomePage() {
                   Open Plan
                 </Link>
                 <Link
-                  href={`/student/plans/${plan.id}/matches`}
+                  href={`/student/plans/${plan.id}${plan.scheduleComplete ? "/matches" : "#schedule"}`}
                   className="inline-flex h-9 items-center justify-center rounded-md border border-border bg-card px-3 text-sm font-medium text-foreground hover:bg-muted"
                 >
-                  Find Scribes
+                  {plan.scheduleComplete ? "Find Scribes" : "Complete schedule"}
                 </Link>
               </CardContent>
             </Card>

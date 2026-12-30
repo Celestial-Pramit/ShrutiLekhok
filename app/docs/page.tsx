@@ -66,13 +66,13 @@ const TECH_STACK = [
   },
   {
     layer: "Verification",
-    items: "ESLint, TypeScript strict check, Vitest (319 unit & eval tests), Supabase RLS smoke tests",
+    items: "ESLint, TypeScript strict check, Vitest, Supabase RLS smoke tests",
   },
 ];
 
 export default function DocsPage() {
   return (
-    <div className="space-y-8">
+    <div className="min-w-0 space-y-8 [overflow-wrap:anywhere] [&_section>*]:min-w-0">
       <header className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <Badge>Public Documentation</Badge>
@@ -310,7 +310,7 @@ npm run dev`}
             </pre>
             <p>
               Verification commands: <code>npm run lint</code>,{" "}
-              <code>npm run typecheck</code>, <code>npm test</code> (319 unit
+              <code>npm run typecheck</code>, <code>npm test</code> (unit
               &amp; evaluation tests), and{" "}
               <code>npm run test:integration</code> (Supabase auth/RLS smoke
               test).

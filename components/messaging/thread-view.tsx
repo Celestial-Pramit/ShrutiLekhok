@@ -11,13 +11,15 @@ import type { CoordinationResult } from "@/lib/supabase/coordination-contracts";
 
 export interface ThreadViewProps {
   threadId: string;
+  blockedByMe: boolean;
+  blockedByOther: boolean;
   initialMessages: CoordinationResult<"get_messages">;
 }
 
-export function ThreadView({ threadId, initialMessages }: ThreadViewProps) {
+export function ThreadView({ threadId, initialMessages, blockedByMe, blockedByOther }: ThreadViewProps) {
   const [messages, setMessages] = React.useState(initialMessages);
   const [body, setBody] = React.useState("");
-  const [blocked, setBlocked] = React.useState(false);
+  const [blocked, setBlocked] = React.useState(blockedByMe);
   const [busy, setBusy] = React.useState(false);
   const [feedback, setFeedback] = React.useState<string | null>(null);
 
@@ -161,15 +163,15 @@ export function ThreadView({ threadId, initialMessages }: ThreadViewProps) {
               id="message-body"
               value={body}
               onChange={(e) => setBody(e.target.value)}
-              disabled={busy || blocked}
+              disabled={busy || blocked || blockedByOther}
               placeholder={
-                blocked
+                blockedByOther ? "Messaging unavailable" : blocked
                   ? "Unblock thread to send messages"
                   : "Write a message..."
               }
-              className="h-10 flex-1 rounded-md border border-border bg-card px-3 text-sm"
+              className="h-10 min-w-0 flex-1 rounded-md border border-border bg-card px-3 text-sm"
             />
-            <Button type="submit" disabled={busy || blocked || !body.trim()}>
+            <Button type="submit" disabled={busy || blocked || blockedByOther || !body.trim()}>
               <Send className="h-4 w-4" />
               Send
             </Button>
