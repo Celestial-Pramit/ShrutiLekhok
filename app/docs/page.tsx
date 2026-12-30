@@ -13,7 +13,7 @@ import { OFFICIAL_RESOURCES } from "@/config/official-resources";
 export const metadata: Metadata = {
   title: "Documentation — ShrutiLekhok",
   description:
-    "Project overview, SDG 10 alignment, architecture, AI disclosures, security guarantees, and known limitations for ShrutiLekhok.",
+    "Project overview, SDG 10 alignment, architecture, demo access, AI disclosures, security guarantees, and known limitations for ShrutiLekhok.",
 };
 
 const USER_JOURNEYS = [
@@ -49,11 +49,17 @@ const USER_JOURNEYS = [
 const TECH_STACK = [
   {
     layer: "Frontend & Framework",
-    items: "Next.js (App Router), React 19, TypeScript, Tailwind CSS v4, Lucide React",
+    items:
+      "Next.js 16.5.3 (App Router, Turbopack), React 19, TypeScript 5.9, Tailwind CSS v4, Lucide React",
+  },
+  {
+    layer: "Typography",
+    items: "Inter, Plus Jakarta Sans, and Noto Sans Bengali via next/font/google",
   },
   {
     layer: "Auth & Database",
-    items: "Supabase Auth, PostgreSQL with RLS, btree_gist exclusion constraints, @supabase/ssr",
+    items:
+      "Supabase Auth, PostgreSQL with RLS, btree_gist exclusion constraints, @supabase/ssr",
   },
   {
     layer: "Validation & Forms",
@@ -62,11 +68,40 @@ const TECH_STACK = [
   {
     layer: "AI Assistant",
     items:
-      "DeepSeek via Token Harbor (default AI_PROVIDER=deepseek, AI_ENABLED=false by default) and optional Google Gemini via Vercel AI SDK (no automatic cross-provider failover)",
+      "DeepSeek via Token Harbor (AI_PROVIDER=deepseek, AI_ENABLED=false default) and optional Google Gemini via Vercel AI SDK (no automatic cross-provider failover)",
   },
   {
-    layer: "Verification",
-    items: "ESLint, TypeScript strict check, Vitest, Supabase RLS smoke tests",
+    layer: "Hosting & Verification",
+    items:
+      "Vercel, GitHub Actions, ESLint, TypeScript strict check, Vitest (332 tests / 12 suites), Supabase RLS smoke tests",
+  },
+];
+
+const DEMO_ROLES = [
+  {
+    role: "Student (Primary Demo)",
+    account: "sl-student@example.com (synthetic)",
+    access: "Exam plan creation, discovery, invitations, confirmation, timeline & messaging",
+  },
+  {
+    role: "Student 2 (Isolation & Discovery)",
+    account: "sl-student2@example.com (synthetic)",
+    access: "Independent HSC discovery plan and cross-student access-denial checks",
+  },
+  {
+    role: "Scribe (Primary)",
+    account: "sl-scribe@example.com (synthetic)",
+    access: "Verified profile, availability, invitation response, messaging & impact card",
+  },
+  {
+    role: "Scribe (Backup)",
+    account: "sl-backup@example.com (synthetic)",
+    access: "Independent backup invitation, non-conflicting availability & approval separation",
+  },
+  {
+    role: "Administrator",
+    account: "sl-admin@example.com (synthetic)",
+    access: "Platform scribe verification queue, moderation reports & immutable audit log",
   },
 ];
 
@@ -76,6 +111,7 @@ export default function DocsPage() {
       <header className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <Badge>Public Documentation</Badge>
+          <Badge variant="outline">SEU CS SPARK 2026 · Domain B</Badge>
           <Badge variant="outline">SDG 10 · Target 10.2</Badge>
         </div>
         <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
@@ -108,6 +144,14 @@ export default function DocsPage() {
           >
             Privacy &amp; Safeguarding
           </Link>
+          <a
+            href="https://github.com/Celestial-Pramit/ShrutiLekhok"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-9 items-center justify-center rounded-md border border-border bg-card px-3.5 text-sm font-medium text-foreground hover:bg-muted"
+          >
+            GitHub Repository ↗
+          </a>
           <a
             href={OFFICIAL_RESOURCES.officialPdfUrl}
             target="_blank"
@@ -169,6 +213,49 @@ export default function DocsPage() {
 
       <section className="space-y-4">
         <h2 className="text-xl font-semibold text-foreground">
+          Judge Demo Access (Isolated Synthetic Accounts)
+        </h2>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Role Accounts for Evaluation</CardTitle>
+            <CardDescription>
+              Passwords are never committed to Git. Active demo passwords are
+              provided in the official SEU CS SPARK 2026 submission portal. These
+              accounts are isolated synthetic fixtures—never Supabase owner
+              credentials or real user data.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-y border-border bg-muted/60 text-foreground">
+                  <tr>
+                    <th className="px-4 py-2.5 font-medium">Role</th>
+                    <th className="px-4 py-2.5 font-medium">Demo Identity</th>
+                    <th className="px-4 py-2.5 font-medium">Primary Scope</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border text-muted-foreground">
+                  {DEMO_ROLES.map((entry) => (
+                    <tr key={entry.role}>
+                      <td className="whitespace-nowrap px-4 py-2.5 font-medium text-foreground">
+                        {entry.role}
+                      </td>
+                      <td className="px-4 py-2.5 font-mono text-xs text-foreground">
+                        {entry.account}
+                      </td>
+                      <td className="px-4 py-2.5">{entry.access}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+      </section>
+
+      <section className="space-y-4">
+        <h2 className="text-xl font-semibold text-foreground">
           System Architecture &amp; Security Boundaries
         </h2>
         <div className="grid gap-4 md:grid-cols-3">
@@ -178,10 +265,11 @@ export default function DocsPage() {
             </CardHeader>
             <CardContent className="text-sm text-muted-foreground">
               Private domain tables sit in the <code>private</code> schema with
-              no direct client access. All reads and mutations go through scoped{" "}
-              <code>public.*</code> PostgreSQL RPCs with role checks,
-              per-account throttles, and <code>btree_gist</code> exclusion
-              constraints preventing scribe double-bookings.
+              no direct client access. All 30 tables enforce RLS, and reads and
+              mutations go through 57 scoped <code>public.*</code> PostgreSQL
+              RPCs with role checks, per-account throttles, and{" "}
+              <code>btree_gist</code> exclusion constraints preventing scribe
+              double-bookings.
             </CardContent>
           </Card>
           <Card>
@@ -203,8 +291,9 @@ export default function DocsPage() {
             <CardContent className="text-sm text-muted-foreground">
               Pre-model guards reject out-of-scope queries and block emails,
               phone numbers, NID-length IDs, and tokens. Only human-approved{" "}
-              <code>search_policy</code> passages are sent externally, and a
-              post-model validator rejects invented URLs or citations.
+              <code>search_policy</code> passages are sent externally, and both
+              DeepSeek and optional Gemini branches enforce post-model grounding
+              checks against invented URLs, sub-clauses, and numbers.
             </CardContent>
           </Card>
         </div>
@@ -281,15 +370,15 @@ export default function DocsPage() {
                 <code>gemini-2.5-flash</code>).
               </li>
               <li>
-                <code>AI_ENABLED=false</code> remains the safe default in
-                production until reviewers approve policy passages.
+                <code>AI_ENABLED=false</code> remains the safe default until
+                reviewers approve policy passages.
               </li>
             </ul>
             <p>
-              Development also used AI coding assistants (OpenAI Codex and
-              Google Antigravity) for scaffolding, SQL/RLS design, test suites,
-              and documentation. AI review does not constitute official or human
-              approval.
+              Development used AI coding assistants (OpenAI Codex and Google
+              Antigravity) for scaffolding, SQL/RLS design, test suites, policy
+              scan comparison, and documentation. AI review does not constitute
+              official or human approval.
             </p>
           </CardContent>
         </Card>
@@ -303,17 +392,17 @@ export default function DocsPage() {
           </CardHeader>
           <CardContent className="space-y-3 text-sm text-muted-foreground">
             <pre className="overflow-x-auto rounded-md border border-border bg-muted/60 p-3 text-xs text-foreground">
-{`npm install
+{`npm ci
 cp .env.example .env.local
-# Configure Supabase URL, anon key, and optional AI flags
+# Set NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, NEXT_PUBLIC_SITE_URL
 npm run dev`}
             </pre>
             <p>
               Verification commands: <code>npm run lint</code>,{" "}
-              <code>npm run typecheck</code>, <code>npm test</code> (unit
-              &amp; evaluation tests), and{" "}
-              <code>npm run test:integration</code> (Supabase auth/RLS smoke
-              test).
+              <code>npm run typecheck</code>, <code>npm test</code> (332 unit
+              &amp; evaluation tests), <code>npm run test:integration</code>{" "}
+              (Supabase auth/RLS smoke test), and{" "}
+              <code>node tests/e2e/public-smoke.mjs</code>.
             </p>
           </CardContent>
         </Card>
@@ -321,7 +410,7 @@ npm run dev`}
 
       <section className="space-y-4">
         <h2 className="text-xl font-semibold text-foreground">
-          Official Sources &amp; Known Limitations
+          Official Sources, Credits &amp; Known Limitations
         </h2>
         <Card>
           <CardContent className="space-y-3 p-5 text-sm text-muted-foreground">
@@ -342,21 +431,35 @@ npm run dev`}
                 .
               </li>
               <li>
+                <strong className="text-foreground">District directory:</strong>{" "}
+                64 official district names from{" "}
+                <a
+                  href="https://bangladesh.gov.bd/views/district-list/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-primary underline underline-offset-2"
+                >
+                  bangladesh.gov.bd
+                </a>
+                . Application codes and heatmap bands are synthetic.
+              </li>
+              <li>
                 <strong className="text-foreground">
-                  Unreviewed FAQ drafts:
+                  Unreviewed FAQ drafts (0/40):
                 </strong>{" "}
                 The 20 Bangla and 20 English FAQ topics (
-                <code>bd-2025-12-10-v2</code>) are unreviewed drafts.{" "}
-                <code>search_policy</code> intentionally returns empty results
-                until human reviewers publish approved passages.
+                <code>bd-2025-12-10-v2</code>) underwent AI-assisted PDF scan
+                comparison (<code>docs/FINAL_POLICY_AUDIT.md</code>) but remain
+                unapproved by a human reviewer. <code>search_policy</code>{" "}
+                intentionally returns empty results until sign-off.
               </li>
               <li>
                 <strong className="text-foreground">
                   Primary-level ceiling:
                 </strong>{" "}
                 The official &ldquo;a teacher&rdquo; rule for primary-level
-                candidates is flagged for policy review and never approximated
-                as a numeric class level.
+                candidates is flagged for manual authority guidance and never
+                approximated as a numeric class level.
               </li>
               <li>
                 <strong className="text-foreground">
@@ -365,6 +468,12 @@ npm run dev`}
                 Demo district heatmap bands and sample accounts use synthetic
                 data for evaluation. No real student records or government APIs
                 are connected.
+              </li>
+              <li>
+                <strong className="text-foreground">Contributors:</strong>{" "}
+                Verified Git contributors include Sifat Mazib and Pramit Datta
+                (confirm full registered roster in the official submission
+                portal).
               </li>
             </ul>
           </CardContent>

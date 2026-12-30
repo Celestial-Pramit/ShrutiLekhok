@@ -1,18 +1,34 @@
-# ShrutiLekhok judge walkthrough
+# ShrutiLekhok Judge Walkthrough & Clean Demo Scenarios
 
 **Every Voice Deserves to Be Written.**
 
-Use adult-controlled synthetic accounts only. Use separate browser profiles for sl-student, sl-student2, sl-scribe and sl-backup at example.com. Reserve sl-admin for moderation. Never display a real phone number, identity document, key or private credential. The fixture starts with two outstanding SSC invitations and a separate HSC plan. Rehearse mutations on a disposable copy. These are database scenarios. Show only screens verified in the submitted build.
+Use adult-controlled synthetic accounts only in isolated browser profiles. Never display a real phone number, NID, medical record, API key, or private password in recordings.
 
-| Time | Action | Evidence to show |
+## Current Live Fixture Inventory (Read-Only Verified, 31 Dec 2026)
+
+| Exam Plan | Level | District | Schedule Complete | Active Scribes | Status / Purpose |
+|---|---|---|---|---|---|
+| `Synthetic HSC discovery` | `HSC` | `DHAKA` | Yes | `0` | **Primary discovery demo** (ready for fresh invitations) |
+| `Synthetic SSC coordination` | `SSC` | `DHAKA` | Yes | `2` | **Primary coordination demo** (paired primary/backup + timeline) |
+| `Synthetic past exam` (×2) | `SSC` | `DHAKA` | Yes | `1` each | Archived past exams supporting scribe impact count |
+| `QA Demo HSC 0130` | `HSC` | `DHAKA` | Yes | `2` | Prior QA verification plan (archive via UI before recording if desired) |
+| `QA UI HSC 0202` | `HSC` | `DHAKA` | Yes | `2` | Prior QA verification plan (archive via UI before recording if desired) |
+| `QA UI short session` | `HSC` | `DHAKA` | Yes | `1` | Prior QA verification plan (archive via UI before recording if desired) |
+| `QA replacement Feb 4` | `HSC` | `DHAKA` | Yes | `1` | Prior QA verification plan (archive via UI before recording if desired) |
+
+> **Do NOT reset the database or bulk-delete records.** Keep verified baseline fixtures and audit history intact; archive disposable QA plans only through supported application UI actions.
+
+## Clean 3-Minute Demonstration Path
+
+| Time | Role / Route | Action & Evidence Shown |
 |---|---|---|
-| 0:00–0:20 | Explain an exam candidate’s need to coordinate a qualified writer. Open Synthetic HSC discovery as student2 and search PRIMARY. | Two synthetic Class 8 writers satisfy the HSC ceiling. Explain the authority still decides. |
-| 0:20–0:40 | Open Synthetic SSC coordination as student. Show the existing invitations and a message. Have the primary accept, then student confirm. | Contact is unavailable before confirmation. After mutual consent only the pair can reveal it. Withdraw consent, verify denial and restore consent. Keep details masked on video. |
-| 0:40–1:00 | On a separate copy align HSC with the SSC session and search again after SSC confirmation. | The committed primary drops out. The uncommitted backup remains eligible. The original plans are one day apart and do not conflict. |
-| 1:00–1:20 | Backup accepts, student confirms and records a primary rejection and backup approval. | Both decisions remain visible independently. Label them student-reported. |
-| 1:20–1:55 | Report submission, record a missed milestone, complete required tasks and phases, then reopen one. | Show the warning, readiness via the approved backup, then readiness clearing. No centre notification is sent. |
-| 1:55–2:10 | Open my_impact as primary. If no share action is wired, show the aggregate and explain the intended share. | Two synthetic past beneficiaries. Share only badge and count on a preview. Do not publish or include names, exams or contacts. |
-| 2:10–2:30 | Open district bands, compare Dhaka with a suppressed district. | 64 synthetic rows. A hidden value is unknown. The bands are illustrative and cannot establish demand or impact. |
-| 2:30–2:55 | Disable model calls in the rehearsal environment. Ask for the SSC limit and open the page 6 citation. Try an unsupported question. | Show the saved FAQ or deterministic guidance, review warning and official link. Do not simulate model output. |
-
-Leave five seconds for credits. If a feature is unwired, remove it from the recording. Use [the rollback checks](TEST_RESULTS.md) to demonstrate database behavior separately. See [reset procedure](DEPLOYMENT_CHECKLIST.md) before each repeat.
+| `0:00–0:15` | Public `/` | Frame the accessibility challenge for candidates who cannot independently write exams. |
+| `0:15–0:30` | `/` | Introduce ShrutiLekhok, *Every Voice Deserves to Be Written*, Domain B, and SDG 10.2. |
+| `0:30–0:55` | `Student` → `/student` | Show exam plan creation / schedule confirmation and valid `extra_time` / date checks. |
+| `0:55–1:15` | `Student2` → `/student/plans/[id]/matches` | Open `Synthetic HSC discovery`, filter `PRIMARY`, show eligible Class 8 scribes for HSC ceiling (authority still decides). |
+| `1:15–1:35` | `Scribe` → `/scribe` | Show private invitation response, conflict-free availability, and student confirmation. |
+| `1:35–1:55` | `/messages/[conversationId]` | Show contact stays hidden before mutual confirmation, then pair-scoped messaging & consent reveal. |
+| `1:55–2:15` | `Student` → `/student/plans/[id]` | Show application tracking, 7-day milestone warning, checklist completion, and independent student-reported authority decisions. |
+| `2:15–2:35` | `/assistant` + `/policy` | Ask SSC limit in EN/BN, show review-pending notice & official PDF page 6 link; show safe refusal for unrelated homework question. |
+| `2:35–2:50` | `/heatmap` + `/scribe` | Show 64 privacy-suppressed illustrative districts (accessible table) and aggregate scribe impact card PNG export (zero PII). |
+| `2:50–3:00` | Closing | Closing slogan: *Every Voice Deserves to Be Written.* + credits. |
