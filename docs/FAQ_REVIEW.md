@@ -1,6 +1,6 @@
 # ShrutiLekhok bilingual policy review sheet
 
-Secondary and Higher Education Division, Ministry of Education, Bangladesh · 2025-12-10 · bd-2025-12-10-v1
+Secondary and Higher Education Division, Ministry of Education, Bangladesh · 2025-12-10 · bd-2025-12-10-v2
 
 These are AI-prepared summaries for a synthetic demo. The Bengali PDF controls. English versions are explanatory translations. A reviewer should compare each pair against the linked page, check current board notices, and record corrections before approving either language for model use. App instructions describe ShrutiLekhok features. They are separate from official requirements.
 
@@ -19,72 +19,72 @@ A scribe writes the answers you dictate during the exam. You decide what to answ
 
 ## 2. Who can request writing assistance?
 
-[§2(b), §2(d)–(e) · PDF page 2](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=2) · `eligibility`
+[§2(b), §12 · PDF page 2](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=2) · `eligibility`
 
-The policy covers specified disabilities and some temporary or illness-related difficulties with writing. Ask your exam authority what evidence it needs for your circumstances.
+The policy covers candidates who can dictate but cannot write because of visual disability, a sudden accident or permanent disability. Check evidence requirements under §12 with the authority.
 
 **কারা শ্রুতিলেখকের জন্য আবেদন করতে পারেন?**
 
-নীতিমালায় নির্দিষ্ট প্রতিবন্ধিতা ছাড়াও অসুস্থতা বা সাময়িক কারণে লিখতে না পারার কিছু পরিস্থিতি অন্তর্ভুক্ত আছে। আপনার ক্ষেত্রে কী প্রমাণ লাগবে তা পরীক্ষা কর্তৃপক্ষের কাছে জেনে নিন।
+দৃষ্টিপ্রতিবন্ধিতা, আকস্মিক দুর্ঘটনা বা স্থায়ী প্রতিবন্ধিতার কারণে যাঁরা লিখতে পারেন না কিন্তু মুখে উত্তর দিতে পারেন, তাঁদের জন্য এই ব্যবস্থা। ধারা ১২ অনুযায়ী প্রয়োজনীয় প্রমাণ কর্তৃপক্ষের কাছে জেনে নিন।
 
 - [ ] English reviewed
 - [ ] বাংলা পর্যালোচিত
 
 ## 3. Where do I submit my application?
 
-[§4.1–4.2 · PDF page 3](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=3) · `apply`
+[§7(2) · PDF page 3](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=3) · `apply`
 
-Use Schedule 2. The candidate or guardian applies through the head of the educational institution to the exam authority. Confirm the current route with your institution.
+As soon as exam dates are announced, apply online or in person to the exam authority using Schedule 2. Confirm submission details with that authority.
 
 **আবেদন কোথায় জমা দেব?**
 
-তফসিল ২-এর ফরম ব্যবহার করুন। পরীক্ষার্থী বা অভিভাবক শিক্ষাপ্রতিষ্ঠানের প্রধানের মাধ্যমে পরীক্ষা কর্তৃপক্ষের কাছে আবেদন করবেন। জমা দেওয়ার বর্তমান পদ্ধতি প্রতিষ্ঠান থেকে জেনে নিন।
+পরীক্ষার তারিখ ঘোষণার সঙ্গে সঙ্গে তফসিল ২ অনুযায়ী পরীক্ষা গ্রহণকারী কর্তৃপক্ষের কাছে অনলাইনে বা সরাসরি আবেদন করুন। জমা দেওয়ার বিস্তারিত তাঁদের কাছে জেনে নিন।
 
 - [ ] English reviewed
 - [ ] বাংলা পর্যালোচিত
 
 ## 4. Where is the original application form?
 
-[Schedule 2 · PDF page 8](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=8) · `form`
+[Schedule 2, pp. 6–8 · PDF page 6](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=6) · `form`
 
-Open page 8 of the linked PDF. Download the original form and complete it outside ShrutiLekhok.
+Schedule 2 starts on PDF page 6 and continues through page 8. Complete the original form outside the app.
 
 **মূল আবেদন ফরম কোথায় পাব?**
 
-লিংকে দেওয়া পিডিএফের ৮ নম্বর পৃষ্ঠা খুলুন। মূল ফরমটি ডাউনলোড করে শ্রুতিলেখক অ্যাপের বাইরে পূরণ করুন।
+পিডিএফের ৬ নম্বর পৃষ্ঠায় তফসিল ২ শুরু হয়ে ৮ নম্বর পৃষ্ঠায় শেষ হয়েছে। অ্যাপের বাইরে মূল ফরম পূরণ করুন।
 
 - [ ] English reviewed
 - [ ] বাংলা পর্যালোচিত
 
 ## 5. Which supporting documents should I prepare?
 
-[§4.2 · PDF page 3](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=3) · `documents`
+[Schedule 2 attachments, §12 · PDF page 8](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=8) · `documents`
 
-Check which disability or medical evidence applies. Prepare the institution’s attestation and the proposed scribe’s education evidence. Check the complete list in §4.2 before submitting. Keep records out of chat.
+Check the nine attachments on page 8, including candidate and scribe identification and educational evidence. Ask which certificates apply. The medical certification under §12(2) must be within six months. Keep documents out of chat.
 
 **কী কী কাগজ প্রস্তুত করব?**
 
-আপনার ক্ষেত্রে প্রতিবন্ধিতা বা চিকিৎসা সংক্রান্ত কোন প্রমাণ লাগবে তা জেনে নিন। প্রতিষ্ঠানের প্রত্যয়ন ও প্রস্তাবিত শ্রুতিলেখকের শিক্ষাগত যোগ্যতার প্রমাণ প্রস্তুত রাখুন। জমা দেওয়ার আগে ৪.২ ধারার পুরো তালিকা মিলিয়ে নিন। চ্যাটে নথি পাঠাবেন না।
+৮ নম্বর পৃষ্ঠায় পরীক্ষার্থী ও শ্রুতিলেখকের পরিচয় এবং শিক্ষাগত প্রমাণসহ নয়টি সংযুক্তির তালিকা মিলিয়ে নিন। কোন সনদ প্রযোজ্য জেনে নিন। ধারা ১২(২) অনুযায়ী চিকিৎসা প্রত্যয়নপত্র ছয় মাসের মধ্যে হতে হবে। চ্যাটে নথি পাঠাবেন না।
 
 - [ ] English reviewed
 - [ ] বাংলা পর্যালোচিত
 
 ## 6. Do I need two scribes?
 
-[§4.3 · PDF page 3](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=3) · `backup`
+[§8 · PDF page 4](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=4) · `backup`
 
-You may propose up to two people. A second nominee is optional. Check which person the authority permits before relying on a backup.
+You may nominate up to two scribes. Only one approved scribe writes at a time. Confirm approval before relying on a backup.
 
 **দুজন শ্রুতিলেখক কি বাধ্যতামূলক?**
 
-সর্বোচ্চ দুজনের নাম প্রস্তাব করতে পারেন। দ্বিতীয় নাম দেওয়া ঐচ্ছিক। বিকল্প শ্রুতিলেখকের ওপর নির্ভর করার আগে তাঁর অনুমতি আছে কি না কর্তৃপক্ষের কাছে জেনে নিন।
+সর্বোচ্চ দুজন শ্রুতিলেখকের জন্য আবেদন করতে পারেন। একবারে অনুমোদিত একজনই লিখবেন। বিকল্প শ্রুতিলেখকের অনুমোদন নিশ্চিত করুন।
 
 - [ ] English reviewed
 - [ ] বাংলা পর্যালোচিত
 
 ## 7. Who decides whether my scribe can attend?
 
-[§4.4 · PDF page 3](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=3) · `authority`
+[§7(3) · PDF page 3](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=3) · `authority`
 
 The exam authority reviews the request and gives its decision. The app’s verification badge only describes the platform review.
 
@@ -97,20 +97,20 @@ The exam authority reviews the request and gives its decision. The app’s verif
 
 ## 8. What if I cannot arrange a scribe?
 
-[§4.5 · PDF page 3](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=3) · `unavailable`
+[§7(1) · PDF page 3](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=3) · `unavailable`
 
-Contact the exam authority promptly. It can arrange a suitable scribe in the circumstances covered by §4.5. Confirm arrangements before the exam.
+If you cannot nominate a scribe in time, apply in writing to the exam authority or centre secretary or officer in charge for a scribe. Confirm arrangements promptly.
 
 **শ্রুতিলেখক না পেলে কী করব?**
 
-দ্রুত পরীক্ষা কর্তৃপক্ষকে জানান। ৪.৫ ধারায় উল্লিখিত পরিস্থিতিতে কর্তৃপক্ষ উপযুক্ত শ্রুতিলেখকের ব্যবস্থা করতে পারে। পরীক্ষার আগে ব্যবস্থা নিশ্চিত করে নিন।
+সময়মতো শ্রুতিলেখক মনোনয়ন দিতে না পারলে পরীক্ষা গ্রহণকারী কর্তৃপক্ষ বা কেন্দ্রসচিব বা ভারপ্রাপ্ত কর্মকর্তার কাছে শ্রুতিলেখকের জন্য লিখিত আবেদন করুন। দ্রুত ব্যবস্থা নিশ্চিত করুন।
 
 - [ ] English reviewed
 - [ ] বাংলা পর্যালোচিত
 
 ## 9. What does the seven-day milestone mean?
 
-[§4.6 · PDF page 3](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=3) · `milestone`
+[§7(6)–(7) · PDF page 3](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=3) · `milestone`
 
 The exam authority should complete formalities and notify the centre in writing at least seven days before the exam. Ask about your application deadline separately. If time is short, contact the authority today.
 
@@ -123,20 +123,20 @@ The exam authority should complete formalities and notify the centre in writing 
 
 ## 10. Should we meet before the exam?
 
-[§4.7 · PDF page 3](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=3) · `meeting`
+[§7(5) · PDF page 3](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=3) · `meeting`
 
-Yes. Arrange an introduction before the exam, particularly when the authority selects the scribe. Check that you understand each other’s speech and writing.
+When the authority nominates a scribe, it must offer a meeting at least seven days before the exam. Ask the authority to confirm the date.
 
 **পরীক্ষার আগে কি দেখা করব?**
 
-হ্যাঁ। বিশেষ করে কর্তৃপক্ষ শ্রুতিলেখক নির্বাচন করলে পরীক্ষার আগে পরিচিত হওয়ার ব্যবস্থা করুন। একে অন্যের কথা ও লেখা বুঝতে পারছেন কি না দেখে নিন।
+কর্তৃপক্ষ শ্রুতিলেখক মনোনীত করলে পরীক্ষার অন্তত সাত দিন আগে সাক্ষাতের সুযোগ দিতে হবে। তারিখটি কর্তৃপক্ষের কাছে নিশ্চিত করুন।
 
 - [ ] English reviewed
 - [ ] বাংলা পর্যালোচিত
 
 ## 11. What is the education limit for an SSC scribe?
 
-[Schedule 1, row 6 · PDF page 7](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=7) · `ssc`
+[Schedule 1, row 6 · PDF page 6](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=6) · `ssc`
 
 The maximum is Class 8. A person above Class 8 exceeds the SSC limit. The authority makes the final decision.
 
@@ -149,7 +149,7 @@ The maximum is Class 8. A person above Class 8 exceeds the SSC limit. The author
 
 ## 12. What is the education limit for an HSC scribe?
 
-[Schedule 1, row 7 · PDF page 7](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=7) · `hsc`
+[Schedule 1, row 7 · PDF page 6](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=6) · `hsc`
 
 The maximum is Class 10. The authority must still approve the arrangement.
 
@@ -162,7 +162,7 @@ The maximum is Class 10. The authority must still approve the arrangement.
 
 ## 13. Who can write for a primary school candidate?
 
-[Schedule 1, row 1 · PDF page 7](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=7) · `primary`
+[Schedule 1, row 1 · PDF page 6](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=6) · `primary`
 
 The schedule specifies a teacher. Ask the authority which teacher qualifies for your exam. Automatic matching is unavailable for this case.
 
@@ -175,7 +175,7 @@ The schedule specifies a teacher. Ask the authority which teacher qualifies for 
 
 ## 14. What limits apply in Classes 6 to 9?
 
-[Schedule 1, rows 2–5 · PDF page 7](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=7) · `school`
+[Schedule 1, rows 2–5 · PDF page 6](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=6) · `school`
 
 For candidates in Classes 6, 7, 8 and 9, the respective maximum qualifications are Classes 5, 6, 7 and 8.
 
@@ -188,7 +188,7 @@ For candidates in Classes 6, 7, 8 and 9, the respective maximum qualifications a
 
 ## 15. What are the undergraduate limits?
 
-[Schedule 1, rows 8–11 · PDF page 7](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=7) · `honours`
+[Schedule 1, rows 8–11 · PDF page 6](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=6) · `honours`
 
 The first-year ceiling is HSC. For years two, three and four, the maximum is respectively first, second and third year of the degree. Check equivalent qualifications with the authority.
 
@@ -201,7 +201,7 @@ The first-year ceiling is HSC. For years two, three and four, the maximum is res
 
 ## 16. What is the limit for a master’s exam or above?
 
-[Schedule 1, row 12 · PDF page 7](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=7) · `masters`
+[Schedule 1, row 12 · PDF page 6](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=6) · `masters`
 
 The ceiling is a bachelor’s or honours degree. Ask the exam authority about equivalence.
 
@@ -214,7 +214,7 @@ The ceiling is a bachelor’s or honours degree. Ask the exam authority about eq
 
 ## 17. What skills should I look for?
 
-[§3.2 · PDF page 3](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=3) · `skills`
+[§5 · PDF page 2](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=2) · `skills`
 
 Look for clear pronunciation, legible handwriting, accurate spelling and the ability to write quickly. The education limit still applies.
 
@@ -227,39 +227,39 @@ Look for clear pronunciation, legible handwriting, accurate spelling and the abi
 
 ## 18. How much extra time does the policy describe?
 
-[§5.3 · PDF page 4](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=4) · `extra_time`
+[§9(1) · PDF page 4](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=4) · `extra_time`
 
-The rule provides one quarter of exam time, or 15 minutes per hour. For a paper under an hour the minimum is 10 minutes. Confirm your time with the authority.
+Extra time is one quarter of the exam duration, or 15 minutes per hour. For papers under an hour use the same proportion. The minimum is 10 minutes. Confirm with the authority.
 
 **কতটা অতিরিক্ত সময় পাওয়া যায়?**
 
-পরীক্ষার নির্ধারিত সময়ের এক চতুর্থাংশ, অর্থাৎ প্রতি ঘণ্টায় ১৫ মিনিট। এক ঘণ্টার কম সময়ের পরীক্ষায় ন্যূনতম ১০ মিনিট। আপনার বরাদ্দ সময় কর্তৃপক্ষের কাছে নিশ্চিত করুন।
+অতিরিক্ত সময় পরীক্ষার মোট সময়ের এক চতুর্থাংশ, অর্থাৎ প্রতি ঘণ্টায় ১৫ মিনিট। এক ঘণ্টার কম হলেও আনুপাতিক হারে সময় প্রযোজ্য। ন্যূনতম অতিরিক্ত সময় ১০ মিনিট। কর্তৃপক্ষের কাছে নিশ্চিত করুন।
 
 - [ ] English reviewed
 - [ ] বাংলা পর্যালোচিত
 
 ## 19. Can I request Braille or a screen reader?
 
-[§5.5–5.6 · PDF page 4](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=4) · `braille`
+[§10, Schedule 2 · PDF page 4](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=4) · `braille`
 
-Tell the authority in advance which format or assistive technology you need. Confirm which arrangements and equipment it permits before exam day.
+Ask the authority in writing about Braille or screen reader support and list devices on Schedule 2. Computer use requires special permission and no internet connection.
 
 **ব্রেইল বা স্ক্রিন রিডার চাইলে কী করব?**
 
-কোন মাধ্যমে প্রশ্ন বা কোন সহায়ক প্রযুক্তি দরকার তা আগেই কর্তৃপক্ষকে জানান। পরীক্ষার আগে অনুমোদিত ব্যবস্থা ও যন্ত্রপাতির বিষয়ে নিশ্চিত হন।
+ব্রেইল বা স্ক্রিন রিডারের সুবিধা সম্পর্কে কর্তৃপক্ষকে লিখিতভাবে জানান এবং তফসিল ২-এ যন্ত্রের বিবরণ দিন। কম্পিউটার ব্যবহারে বিশেষ অনুমতি প্রয়োজন এবং ইন্টারনেট সংযোগ রাখা যাবে না।
 
 - [ ] English reviewed
 - [ ] বাংলা পর্যালোচিত
 
 ## 20. Where will I sit with the scribe?
 
-[§5.2 · PDF page 4](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=4) · `room`
+[§11(a)–(b) · PDF page 4](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf#page=4) · `room`
 
-The centre should arrange a separate room so dictation does not disturb others. Confirm the location with the centre in advance.
+The centre must arrange a ground-floor exam and suitable seating. Confirm the room and any additional needs in advance.
 
 **শ্রুতিলেখক নিয়ে কোথায় বসব?**
 
-উত্তর বলার সময় অন্যদের অসুবিধা এড়াতে কেন্দ্রের আলাদা কক্ষের ব্যবস্থা করার কথা। কক্ষের অবস্থান আগে থেকেই কেন্দ্রের কাছে জেনে নিন।
+কেন্দ্রকে নিচতলায় পরীক্ষা ও উপযুক্ত আসনের ব্যবস্থা করতে হবে। কক্ষ ও অতিরিক্ত প্রয়োজনের বিষয়ে আগেই নিশ্চিত হন।
 
 - [ ] English reviewed
 - [ ] বাংলা পর্যালোচিত
@@ -300,9 +300,9 @@ I can’t share private contact details or another person’s plan. Please leave
 
 ### form
 
-I can’t fill in or submit an application. Open Schedule 2 on page 8 and complete it independently.
+I cannot submit an application. Complete Schedule 2 on PDF pages 6–8 independently.
 
-আমি আবেদন পূরণ বা জমা দিতে পারি না। ৮ নম্বর পৃষ্ঠার তফসিল ২ খুলে নিজে পূরণ করুন।
+আমি আবেদন জমা দিতে পারি না। পিডিএফের ৬–৮ পৃষ্ঠার তফসিল ২ নিজে পূরণ করুন।
 
 ### action
 
