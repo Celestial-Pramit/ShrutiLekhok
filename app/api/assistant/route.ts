@@ -3,6 +3,7 @@ import { tryRunAiAssistant } from "@/lib/assistant/agent";
 import {
   assistantRequestSchema,
   buildOutOfScopeResponse,
+  getClarifyFollowUps,
   handleDeterministicAssistant,
 } from "@/lib/assistant/deterministic";
 import { getFaqBundle } from "@/lib/assistant/policy-faq";
@@ -148,6 +149,28 @@ export async function POST(request: NextRequest) {
   if (scope.decision === "OUT_OF_SCOPE") {
     return NextResponse.json(
       { ok: true, data: buildOutOfScopeResponse(locale) },
+      { status: 200, headers: NO_STORE_HEADERS },
+    );
+  }
+
+  // Ambiguous platform-plausible prompt: ask for clarification with zero DB/LLM calls.
+  if (scope.decision === "AMBIGUOUS") {
+    const { bundle, mode } = getFaqBundle(locale);
+    return NextResponse.json(
+      {
+        ok: true,
+        data: {
+          mode: "DETERMINISTIC_FALLBACK",
+          status: "SAFE_ABSTENTION",
+          reply: bundle.fallbacks.clarify,
+          toolsUsed: [],
+          citations: [],
+          faqSuggestions: [],
+          faqMode: mode,
+          fallbackKey: "clarify",
+          followUps: getClarifyFollowUps(locale),
+        },
+      },
       { status: 200, headers: NO_STORE_HEADERS },
     );
   }

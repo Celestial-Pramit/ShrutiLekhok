@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { CANDIDATE_LEVELS, EDUCATION_LEVELS } from "@/config/policy-2025";
 import {
+  formatCandidateLevel,
+  formatEducationLevel,
+} from "@/lib/assistant/labels";
+import {
   suggestFaqs,
   type FallbackKey,
   type PolicyBundle,
@@ -44,9 +48,26 @@ export interface AssistantResponsePayload {
   intent?: ScopeIntent;
   fallbackKey?: FallbackKey;
   notice?: string | null;
+  followUps?: string[];
   nextSteps?: Array<{ phase: string; item: string; review: boolean }>;
   urgent?: boolean;
   demoOnly?: boolean;
+}
+
+export function getClarifyFollowUps(locale: "en" | "bn"): string[] {
+  return locale === "bn"
+    ? [
+        "এসএসসি পরীক্ষার শ্রুতিলেখকের যোগ্যতা কী?",
+        "অতিরিক্ত সময় কতটুকু পাওয়া যায়?",
+        "মূল আবেদন ফরম কোথায় পাব?",
+        "আমার পরীক্ষার প্ল্যানে কী বাকি আছে?",
+      ]
+    : [
+        "Who can be a scribe for SSC?",
+        "How much extra time can I get?",
+        "Where is the official Schedule 2 form?",
+        "What is left on my exam plan?",
+      ];
 }
 
 /**
@@ -76,19 +97,26 @@ function formatAcademicReply(
 ): string {
   if (result === "UNKNOWN") return unknownFallback;
 
+  const candidateLabel = formatCandidateLevel(candidate, locale);
+  const qualificationLabel = formatEducationLevel(qualification, locale);
+
   if (locale === "bn") {
-    const maxLabel = maximum ?? "কর্তৃপক্ষের যাচাই প্রয়োজন";
+    const maxLabel = maximum
+      ? formatEducationLevel(maximum, "bn")
+      : "কর্তৃপক্ষের যাচাই প্রয়োজন";
     if (result === "WITHIN") {
-      return `যোগ্যতা যাচাই (${candidate} বনাম ${qualification}): খসড়া নীতিমালার সীমার মধ্যে (সর্বোচ্চ: ${maxLabel})। চূড়ান্ত অনুমোদন কেবল পরীক্ষা কর্তৃপক্ষ দেবেন।`;
+      return `যোগ্যতা যাচাই (${candidateLabel} বনাম ${qualificationLabel}): খসড়া নীতিমালার সীমার মধ্যে (সর্বোচ্চ: ${maxLabel})। চূড়ান্ত অনুমোদন কেবল পরীক্ষা কর্তৃপক্ষ দেবেন।`;
     }
-    return `যোগ্যতা যাচাই (${candidate} বনাম ${qualification}): খসড়া নীতিমালার সর্বোচ্চ সীমা (${maxLabel}) অতিক্রম করেছে। অনুগ্রহ করে অনুমোদিত যোগ্যতার মধ্যে একজন শ্রুতিলেখক নির্বাচন করুন।`;
+    return `যোগ্যতা যাচাই (${candidateLabel} বনাম ${qualificationLabel}): খসড়া নীতিমালার সর্বোচ্চ সীমা (${maxLabel}) অতিক্রম করেছে। অনুগ্রহ করে অনুমোদিত যোগ্যতার মধ্যে একজন শ্রুতিলেখক নির্বাচন করুন।`;
   }
 
-  const maxLabel = maximum ?? "authority review required";
+  const maxLabel = maximum
+    ? formatEducationLevel(maximum, "en")
+    : "authority review required";
   if (result === "WITHIN") {
-    return `Academic check (${candidate} vs ${qualification}): WITHIN the draft policy ceiling (max: ${maxLabel}). Formal approval remains strictly with the examination authority.`;
+    return `Academic check (${candidateLabel} vs ${qualificationLabel}): WITHIN the draft policy ceiling (max: ${maxLabel}). Formal approval remains strictly with the examination authority.`;
   }
-  return `Academic check (${candidate} vs ${qualification}): EXCEEDS the draft policy ceiling (max: ${maxLabel}). Please choose a candidate within the permitted qualification level.`;
+  return `Academic check (${candidateLabel} vs ${qualificationLabel}): EXCEEDS the draft policy ceiling (max: ${maxLabel}). Please choose a candidate within the permitted qualification level.`;
 }
 
 /**
@@ -110,6 +138,21 @@ export async function handleDeterministicAssistant(
     return buildOutOfScopeResponse(input.locale);
   }
 
+  if (scope.decision === "AMBIGUOUS") {
+    return {
+      mode: "DETERMINISTIC_FALLBACK",
+      status: "SAFE_ABSTENTION",
+      reply: bundle.fallbacks.clarify,
+      toolsUsed: [],
+      citations: [],
+      faqSuggestions: [],
+      faqMode,
+      fallbackKey: "clarify",
+      followUps: getClarifyFollowUps(input.locale),
+      notice: initialNotice,
+    };
+  }
+
   if (scope.decision === "DISALLOWED_ACTION") {
     return {
       mode: "DETERMINISTIC_FALLBACK",
@@ -124,7 +167,6 @@ export async function handleDeterministicAssistant(
     };
   }
 
-  // Privacy guard: refuse messages containing emails, phones, NIDs, or tokens.
   if (hasSensitiveData(input.message)) {
     return {
       mode: "DETERMINISTIC_FALLBACK",
@@ -146,6 +188,8 @@ export async function handleDeterministicAssistant(
   const linkRes = await callCoordinationRpc(db, "get_official_link", {});
   toolsUsed.push("get_official_link");
   const officialLink = linkRes.ok ? linkRes.data : null;
+  const pdfBaseUrl = officialLink?.url.split("#")[0] ?? null;
+
   if (officialLink) {
     citations.push({
       title: officialLink.title,
@@ -245,7 +289,6 @@ export async function handleDeterministicAssistant(
       };
     }
 
-    // Inaccessible / foreign plan ID: safe localized abstention.
     return {
       mode: "DETERMINISTIC_FALLBACK",
       status: "SAFE_ABSTENTION",
@@ -293,15 +336,15 @@ export async function handleDeterministicAssistant(
     }
   }
 
-  // 4. Direct deterministic guidance for official form resource (Schedule 2, pages 6–8).
-  if (scope.intent === "OFFICIAL_RESOURCE" && officialLink) {
+  // 4. Deterministic structured answers for official form, extra time, and 7-day milestone.
+  if (scope.intent === "OFFICIAL_RESOURCE" && officialLink && pdfBaseUrl) {
     return {
       mode: "DETERMINISTIC_FALLBACK",
       status: "ANSWER",
       reply:
         input.locale === "bn"
           ? "মূল সরকারি আবেদন ফরম (তফসিল ২) নিচের পিডিএফের ৬–৮ নম্বর পৃষ্ঠায় রয়েছে। এটি ডাউনলোড করে শ্রুতিলেখক অ্যাপের বাইরে নিজ দায়িত্বে পূরণ করুন।"
-          : "The original official application form (Schedule 2) is on pages 6–8 of the linked policy PDF. Download and complete it independently outside ShrutiLekhok.",
+          : "The original official application form (Schedule 2) spans pages 6–8 of the linked policy PDF. Download and complete it independently outside ShrutiLekhok.",
       toolsUsed,
       citations: [
         ...citations,
@@ -309,13 +352,65 @@ export async function handleDeterministicAssistant(
           title: officialLink.title,
           issueDate: officialLink.issue_date,
           section: "Schedule 2 · PDF pages 6–8",
-          url: `${officialLink.url.split("#")[0]}#page=6`,
+          url: `${pdfBaseUrl}#page=6`,
         },
       ],
       faqSuggestions,
       faqMode,
       intent: scope.intent,
       notice: initialNotice ?? bundle.fallbacks.demo,
+    };
+  }
+
+  if (scope.intent === "EXTRA_TIME" && officialLink && pdfBaseUrl) {
+    return {
+      mode: "DETERMINISTIC_FALLBACK",
+      status: "ANSWER",
+      reply:
+        input.locale === "bn"
+          ? "নীতিমালার ৯ নম্বর ধারা অনুযায়ী পরীক্ষার সময়ের এক-চতুর্থাংশ (প্রতি ঘণ্টায় ১৫ মিনিট) অতিরিক্ত সময় প্রযোজ্য, এবং কমপক্ষে ১০ মিনিট। চূড়ান্ত বরাদ্দ পরীক্ষা কর্তৃপক্ষ নিশ্চিত করবেন।"
+          : "Under draft policy §9, additional time is one-quarter of the exam duration (15 minutes per hour) with a minimum of 10 minutes. Confirm exact allocation with the examination authority.",
+      toolsUsed,
+      citations: [
+        ...citations,
+        {
+          title: officialLink.title,
+          issueDate: officialLink.issue_date,
+          section: "§9 · PDF page 4",
+          url: `${pdfBaseUrl}#page=4`,
+        },
+      ],
+      faqSuggestions,
+      faqMode,
+      intent: scope.intent,
+      notice: initialNotice ?? bundle.fallbacks.demo,
+      demoOnly: true,
+    };
+  }
+
+  if (scope.intent === "MILESTONE" && officialLink && pdfBaseUrl) {
+    return {
+      mode: "DETERMINISTIC_FALLBACK",
+      status: "ANSWER",
+      reply:
+        input.locale === "bn"
+          ? "পরীক্ষার অন্তত ৭ দিন আগে প্রয়োজনীয় আনুষ্ঠানিকতা ও কেন্দ্রকে লিখিত জানানোর বিষয়টি অ্যাপে একটি সতর্কতা/রিমাইন্ডার হিসেবে দেখানো হয়। শ্রুতিলেখক নিজে কেন্দ্রকে জানায় না; মিস হলে সরাসরি পরীক্ষা কর্তৃপক্ষের সাথে যোগাযোগ করুন।"
+          : "The seven-day pre-exam milestone for formalities and written centre notice is shown as a reminder warning. ShrutiLekhok does not notify the exam centre — if missed, contact your examination authority directly.",
+      toolsUsed,
+      citations: [
+        ...citations,
+        {
+          title: officialLink.title,
+          issueDate: officialLink.issue_date,
+          section: "§7 · PDF pages 3–4",
+          url: `${pdfBaseUrl}#page=3`,
+        },
+      ],
+      faqSuggestions,
+      faqMode,
+      intent: scope.intent,
+      notice: initialNotice ?? bundle.fallbacks.demo,
+      demoOnly: true,
     };
   }
 
@@ -360,6 +455,8 @@ export async function handleDeterministicAssistant(
     faqMode,
     intent: scope.intent,
     fallbackKey,
+    followUps:
+      fallbackKey === "clarify" ? getClarifyFollowUps(input.locale) : undefined,
     notice: initialNotice ?? bundle.fallbacks.demo,
   };
 }
