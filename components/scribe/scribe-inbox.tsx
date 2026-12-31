@@ -3,6 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { performNominationAction } from "@/app/actions/nominations";
+import { ContactRevealCard } from "@/components/messaging/contact-reveal-card";
+import { ScribeImpactCard } from "@/components/scribe/impact-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,7 +14,15 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { ScribeImpactCard } from "@/components/scribe/impact-card";
+import {
+  formatAuthorityStatus,
+  formatAvailabilityStatus,
+  formatConfirmationStatus,
+  formatDistrictCode,
+  formatInvitationStatus,
+  formatLevel,
+  formatSlot,
+} from "@/lib/i18n/labels";
 import type { ScribeInvitationItem } from "@/lib/validation/inbox";
 
 export interface ScribeInboxProps {
@@ -50,7 +60,13 @@ export function ScribeInbox({ initialInvitations, impact }: ScribeInboxProps) {
         return { ...inv, availabilityStatus: "AVAILABLE" };
       }),
     );
-    setFeedback(`Action "${op}" recorded.`);
+    const label =
+      op === "ACCEPT"
+        ? "Invitation accepted."
+        : op === "DECLINE"
+          ? "Invitation declined."
+          : "Availability reconfirmed.";
+    setFeedback(label);
   }
 
   return (
@@ -58,11 +74,11 @@ export function ScribeInbox({ initialInvitations, impact }: ScribeInboxProps) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            Scribe Dashboard
+            Invitations &amp; Commitments
           </h1>
           <p className="text-sm text-muted-foreground">
-            Private invitations scoped strictly to your account. No student
-            names or contact details are exposed before confirmation.
+            Private invitations scoped strictly to your account. Student contact
+            details unlock only after confirmation and mutual consent.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -120,63 +136,81 @@ export function ScribeInbox({ initialInvitations, impact }: ScribeInboxProps) {
             {invitations.map((inv) => {
               const pending = inv.invitationStatus === "INVITED";
               const needsRecheck = inv.availabilityStatus === "RECHECK_REQUIRED";
+              const isConfirmed = inv.confirmationStatus === "CONFIRMED";
               const isBusy = busyId === inv.nominationId;
 
               return (
                 <Card key={inv.nominationId}>
                   <CardHeader className="pb-3">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge>{inv.slot}</Badge>
-                      <Badge variant="outline">{inv.invitationStatus}</Badge>
-                      <Badge variant="secondary">{inv.confirmationStatus}</Badge>
+                      <Badge>{formatSlot(inv.slot)}</Badge>
+                      <Badge variant="outline">
+                        {formatInvitationStatus(inv.invitationStatus)}
+                      </Badge>
+                      <Badge variant="secondary">
+                        {formatConfirmationStatus(inv.confirmationStatus)}
+                      </Badge>
                       {needsRecheck && (
-                        <Badge variant="outline">RECHECK_REQUIRED</Badge>
+                        <Badge variant="outline">
+                          {formatAvailabilityStatus(inv.availabilityStatus)}
+                        </Badge>
                       )}
                     </div>
                     <CardTitle className="pt-1 text-base">
-                      {inv.candidateLevel} · {inv.districtCode}
+                      {formatLevel(inv.candidateLevel)} ·{" "}
+                      {formatDistrictCode(inv.districtCode)}
                     </CardTitle>
                     <CardDescription>
-                      Authority status (student-reported): {inv.authorityStatus}
+                      Authority status (student-reported):{" "}
+                      {formatAuthorityStatus(inv.authorityStatus)}
                     </CardDescription>
                   </CardHeader>
-                  <CardContent className="flex flex-wrap gap-2">
-                    {pending && (
-                      <>
+                  <CardContent className="space-y-3">
+                    <div className="flex flex-wrap gap-2">
+                      {pending && (
+                        <>
+                          <Button
+                            size="sm"
+                            disabled={isBusy}
+                            onClick={() => handleOp(inv.nominationId, "ACCEPT")}
+                          >
+                            Accept
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={isBusy}
+                            onClick={() => handleOp(inv.nominationId, "DECLINE")}
+                          >
+                            Decline
+                          </Button>
+                        </>
+                      )}
+                      {needsRecheck && (
                         <Button
                           size="sm"
+                          variant="secondary"
                           disabled={isBusy}
-                          onClick={() => handleOp(inv.nominationId, "ACCEPT")}
+                          onClick={() => handleOp(inv.nominationId, "RECHECK")}
                         >
-                          Accept
+                          Confirm Still Available
                         </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={isBusy}
-                          onClick={() => handleOp(inv.nominationId, "DECLINE")}
+                      )}
+                      {inv.conversationId && (
+                        <Link
+                          href={`/messages/${inv.conversationId}`}
+                          className="inline-flex h-9 items-center justify-center rounded-md border border-border bg-card px-3 text-sm font-medium text-foreground hover:bg-muted"
                         >
-                          Decline
-                        </Button>
-                      </>
-                    )}
-                    {needsRecheck && (
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        disabled={isBusy}
-                        onClick={() => handleOp(inv.nominationId, "RECHECK")}
-                      >
-                        Confirm Still Available
-                      </Button>
-                    )}
-                    {inv.conversationId && (
-                      <Link
-                        href={`/messages/${inv.conversationId}`}
-                        className="inline-flex h-9 items-center justify-center rounded-md border border-border bg-card px-3 text-sm font-medium text-foreground hover:bg-muted"
-                      >
-                        Open Thread
-                      </Link>
+                          Open Messages
+                        </Link>
+                      )}
+                    </div>
+
+                    {isConfirmed && (
+                      <ContactRevealCard
+                        nominationId={inv.nominationId}
+                        compact
+                      />
                     )}
                   </CardContent>
                 </Card>

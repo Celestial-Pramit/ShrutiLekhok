@@ -26,6 +26,7 @@ export async function AuthForm({ register, searchParams }: {
       ? query.next
       : "";
   const title = register ? "Create account" : "Sign in";
+  const requestedRole = query.role === "SCRIBE" ? "SCRIBE" : "STUDENT";
   const quickRoles = register ? [] : getDemoQuickRoles();
   return (
     <section className="mx-auto max-w-md rounded-xl border border-border bg-card p-6">
@@ -35,30 +36,47 @@ export async function AuthForm({ register, searchParams }: {
       <form action={register ? signUp : signIn} className="my-5 grid gap-4">
         {!register && nextPath && <input type="hidden" name="next" value={nextPath} />}
         {register && <>
-          <label>Display name<input className={field} name="display_name" required maxLength={80} autoComplete="nickname" /></label>
-          <fieldset className="space-y-1.5">
+          <label className="text-sm font-medium text-foreground">Display name<input className={field} name="display_name" required maxLength={80} autoComplete="nickname" /></label>
+          <fieldset className="space-y-2">
             <legend className="text-sm font-medium text-foreground">
-              Account type
+              How would you like to use ShrutiLekhok?
             </legend>
-            <div className="grid grid-cols-2 gap-2">
-              <label className="flex cursor-pointer items-center gap-2 rounded-md border border-border bg-background px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted/60 has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:checked]:text-primary">
-                <input
-                  type="radio"
-                  name="role"
-                  value="STUDENT"
-                  defaultChecked
-                  className="h-4 w-4 accent-primary"
-                />
-                <span>Student</span>
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              <label className="flex cursor-pointer flex-col gap-1 rounded-lg border border-border bg-background p-3.5 text-left transition-colors hover:bg-muted/60 has-[:checked]:border-primary has-[:checked]:bg-primary/5">
+                <span className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                  <input
+                    type="radio"
+                    name="role"
+                    value="STUDENT"
+                    defaultChecked={requestedRole === "STUDENT"}
+                    className="h-4 w-4 accent-primary"
+                  />
+                  I need a scribe
+                </span>
+                <span className="pl-6 text-xs leading-relaxed text-muted-foreground">
+                  Find eligible scribes and organize your examinations.
+                </span>
+                <span className="pl-6 text-[11px] font-medium text-primary">
+                  Student
+                </span>
               </label>
-              <label className="flex cursor-pointer items-center gap-2 rounded-md border border-border bg-background px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted/60 has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:checked]:text-primary">
-                <input
-                  type="radio"
-                  name="role"
-                  value="SCRIBE"
-                  className="h-4 w-4 accent-primary"
-                />
-                <span>Scribe</span>
+              <label className="flex cursor-pointer flex-col gap-1 rounded-lg border border-border bg-background p-3.5 text-left transition-colors hover:bg-muted/60 has-[:checked]:border-primary has-[:checked]:bg-primary/5">
+                <span className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                  <input
+                    type="radio"
+                    name="role"
+                    value="SCRIBE"
+                    defaultChecked={requestedRole === "SCRIBE"}
+                    className="h-4 w-4 accent-primary"
+                  />
+                  I want to volunteer
+                </span>
+                <span className="pl-6 text-xs leading-relaxed text-muted-foreground">
+                  Offer your time to support students during exams.
+                </span>
+                <span className="pl-6 text-[11px] font-medium text-primary">
+                  Scribe
+                </span>
               </label>
             </div>
           </fieldset>

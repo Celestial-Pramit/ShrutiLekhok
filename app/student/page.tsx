@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { listMyExamPlans } from "@/app/actions/plans";
 import { Badge } from "@/components/ui/badge";
+import { formatDistrictCode, formatLevel } from "@/lib/i18n/labels";
 import {
   Card,
   CardContent,
@@ -25,12 +26,20 @@ export default async function StudentHomePage() {
             and manage your preparation timeline.
           </p>
         </div>
-        <Link
-          href="/student/plans/new"
-          className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-        >
-          New Exam Plan
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/student/profile"
+            className="inline-flex h-10 items-center justify-center rounded-md border border-border bg-card px-3.5 text-sm font-medium text-foreground hover:bg-muted"
+          >
+            Profile &amp; Contact
+          </Link>
+          <Link
+            href="/student/plans/new"
+            className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          >
+            New Exam Plan
+          </Link>
+        </div>
       </header>
 
       {!plansRes.ok && (
@@ -60,8 +69,10 @@ export default async function StudentHomePage() {
             <Card key={plan.id}>
               <CardHeader className="pb-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge>{plan.candidateLevel}</Badge>
-                  <Badge variant="outline">{plan.districtCode}</Badge>
+                  <Badge>{formatLevel(plan.candidateLevel)}</Badge>
+                  <Badge variant="outline">
+                    {formatDistrictCode(plan.districtCode)}
+                  </Badge>
                   {plan.scheduleComplete && (
                     <Badge variant="secondary">Schedule ready</Badge>
                   )}

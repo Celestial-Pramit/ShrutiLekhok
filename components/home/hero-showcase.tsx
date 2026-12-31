@@ -69,6 +69,12 @@ export function HeroShowcase() {
 
       {/* Closed 4-sided rounded white tour frame matching Chatwoot's exact card */}
       <div className="flex flex-col gap-3 rounded-lg bg-white p-3 shadow-[inset_0_0_0_1px_#E4E5E9,0_12px_36px_-18px_rgba(15,36,89,0.16)]">
+        <div className="flex items-center justify-between px-1 pt-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6e7279]">
+          <span>Interactive sample preview</span>
+          <span className="font-medium normal-case tracking-normal">
+            Fictional sample data — not from your account
+          </span>
+        </div>
         {/* Segmented 1px-gapped tile tablist */}
         <div
           className="relative z-[2] grid grid-cols-2 gap-px overflow-hidden rounded-md bg-[#E6E8EB] shadow-[0_0_0_1px_#E6E8EB] sm:grid-cols-4"

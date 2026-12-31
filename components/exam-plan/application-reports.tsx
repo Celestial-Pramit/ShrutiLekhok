@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { reportAccommodation, reportMilestone, reportSubmission } from "@/app/actions/submissions";
 import { Button } from "@/components/ui/button";
+import { formatOutcome } from "@/lib/i18n/labels";
 import { ACCOMMODATION_OUTCOMES, MILESTONE_OUTCOMES } from "@/lib/validation/coordination";
 import type { ExamPlanDetail } from "@/lib/validation/exam-plan";
 
@@ -62,7 +63,7 @@ export function ApplicationReports({ plan }: { plan: ExamPlanDetail }) {
                 <select required name="value" defaultValue={value ?? ""} className={field}>
                   <option value="">Choose outcome</option>
                   {options.map(option => (
-                    <option key={option} value={option}>{option.replaceAll("_", " ")}</option>
+                    <option key={option} value={option}>{formatOutcome(option)}</option>
                   ))}
                 </select>
               ) : <input required name="value" type="date" defaultValue={value ?? ""} className={field} />}

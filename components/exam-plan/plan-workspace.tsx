@@ -3,13 +3,15 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AlertTriangle, CalendarClock, CheckCircle2, ExternalLink } from "lucide-react";
 import { ApplicationReports } from "./application-reports";
-import { revealConfirmedContact } from "@/app/actions/contact";
+import { DecisionHistory } from "./decision-history";
 import { replaceNominatedScribe } from "@/app/actions/inbox";
 import { findEligibleScribes, performNominationAction } from "@/app/actions/nominations";
 import { removeExamSession, updateExamPlan, upsertExamSession } from "@/app/actions/plans";
 import { reportAuthorityDecision, reportScribeHelp } from "@/app/actions/reporting";
 import { setChecklistItem, setPhaseComplete } from "@/app/actions/timeline";
+import { ContactRevealCard } from "@/components/messaging/contact-reveal-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,6 +21,20 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { OFFICIAL_RESOURCES } from "@/config/official-resources";
+import {
+  formatAuthorityStatus,
+  formatAvailabilityStatus,
+  formatConfirmationStatus,
+  formatDateEn,
+  formatDateTimeBd,
+  formatDistrictCode,
+  formatInvitationStatus,
+  formatLevel,
+  formatPhaseKey,
+  formatPhaseStatus,
+  formatSlot,
+} from "@/lib/i18n/labels";
 import type { CoordinationResult } from "@/lib/supabase/coordination-contracts";
 import type { ExamPlanDetail } from "@/lib/validation/exam-plan";
 import type { StudentNominationItem } from "@/lib/validation/inbox";
@@ -49,9 +65,6 @@ export function PlanWorkspace({
   const [startLocal, setStartLocal] = React.useState("");
   const [endLocal, setEndLocal] = React.useState("");
   const [extraMins, setExtraMins] = React.useState(30);
-  const [revealed, setRevealed] = React.useState<
-    Record<string, { phone: string; whatsappUrl: string | null }>
-  >({});
   const [feedback, setFeedback] = React.useState<string | null>(null);
   const [reasons, setReasons] = React.useState<Record<string, string>>({});
   const [saving, setBusy] = React.useState(false);
@@ -81,7 +94,6 @@ export function PlanWorkspace({
     setBusy(false);
     if (!result.ok) return setFeedback(result.error.message);
     setReplacement(null);
-    setRevealed({});
     setFeedback("Replacement invited. Confirm the new pair after acceptance.");
     startRefresh(() => router.refresh());
   }
@@ -165,23 +177,10 @@ export function PlanWorkspace({
       return;
     }
     if (op === "CANCEL") {
-      setRevealed({});
       setReplacement(null);
     }
     setFeedback(op === "CONFIRM" ? "Nomination confirmed." : "Nomination cancelled.");
     startRefresh(() => router.refresh());
-  }
-
-  async function handleRevealContact(nominationId: string) {
-    setBusy(true);
-    setFeedback(null);
-    const res = await revealConfirmedContact({ nominationId });
-    setBusy(false);
-    if (!res.ok) {
-      setFeedback(res.error.message);
-      return;
-    }
-    setRevealed((prev) => ({ ...prev, [nominationId]: res.data }));
   }
 
   async function handleAuthorityDecision(
@@ -199,8 +198,7 @@ export function PlanWorkspace({
       return;
     }
     setReasons(prev => ({ ...prev, [nominationId]: "" }));
-    setRevealed({});
-    setFeedback(`Authority decision recorded as ${decision} (Student-reported).`);
+    setFeedback(`Authority decision recorded as ${formatAuthorityStatus(decision)}.`);
     startRefresh(() => router.refresh());
   }
 
@@ -260,11 +258,19 @@ export function PlanWorkspace({
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge>{initialPlan.candidateLevel}</Badge>
-            <Badge variant="outline">{initialPlan.districtCode}</Badge>
+            <Badge>{formatLevel(initialPlan.candidateLevel)}</Badge>
+            <Badge variant="outline">
+              {formatDistrictCode(initialPlan.districtCode)}
+            </Badge>
             {progress && (
               <Badge variant="secondary">
                 Checklist: {progress.done}/{progress.required}
+              </Badge>
+            )}
+            {progress?.reported_ready && (
+              <Badge variant="secondary" className="gap-1 text-xs">
+                <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                Preparation reported ready
               </Badge>
             )}
           </div>
@@ -300,6 +306,48 @@ export function PlanWorkspace({
         >
           {feedback}
         </p>
+      )}
+
+      {progress?.milestone_date && (
+        <div className="flex flex-wrap items-start gap-3 rounded-lg border border-border bg-muted/30 p-4 text-sm">
+          <CalendarClock
+            className="mt-0.5 h-5 w-5 shrink-0 text-primary"
+            aria-hidden="true"
+          />
+          <div className="space-y-1">
+            <p className="font-semibold text-foreground">
+              Application preparation reminder
+            </p>
+            <p className="text-muted-foreground">
+              Target date:{" "}
+              <strong className="font-medium text-foreground">
+                {formatDateEn(progress.milestone_date)}
+              </strong>{" "}
+              (Bangladesh time). Review your examination authority&apos;s
+              instructions and prepare the required documents. This reminder
+              does not submit an application automatically.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {nominations.some((n) => n.availabilityStatus === "RECHECK_REQUIRED") && (
+        <div
+          role="status"
+          className="flex flex-wrap items-start gap-3 rounded-lg border border-amber-300/70 bg-amber-50 p-4 text-sm text-amber-950"
+        >
+          <AlertTriangle
+            className="mt-0.5 h-5 w-5 shrink-0 text-amber-700"
+            aria-hidden="true"
+          />
+          <div className="space-y-1">
+            <p className="font-semibold">Schedule review needed</p>
+            <p className="text-amber-900">
+              Your examination schedule changed. Review your scribe&apos;s
+              availability before continuing.
+            </p>
+          </div>
+        </div>
       )}
 
       <section id="schedule" className="scroll-mt-24 space-y-4">
@@ -361,11 +409,12 @@ export function PlanWorkspace({
                 <CardContent className="flex items-center justify-between gap-3 p-4 text-sm">
                   <div>
                     <p className="font-medium text-foreground">
-                      {new Date(s.startAt).toLocaleString()} →{" "}
-                      {new Date(s.endAt).toLocaleString()}
+                      {formatDateTimeBd(s.startAt)} →{" "}
+                      {formatDateTimeBd(s.endAt)}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Planned extra time: +{s.plannedExtraMinutes} min
+                      Planned extra time: +{s.plannedExtraMinutes} min ·
+                      Bangladesh time
                     </p>
                   </div>
                   <Button
@@ -411,21 +460,30 @@ export function PlanWorkspace({
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
             {nominations.map((n) => {
-              const contact = revealed[n.nominationId];
               const needsReason = ["APPROVED", "REJECTED"].includes(n.authorityStatus);
               return (
                 <Card key={n.nominationId}>
                   <CardHeader className="pb-3">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge>{n.slot}</Badge>
-                      <Badge variant="outline">{n.invitationStatus}</Badge>
-                      <Badge variant="secondary">{n.confirmationStatus}</Badge>
+                      <Badge>{formatSlot(n.slot)}</Badge>
+                      <Badge variant="outline">
+                        {formatInvitationStatus(n.invitationStatus)}
+                      </Badge>
+                      <Badge variant="secondary">
+                        {formatConfirmationStatus(n.confirmationStatus)}
+                      </Badge>
+                      {n.availabilityStatus === "RECHECK_REQUIRED" && (
+                        <Badge variant="outline">
+                          {formatAvailabilityStatus(n.availabilityStatus)}
+                        </Badge>
+                      )}
                     </div>
                     <CardTitle className="pt-1 text-base">
                       {n.scribeDisplayName}
                     </CardTitle>
                     <CardDescription>
-                      Authority decision (Student-reported): {n.authorityStatus}
+                      Authority decision (Student-reported):{" "}
+                      {formatAuthorityStatus(n.authorityStatus)}
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-3 text-sm">
@@ -443,24 +501,14 @@ export function PlanWorkspace({
                           </Button>
                         )}
                       {n.confirmationStatus === "CONFIRMED" && (
-                        <>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={busy}
-                            onClick={() => handleRevealContact(n.nominationId)}
-                          >
-                            Reveal Contact
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            disabled={busy || n.authorityStatus !== "APPROVED" || !complete || !sessions.length}
-                            onClick={() => handleReportHelp(n.nominationId)}
-                          >
-                            Report Scribe Helped
-                          </Button>
-                        </>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          disabled={busy || n.authorityStatus !== "APPROVED" || !complete || !sessions.length}
+                          onClick={() => handleReportHelp(n.nominationId)}
+                        >
+                          Report Scribe Helped
+                        </Button>
                       )}
                       {n.conversationId && (
                         <Link
@@ -512,26 +560,11 @@ export function PlanWorkspace({
                         <Button type="button" variant="ghost" size="sm" onClick={() => setReplacement(null)}>Close</Button>
                       </form>
                     )}
-                    {contact && (
-                      <div className="rounded-md border border-border bg-muted/60 p-2.5 text-xs">
-                        <p className="font-medium text-foreground">
-                          Phone: {contact.phone}
-                        </p>
-                        {contact.whatsappUrl ? (
-                          <a
-                            href={contact.whatsappUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="font-medium text-primary underline underline-offset-2"
-                          >
-                            Open in WhatsApp ↗
-                          </a>
-                        ) : (
-                          <p className="text-muted-foreground">
-                            Synthetic demo number — WhatsApp link disabled.
-                          </p>
-                        )}
-                      </div>
+                    {n.confirmationStatus === "CONFIRMED" && (
+                      <ContactRevealCard
+                        nominationId={n.nominationId}
+                        compact
+                      />
                     )}
 
                     <div className="flex flex-wrap items-center gap-2 border-t border-border pt-2.5">
@@ -561,11 +594,12 @@ export function PlanWorkspace({
                               handleAuthorityDecision(n.nominationId, d)
                             }
                           >
-                            {d}
+                            {formatAuthorityStatus(d)}
                           </Button>
                         ),
                       )}
                     </div>
+                    <DecisionHistory nominationId={n.nominationId} />
                   </CardContent>
                 </Card>
               );
@@ -575,6 +609,39 @@ export function PlanWorkspace({
       </section>
 
       <ApplicationReports plan={initialPlan} />
+
+      <Card className="bg-muted/30">
+        <CardContent className="flex flex-wrap items-center justify-between gap-4 p-4 text-sm">
+          <div className="space-y-1">
+            <p className="font-semibold text-foreground">
+              Official Schedule 2 Form &amp; Policy Reference
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {OFFICIAL_RESOURCES.issuingAuthority} ({OFFICIAL_RESOURCES.policyDate}).
+              You are responsible for submitting the official form directly to
+              your examination authority.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <a
+              href={OFFICIAL_RESOURCES.officialPdfUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-primary/90"
+            >
+              Open Official PDF
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+            <Link
+              href="/policy"
+              className="inline-flex h-9 items-center justify-center rounded-md border border-border bg-card px-3 text-xs font-medium text-foreground hover:bg-muted"
+            >
+              Policy Center
+            </Link>
+          </div>
+        </CardContent>
+      </Card>
+
       <section className="space-y-4">
         <h2 className="text-lg font-semibold text-foreground">
           Preparation Timeline
@@ -593,9 +660,11 @@ export function PlanWorkspace({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <CardTitle className="text-base">
-                        {phase.position}. {phase.phase_key.replace(/_/g, " ")}
+                        {phase.position}. {formatPhaseKey(phase.phase_key)}
                       </CardTitle>
-                      <CardDescription>Status: {phase.status}</CardDescription>
+                      <CardDescription>
+                        Status: {formatPhaseStatus(phase.status)}
+                      </CardDescription>
                     </div>
                     <Button
                       size="sm"

@@ -3,6 +3,7 @@ import { Inter, Noto_Sans_Bengali, Plus_Jakarta_Sans } from "next/font/google";
 import Link from "next/link";
 import { MainContainer } from "@/components/shared/main-container";
 import { SiteHeader } from "@/components/shared/site-header";
+import { getCurrentProfile } from "@/lib/auth/session";
 import "./globals.css";
 
 const inter = Inter({
@@ -31,11 +32,26 @@ export const metadata: Metadata = {
     "Policy-aware scribe coordination and exam preparation workspace for students in Bangladesh.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const profile = await getCurrentProfile();
+  const dashboardHref = profile
+    ? profile.role === "STUDENT"
+      ? "/student"
+      : profile.role === "SCRIBE"
+        ? "/scribe"
+        : "/admin/verification"
+    : null;
+  const profileHref =
+    profile?.role === "STUDENT"
+      ? "/student/profile"
+      : profile?.role === "SCRIBE"
+        ? "/scribe/profile"
+        : null;
+
   return (
     <html
       data-scroll-behavior="smooth"
@@ -50,7 +66,7 @@ export default function RootLayout({
           Skip to main content
         </a>
 
-        <SiteHeader />
+        <SiteHeader key={profile?.id ?? "guest"} profile={profile} />
 
         <MainContainer>{children}</MainContainer>
 
@@ -129,22 +145,52 @@ export default function RootLayout({
                       Privacy &amp; Safeguarding
                     </Link>
                   </li>
-                  <li>
-                    <Link
-                      href="/auth/sign-in"
-                      className="hover:text-foreground"
-                    >
-                      Sign in
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/auth/sign-up"
-                      className="hover:text-foreground"
-                    >
-                      Create account
-                    </Link>
-                  </li>
+                  {profile && dashboardHref ? (
+                    <>
+                      <li>
+                        <Link
+                          href={dashboardHref}
+                          className="hover:text-foreground"
+                        >
+                          My dashboard
+                        </Link>
+                      </li>
+                      <li>
+                        <Link href="/messages" className="hover:text-foreground">
+                          Messages
+                        </Link>
+                      </li>
+                      {profileHref && (
+                        <li>
+                          <Link
+                            href={profileHref}
+                            className="hover:text-foreground"
+                          >
+                            Profile &amp; contact
+                          </Link>
+                        </li>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <li>
+                        <Link
+                          href="/auth/sign-in"
+                          className="hover:text-foreground"
+                        >
+                          Sign in
+                        </Link>
+                      </li>
+                      <li>
+                        <Link
+                          href="/auth/sign-up"
+                          className="hover:text-foreground"
+                        >
+                          Create account
+                        </Link>
+                      </li>
+                    </>
+                  )}
                 </ul>
               </div>
             </div>

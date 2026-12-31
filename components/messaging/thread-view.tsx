@@ -1,27 +1,41 @@
 "use client";
 
 import * as React from "react";
-import { Flag, Send, ShieldBan } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, Flag, Send, ShieldBan } from "lucide-react";
 import { sendMessage, setThreadBlock } from "@/app/actions/messages";
 import { reportMessage } from "@/app/actions/moderation";
+import { ContactRevealCard } from "@/components/messaging/contact-reveal-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { formatDateTimeBd } from "@/lib/i18n/labels";
 import type { CoordinationResult } from "@/lib/supabase/coordination-contracts";
 
 export interface ThreadViewProps {
   threadId: string;
+  nominationId: string;
   blockedByMe: boolean;
   blockedByOther: boolean;
   initialMessages: CoordinationResult<"get_messages">;
 }
 
-export function ThreadView({ threadId, initialMessages, blockedByMe, blockedByOther }: ThreadViewProps) {
+export function ThreadView({
+  threadId,
+  nominationId,
+  initialMessages,
+  blockedByMe,
+  blockedByOther,
+}: ThreadViewProps) {
   const [messages, setMessages] = React.useState(initialMessages);
   const [body, setBody] = React.useState("");
   const [blocked, setBlocked] = React.useState(blockedByMe);
   const [busy, setBusy] = React.useState(false);
   const [feedback, setFeedback] = React.useState<string | null>(null);
+  const pendingAttemptRef = React.useRef<{
+    content: string;
+    requestKey: string;
+  } | null>(null);
 
   async function handleSend(e: React.FormEvent) {
     e.preventDefault();
@@ -29,22 +43,41 @@ export function ThreadView({ threadId, initialMessages, blockedByMe, blockedByOt
     if (!content) return;
     setBusy(true);
     setFeedback(null);
-    const requestKey = crypto.randomUUID();
+
+    if (
+      !pendingAttemptRef.current ||
+      pendingAttemptRef.current.content !== content
+    ) {
+      pendingAttemptRef.current = {
+        content,
+        requestKey: crypto.randomUUID(),
+      };
+    }
+
+    const { requestKey } = pendingAttemptRef.current;
     const res = await sendMessage({ threadId, content, requestKey });
     setBusy(false);
     if (!res.ok) {
-      setFeedback(res.error.message);
+      setFeedback(
+        `${res.error.message} Your draft is kept — retrying will not send a duplicate.`,
+      );
       return;
     }
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: res.data,
-        mine: true,
-        body: content,
-        created_at: new Date().toISOString(),
-      },
-    ]);
+
+    pendingAttemptRef.current = null;
+    setMessages((prev) =>
+      prev.some((m) => m.id === res.data)
+        ? prev
+        : [
+            ...prev,
+            {
+              id: res.data,
+              mine: true,
+              body: content,
+              created_at: new Date().toISOString(),
+            },
+          ],
+    );
     setBody("");
   }
 
@@ -59,7 +92,13 @@ export function ThreadView({ threadId, initialMessages, blockedByMe, blockedByOt
       return;
     }
     setBlocked(next);
-    setFeedback(next ? "Thread blocked." : "Thread unblocked.");
+    setFeedback(
+      next
+        ? "Conversation blocked. New messages and future contact reveals are disabled."
+        : blockedByOther
+          ? "Your block was removed, though another restriction still applies."
+          : "Conversation unblocked.",
+    );
   }
 
   async function handleReport(messageId: string) {
@@ -77,9 +116,16 @@ export function ThreadView({ threadId, initialMessages, blockedByMe, blockedByOt
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+    <div className="mx-auto max-w-3xl space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1">
+          <Link
+            href="/messages"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            All messages
+          </Link>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
             Private Coordination Thread
           </h1>
@@ -94,10 +140,14 @@ export function ThreadView({ threadId, initialMessages, blockedByMe, blockedByOt
           disabled={busy}
           onClick={handleToggleBlock}
         >
-          <ShieldBan className="h-4 w-4" />
-          {blocked ? "Unblock Thread" : "Block Thread"}
+          <ShieldBan className="h-4 w-4" aria-hidden="true" />
+          {blocked ? "Unblock thread" : "Block thread"}
         </Button>
       </div>
+
+      {!blocked && !blockedByOther && (
+        <ContactRevealCard nominationId={nominationId} />
+      )}
 
       {feedback && (
         <p
@@ -122,7 +172,7 @@ export function ThreadView({ threadId, initialMessages, blockedByMe, blockedByOt
                   className={`flex ${m.mine ? "justify-end" : "justify-start"}`}
                 >
                   <div
-                    className={`max-w-[80%] space-y-1 rounded-lg border px-3.5 py-2.5 text-sm ${
+                    className={`max-w-[82%] space-y-1 rounded-lg border px-3.5 py-2.5 text-sm ${
                       m.mine
                         ? "border-primary/20 bg-primary/10 text-foreground"
                         : "border-border bg-muted/60 text-foreground"
@@ -132,7 +182,7 @@ export function ThreadView({ threadId, initialMessages, blockedByMe, blockedByOt
                       <Badge variant="outline">
                         {m.mine ? "You" : "Participant"}
                       </Badge>
-                      <span>{new Date(m.created_at).toLocaleString()}</span>
+                      <span>{formatDateTimeBd(m.created_at)}</span>
                     </div>
                     <p className="whitespace-pre-wrap break-words">{m.body}</p>
                     {!m.mine && (
@@ -142,7 +192,7 @@ export function ThreadView({ threadId, initialMessages, blockedByMe, blockedByOt
                         onClick={() => handleReport(m.id)}
                         className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive"
                       >
-                        <Flag className="h-3 w-3" />
+                        <Flag className="h-3 w-3" aria-hidden="true" />
                         Report
                       </button>
                     )}
@@ -162,18 +212,31 @@ export function ThreadView({ threadId, initialMessages, blockedByMe, blockedByOt
             <input
               id="message-body"
               value={body}
-              onChange={(e) => setBody(e.target.value)}
+              onChange={(e) => {
+                setBody(e.target.value);
+                if (
+                  pendingAttemptRef.current &&
+                  pendingAttemptRef.current.content !== e.target.value.trim()
+                ) {
+                  pendingAttemptRef.current = null;
+                }
+              }}
               disabled={busy || blocked || blockedByOther}
               placeholder={
-                blockedByOther ? "Messaging unavailable" : blocked
-                  ? "Unblock thread to send messages"
-                  : "Write a message..."
+                blockedByOther
+                  ? "Messaging unavailable"
+                  : blocked
+                    ? "Unblock thread to send messages"
+                    : "Write a message..."
               }
               className="h-10 min-w-0 flex-1 rounded-md border border-border bg-card px-3 text-sm"
             />
-            <Button type="submit" disabled={busy || blocked || blockedByOther || !body.trim()}>
-              <Send className="h-4 w-4" />
-              Send
+            <Button
+              type="submit"
+              disabled={busy || blocked || blockedByOther || !body.trim()}
+            >
+              <Send className="h-4 w-4" aria-hidden="true" />
+              {busy ? "Sending..." : "Send"}
             </Button>
           </form>
         </CardContent>
