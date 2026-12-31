@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { HeroBangladeshMap } from "@/components/home/hero-bangladesh-map";
+import { useLocale } from "@/lib/i18n/locale-context";
 import {
   Award,
   BookOpen,
@@ -27,6 +28,21 @@ const TABS: {
 
 export function HeroShowcase() {
   const [active, setActive] = React.useState<TabKey>("plan");
+  const { locale } = useLocale();
+  const tabLabels: Record<TabKey, string> =
+    locale === "bn"
+      ? {
+          plan: "পরীক্ষার প্ল্যান",
+          assistant: "সহায়ক",
+          heatmap: "মানচিত্র",
+          impact: "অবদান",
+        }
+      : {
+          plan: "Exam Plan",
+          assistant: "Assistant",
+          heatmap: "Heatmap",
+          impact: "Impact",
+        };
 
   return (
     <div className="relative z-[4] mx-4 sm:mx-6">
@@ -70,9 +86,13 @@ export function HeroShowcase() {
       {/* Closed 4-sided rounded white tour frame matching the static floating card style */}
       <div className="flex flex-col gap-3 rounded-2xl border-2 border-[#0f1113] bg-white p-3 shadow-[4px_4px_0_#0f1113]">
         <div className="flex flex-col gap-1 px-1 pt-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6e7279] sm:flex-row sm:items-center sm:justify-between">
-          <span>Interactive sample preview</span>
+          <span>
+            {locale === "bn" ? "নমুনা প্রিভিউ" : "Interactive sample preview"}
+          </span>
           <span className="font-medium normal-case tracking-normal">
-            Fictional sample data — not from your account
+            {locale === "bn"
+              ? "কাল্পনিক নমুনা তথ্য — আপনার অ্যাকাউন্ট থেকে নয়"
+              : "Fictional sample data — not from your account"}
           </span>
         </div>
         {/* Segmented floating tile tablist */}
@@ -81,7 +101,7 @@ export function HeroShowcase() {
           role="tablist"
           aria-label="Product preview"
         >
-          {TABS.map(({ key, label, icon: Icon }) => {
+          {TABS.map(({ key, icon: Icon }) => {
             const isActive = active === key;
             return (
               <button
@@ -107,7 +127,7 @@ export function HeroShowcase() {
                 >
                   <Icon className="h-4 w-4" />
                 </span>
-                <span className="truncate">{label}</span>
+                <span className="truncate">{tabLabels[key]}</span>
               </button>
             );
           })}
