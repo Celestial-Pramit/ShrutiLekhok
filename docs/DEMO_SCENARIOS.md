@@ -32,3 +32,12 @@ Use adult-controlled synthetic accounts only in isolated browser profiles. Never
 | `2:15–2:35` | `/assistant` + `/policy` | Ask SSC limit in EN/BN, show review-pending notice & official PDF page 6 link; show safe refusal for unrelated homework question. |
 | `2:35–2:50` | `/heatmap` + `/scribe` | Show 64 privacy-suppressed illustrative districts (accessible table) and aggregate scribe impact card PNG export (zero PII). |
 | `2:50–3:00` | Closing | Closing slogan: *Every Voice Deserves to Be Written.* + credits. |
+
+
+## Judge-Ready Story Fixture (`supabase/demo/judge_story.sql`)
+- **Accounts (synthetic only):** Ayesha Rahman (`sl-student@example.com`), Tanvir Hasan (`sl-student2@example.com`), Nusrat Jahan (`sl-scribe@example.com`), Rafi Ahmed (`sl-backup@example.com`), Demo Administrator (`sl-admin@example.com`).
+- **Scenario A:** `HSC Final Examination 2027` — 3 upcoming Dhaka sessions (`+30/+30/+20 min`), Nusrat confirmed primary, Rafi backup pending, EN + BN messages.
+- **Scenario B:** `HSC Model Examination` — Tanvir's discovery plan with complete schedule for live matching/inviting.
+- **Scenario C:** `Previous SSC Examination` — archived historical plan with confirmed contribution and student-reported approval.
+- **Scenario D:** `HSC Backup & Replacement Demo` — disposable plan with an open synthetic moderation report for `/admin/reports`.
+- **Safety:** Guarded by `JUDGE_STORY_V1` idempotency check, scoped strictly to `sl-*@example.com`, zero deletions of ordinary user records. **Unapplied to shared Supabase.**

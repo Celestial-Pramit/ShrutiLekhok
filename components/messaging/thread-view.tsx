@@ -9,6 +9,7 @@ import {
   setThreadBlock,
 } from "@/app/actions/messages";
 import { reportMessage } from "@/app/actions/moderation";
+import { markThreadRead } from "@/app/actions/notifications";
 import { ContactRevealCard } from "@/components/messaging/contact-reveal-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -84,6 +85,28 @@ export function ThreadView({
       pendingScrollHeightRef.current = null;
     }
   }, [messages]);
+
+  React.useEffect(() => {
+    let active = true;
+    void markThreadRead(threadId).catch(() => {});
+
+    const poll = async () => {
+      if (!active || document.hidden || blocked) return;
+      const res = await listMessages({ threadId, pageOffset: 0 });
+      if (!active || !res.ok) return;
+      setMessages((prev) => mergeAndSortMessages(prev, res.data));
+      void markThreadRead(threadId).catch(() => {});
+    };
+
+    const timer = window.setInterval(() => {
+      void poll();
+    }, 20_000);
+
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [blocked, threadId]);
 
   async function handleRefresh() {
     setRefreshing(true);
@@ -360,19 +383,31 @@ export function ThreadView({
                   className={`flex ${m.mine ? "justify-end" : "justify-start"}`}
                 >
                   <div
-                    className={`max-w-[82%] space-y-1 rounded-lg border px-3.5 py-2.5 text-sm ${
+                    className={`max-w-[82%] space-y-1.5 rounded-xl border-2 border-[#0f1113] px-3.5 py-2.5 text-sm shadow-[2px_2px_0_#0f1113] ${
                       m.mine
-                        ? "border-primary/20 bg-primary/10 text-foreground"
-                        : "border-border bg-muted/60 text-foreground"
+                        ? "bg-[#1875ee] text-white"
+                        : "bg-[#fafbfe] text-[#0f1113]"
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
-                      <Badge variant="outline">
+                    <div
+                      className={`flex items-center justify-between gap-3 text-[11px] font-medium ${
+                        m.mine ? "text-white/85" : "text-muted-foreground"
+                      }`}
+                    >
+                      <span
+                        className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                          m.mine
+                            ? "border-white/40 bg-white/15 text-white"
+                            : "border-[#0f1113] bg-[#fef3c7] text-[#3c2b10]"
+                        }`}
+                      >
                         {m.mine ? "You" : counterpartName || "Participant"}
-                      </Badge>
+                      </span>
                       <span>{formatDateTimeBd(m.created_at)}</span>
                     </div>
-                    <p className="whitespace-pre-wrap break-words">{m.body}</p>
+                    <p className="whitespace-pre-wrap break-words leading-relaxed">
+                      {m.body}
+                    </p>
                     {!m.mine && (
                       <button
                         type="button"
@@ -420,7 +455,7 @@ export function ThreadView({
                     ? "Unblock thread to send messages"
                     : "Write a message..."
               }
-              className="h-10 min-w-0 flex-1 rounded-md border border-border bg-card px-3 text-sm"
+              className="h-10 min-w-0 flex-1 rounded-lg border-2 border-[#0f1113] bg-white px-3 text-sm font-medium text-[#0f1113] shadow-[2px_2px_0_#0f1113] placeholder:text-[#6e7279] focus:border-[#1875ee] focus:outline-none"
             />
             <Button
               type="submit"

@@ -68,7 +68,7 @@ export const VERIFIED_SOURCES: readonly VerifiedSource[] = [
     titleBn: "প্রতিবন্ধী ব্যক্তির অধিকার ও সুরক্ষা আইন, ২০১৩",
     publisher: "Ministry of Law (bdlaws.minlaw.gov.bd)",
     date: "2013",
-    url: "http://bdlaws.minlaw.gov.bd/act-1126.html",
+    url: "https://bdlaws.minlaw.gov.bd/act-1126.html",
     summary:
       "Referenced by Policy §3 (Reasonable Accommodation) and §12(1) (Suborna Nagorik ID). Note: portal occasionally loads slowly.",
     summaryBn:

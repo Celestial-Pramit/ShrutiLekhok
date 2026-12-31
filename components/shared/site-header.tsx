@@ -4,10 +4,14 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useFormStatus } from "react-dom";
-import { ChevronDown, LogOut, Menu, PenTool, X } from "lucide-react";
+import { BookOpen, ChevronDown, LogOut, Menu, PenTool, X } from "lucide-react";
+import { getMyUnreadCounts } from "@/app/actions/notifications";
 import { signOut } from "@/app/auth/actions";
+import { NotificationBell } from "@/components/shared/notification-bell";
 import type { ProfileSummary } from "@/lib/auth/session";
 import { formatRole, getInitials } from "@/lib/i18n/labels";
+import { UI_COPY, useLocale } from "@/lib/i18n/locale-context";
+import { formatUnreadBadge } from "@/lib/supabase/notifications-rpc";
 
 interface NavLink {
   href: string;
@@ -25,6 +29,7 @@ const STUDENT_LINKS: readonly NavLink[] = [
   { href: "/student", label: "My Exam Plans", matchPrefix: "/student" },
   { href: "/messages", label: "Messages", matchPrefix: "/messages" },
   { href: "/assistant", label: "Assistant", matchPrefix: "/assistant" },
+  { href: "/heatmap", label: "Heatmap", matchPrefix: "/heatmap" },
   { href: "/policy", label: "Policy", matchPrefix: "/policy" },
 ];
 
@@ -37,6 +42,7 @@ const SCRIBE_LINKS: readonly NavLink[] = [
   },
   { href: "/messages", label: "Messages", matchPrefix: "/messages" },
   { href: "/assistant", label: "Assistant", matchPrefix: "/assistant" },
+  { href: "/heatmap", label: "Heatmap", matchPrefix: "/heatmap" },
 ];
 
 const ADMIN_LINKS: readonly NavLink[] = [
@@ -47,6 +53,7 @@ const ADMIN_LINKS: readonly NavLink[] = [
   },
   { href: "/admin/reports", label: "Reports", matchPrefix: "/admin/reports" },
   { href: "/admin/audit", label: "Audit", matchPrefix: "/admin/audit" },
+  { href: "/heatmap", label: "Heatmap", matchPrefix: "/heatmap" },
   { href: "/policy", label: "Policy", matchPrefix: "/policy" },
 ];
 
@@ -115,9 +122,38 @@ export function SiteHeader({
   profile: ProfileSummary | null;
 }) {
   const pathname = usePathname() ?? "/";
+  const { locale, setLocale } = useLocale();
+  const t = UI_COPY[locale];
   const [openPath, setOpenPath] = React.useState<string | null>(null);
   const [menuPath, setMenuPath] = React.useState<string | null>(null);
+  const [unreadMessages, setUnreadMessages] = React.useState(0);
+  const [unreadNotifications, setUnreadNotifications] = React.useState(0);
   const menuRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    if (!profile) return;
+    let active = true;
+    const poll = async () => {
+      if (!active || document.hidden) return;
+      const res = await getMyUnreadCounts();
+      if (active && res.ok) {
+        setUnreadMessages(res.data.messages);
+        setUnreadNotifications(res.data.notifications);
+      }
+    };
+    void poll();
+    const timer = window.setInterval(() => {
+      void poll();
+    }, 30_000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [profile]);
+
+  const effectiveUnreadMessages = profile ? unreadMessages : 0;
+  const effectiveUnreadNotifications = profile ? unreadNotifications : 0;
+  const msgBadge = formatUnreadBadge(effectiveUnreadMessages);
 
   const open = openPath === pathname;
   const menuOpen = menuPath === pathname;
@@ -130,9 +166,32 @@ export function SiteHeader({
     setMenuPath(value ? pathname : null);
   };
 
-  const navLinks = getNavLinks(profile);
+  const navLinks = getNavLinks(profile).map((link) => {
+    const labelMap: Record<string, string> = {
+      "/policy": t.nav.policy,
+      "/heatmap": t.nav.heatmap,
+      "/privacy": t.nav.privacy,
+      "/student": t.nav.examPlans,
+      "/messages": t.nav.messages,
+      "/assistant": t.nav.assistant,
+      "/scribe": t.nav.invitations,
+      "/scribe/availability": t.nav.availability,
+      "/admin/verification": t.nav.verification,
+      "/admin/reports": t.nav.reports,
+      "/admin/audit": t.nav.audit,
+    };
+    return { ...link, label: labelMap[link.href] ?? link.label };
+  });
   const initials = profile ? getInitials(profile.displayName) : "";
-  const roleLabel = profile ? formatRole(profile.role) : "";
+  const roleLabel = profile
+    ? locale === "bn"
+      ? profile.role === "STUDENT"
+        ? "শিক্ষার্থী"
+        : profile.role === "SCRIBE"
+          ? "শ্রুতিলেখক"
+          : "প্রশাসক"
+      : formatRole(profile.role)
+    : "";
   const dashboardHref = profile ? getDashboardHref(profile) : "/";
   const profileHref = profile ? getProfileHref(profile) : null;
 
@@ -157,7 +216,7 @@ export function SiteHeader({
   }, [menuOpen]);
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border bg-white/85 backdrop-blur-lg backdrop-saturate-[1.8]">
+    <header className="sticky top-0 z-50 w-full border-b-2 border-[#0f1113] bg-white/95 backdrop-blur-lg">
       <div className="cw-frame flex min-h-[60px] items-center justify-between gap-4 px-4 sm:px-6">
         <div className="flex items-center gap-4">
           <Link
@@ -169,7 +228,7 @@ export function SiteHeader({
               <PenTool className="h-4 w-4" aria-hidden="true" />
             </span>
             <span className="font-display text-[17px] font-bold tracking-[-0.03em] text-foreground">
-              {profile?.role === "ADMIN" ? "Administration" : "ShrutiLekhok"}
+              {profile?.role === "ADMIN" ? t.adminBrand : t.brand}
             </span>
           </Link>
 
@@ -189,13 +248,21 @@ export function SiteHeader({
                   key={link.href}
                   href={link.href}
                   aria-current={active ? "page" : undefined}
-                  className={`rounded-[7px] px-2.5 py-1.5 text-[13.5px] font-medium transition-colors ${
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13.5px] font-bold transition-colors ${
                     active
-                      ? "bg-[#e8f2fe] text-[#1875ee]"
-                      : "text-muted-foreground hover:bg-[#f4f4f6] hover:text-foreground"
+                      ? "border-[1.5px] border-[#0f1113] bg-[#dbeafe] text-[#0f2459] shadow-[2px_2px_0_#0f1113]"
+                      : "border-[1.5px] border-transparent text-[#4b5563] hover:border-[#0f1113]/20 hover:bg-[#f4f6fa] hover:text-[#0f1113]"
                   }`}
                 >
                   {link.label}
+                  {link.href === "/messages" && msgBadge && (
+                    <span
+                      aria-label={`${unreadMessages} unread`}
+                      className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-[#1875ee] px-1 text-[10px] font-bold leading-[18px] text-white"
+                    >
+                      {msgBadge}
+                    </span>
+                  )}
                 </Link>
               );
             })}
@@ -203,16 +270,62 @@ export function SiteHeader({
         </div>
 
         {profile ? (
-          <div className="relative hidden items-center md:flex" ref={menuRef}>
+          <div className="relative hidden items-center gap-2 md:flex" ref={menuRef}>
+            <Link
+              href="/docs"
+              aria-current={pathname === "/docs" ? "page" : undefined}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-xl border-2 border-[#0f1113] px-2.5 text-xs font-bold shadow-[2px_2px_0_#0f1113] transition-colors ${
+                pathname === "/docs"
+                  ? "bg-[#dbeafe] text-[#0f2459]"
+                  : "bg-white text-[#0f1113] hover:bg-[#fef3c7]"
+              }`}
+            >
+              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{locale === "bn" ? "নির্দেশিকা" : "Documentation"}</span>
+            </Link>
+            <div
+              role="group"
+              aria-label="Language"
+              className="inline-flex rounded-xl border-2 border-[#0f1113] bg-white p-0.5 shadow-[2px_2px_0_#0f1113]"
+            >
+              <button
+                type="button"
+                onClick={() => setLocale("en")}
+                aria-pressed={locale === "en"}
+                className={`rounded-lg px-2 py-1 text-[11px] font-bold transition-colors ${
+                  locale === "en"
+                    ? "bg-[#1875ee] text-white"
+                    : "text-[#4b5563] hover:text-[#0f1113]"
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => setLocale("bn")}
+                aria-pressed={locale === "bn"}
+                className={`rounded-lg px-2 py-1 text-[11px] font-bold transition-colors ${
+                  locale === "bn"
+                    ? "bg-[#1875ee] text-white"
+                    : "text-[#4b5563] hover:text-[#0f1113]"
+                }`}
+              >
+                বাংলা
+              </button>
+            </div>
+            <NotificationBell
+              unreadCount={effectiveUnreadNotifications}
+              onCountChange={setUnreadNotifications}
+            />
             <button
               type="button"
               onClick={() => setMenuOpen((v) => !v)}
               aria-expanded={menuOpen}
               aria-haspopup="menu"
               aria-label={`Account menu for ${profile.displayName}`}
-              className="flex items-center gap-2.5 rounded-lg border border-border bg-white px-2.5 py-1.5 text-left transition-colors hover:bg-[#f6f6f8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1875ee]"
+              className="flex items-center gap-2.5 rounded-xl border-2 border-[#0f1113] bg-white px-2.5 py-1.5 text-left shadow-[2px_2px_0_#0f1113] transition-colors hover:bg-[#f4f6fa] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1875ee]"
             >
-              <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#e8f2fe] text-xs font-bold text-[#1875ee]">
+              <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border-[1.5px] border-[#0f1113] bg-[#1875ee] text-xs font-bold text-white">
                 {initials}
               </span>
               <span className="min-w-0 leading-tight">
@@ -235,7 +348,7 @@ export function SiteHeader({
               <div
                 role="menu"
                 aria-label="Account options"
-                className="absolute right-0 top-[calc(100%+8px)] w-56 overflow-hidden rounded-lg border border-border bg-white py-1.5 shadow-[0_18px_40px_-16px_rgba(16,24,40,0.22)]"
+                className="absolute right-0 top-[calc(100%+10px)] w-60 overflow-hidden rounded-xl border-2 border-[#0f1113] bg-white py-1.5 shadow-[4px_4px_0_#0f1113]"
               >
                 <div className="border-b border-border px-3.5 py-2.5">
                   <p className="truncate text-sm font-semibold text-foreground">
@@ -247,55 +360,55 @@ export function SiteHeader({
                   <Link
                     role="menuitem"
                     href={dashboardHref}
-                    className="block px-3.5 py-2 text-sm text-foreground hover:bg-[#f4f4f6]"
+                    className="block px-3.5 py-2 text-sm font-medium text-foreground hover:bg-[#f4f4f6]"
                   >
-                    My dashboard
+                    {t.menu.dashboard}
                   </Link>
                   {profileHref && (
                     <Link
                       role="menuitem"
                       href={profileHref}
-                      className="block px-3.5 py-2 text-sm text-foreground hover:bg-[#f4f4f6]"
+                      className="block px-3.5 py-2 text-sm font-medium text-foreground hover:bg-[#f4f4f6]"
                     >
-                      Profile &amp; contact
+                      {t.menu.profile}
                     </Link>
                   )}
                   <Link
                     role="menuitem"
                     href="/messages"
-                    className="block px-3.5 py-2 text-sm text-foreground hover:bg-[#f4f4f6]"
+                    className="block px-3.5 py-2 text-sm font-medium text-foreground hover:bg-[#f4f4f6]"
                   >
-                    Messages
+                    {t.menu.messages}
                   </Link>
                   <Link
                     role="menuitem"
                     href="/account"
-                    className="block px-3.5 py-2 text-sm text-foreground hover:bg-[#f4f4f6]"
+                    className="block px-3.5 py-2 text-sm font-medium text-foreground hover:bg-[#f4f4f6]"
                   >
-                    Account settings
+                    {t.menu.settings}
                   </Link>
                   <Link
                     role="menuitem"
                     href="/account/reports"
-                    className="block px-3.5 py-2 text-sm text-foreground hover:bg-[#f4f4f6]"
+                    className="block px-3.5 py-2 text-sm font-medium text-foreground hover:bg-[#f4f4f6]"
                   >
-                    My reports
+                    {t.menu.myReports}
                   </Link>
                 </div>
                 <div className="border-t border-border py-1">
                   <Link
                     role="menuitem"
                     href="/policy"
-                    className="block px-3.5 py-2 text-sm text-muted-foreground hover:bg-[#f4f4f6] hover:text-foreground"
+                    className="block px-3.5 py-2 text-sm font-medium text-muted-foreground hover:bg-[#f4f4f6] hover:text-foreground"
                   >
-                    Policy center
+                    {t.menu.policyCenter}
                   </Link>
                   <Link
                     role="menuitem"
                     href="/docs"
-                    className="block px-3.5 py-2 text-sm text-muted-foreground hover:bg-[#f4f4f6] hover:text-foreground"
+                    className="block px-3.5 py-2 text-sm font-medium text-muted-foreground hover:bg-[#f4f4f6] hover:text-foreground"
                   >
-                    Help &amp; documentation
+                    {t.menu.docs}
                   </Link>
                 </div>
                 <div className="border-t border-border pt-1">
@@ -309,29 +422,85 @@ export function SiteHeader({
         ) : (
           <div className="hidden items-center gap-2.5 md:flex">
             <Link
-              href="/auth/sign-in"
-              className="rounded-[7px] px-2.5 py-1.5 text-[13.5px] font-medium text-muted-foreground transition-colors hover:bg-[#f4f4f6] hover:text-foreground"
+              href="/docs"
+              aria-current={pathname === "/docs" ? "page" : undefined}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-xl border-2 border-[#0f1113] px-2.5 text-xs font-bold shadow-[2px_2px_0_#0f1113] transition-colors ${
+                pathname === "/docs"
+                  ? "bg-[#dbeafe] text-[#0f2459]"
+                  : "bg-white text-[#0f1113] hover:bg-[#fef3c7]"
+              }`}
             >
-              Sign in
+              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{locale === "bn" ? "নির্দেশিকা" : "Documentation"}</span>
+            </Link>
+            <div
+              role="group"
+              aria-label="Language"
+              className="inline-flex rounded-xl border-2 border-[#0f1113] bg-white p-0.5 shadow-[2px_2px_0_#0f1113]"
+            >
+              <button
+                type="button"
+                onClick={() => setLocale("en")}
+                aria-pressed={locale === "en"}
+                className={`rounded-lg px-2 py-1 text-[11px] font-bold transition-colors ${
+                  locale === "en"
+                    ? "bg-[#1875ee] text-white"
+                    : "text-[#4b5563] hover:text-[#0f1113]"
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => setLocale("bn")}
+                aria-pressed={locale === "bn"}
+                className={`rounded-lg px-2 py-1 text-[11px] font-bold transition-colors ${
+                  locale === "bn"
+                    ? "bg-[#1875ee] text-white"
+                    : "text-[#4b5563] hover:text-[#0f1113]"
+                }`}
+              >
+                বাংলা
+              </button>
+            </div>
+            <Link
+              href="/auth/sign-in"
+              className="rounded-[7px] px-2.5 py-1.5 text-[13.5px] font-bold text-[#4b5563] transition-colors hover:bg-[#f4f4f6] hover:text-[#0f1113]"
+            >
+              {t.nav.signIn}
             </Link>
             <Link
               href="/auth/sign-up"
-              className="cw-btn-primary inline-flex h-9 items-center justify-center rounded-md px-3.5 text-[13.5px]"
+              className="cw-btn-primary inline-flex h-9 items-center justify-center rounded-lg px-3.5 text-[13.5px]"
             >
-              Get started
+              {t.nav.getStarted}
             </Link>
           </div>
         )}
 
         <div className="flex items-center gap-2 md:hidden">
+          <button
+            type="button"
+            onClick={() => setLocale(locale === "en" ? "bn" : "en")}
+            aria-label={locale === "en" ? "Switch to Bangla" : "Switch to English"}
+            className="inline-flex h-9 items-center justify-center rounded-lg border-2 border-[#0f1113] bg-white px-2 text-xs font-bold text-[#0f1113] shadow-[2px_2px_0_#0f1113]"
+          >
+            {locale === "en" ? "বাংলা" : "EN"}
+          </button>
           {profile ? (
-            <Link
-              href={profileHref ?? dashboardHref}
-              aria-label={`${profile.displayName} (${roleLabel})`}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-[#e8f2fe] text-xs font-bold text-[#1875ee]"
-            >
-              {initials}
-            </Link>
+            <>
+              <NotificationBell
+              unreadCount={effectiveUnreadNotifications}
+              onCountChange={setUnreadNotifications}
+            />
+              <Link
+                href={profileHref ?? dashboardHref}
+                aria-label={`${profile.displayName} (${roleLabel})`}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-[#e8f2fe] text-xs font-bold text-[#1875ee]"
+              >
+                {initials}
+              </Link>
+            </>
           ) : (
             <Link
               href="/auth/sign-in"
@@ -346,7 +515,7 @@ export function SiteHeader({
             aria-expanded={open}
             aria-controls="mobile-nav"
             aria-label={open ? "Close menu" : "Open menu"}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-white text-foreground hover:bg-[#f4f4f6]"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border-2 border-[#0f1113] bg-white text-[#0f1113] shadow-[2px_2px_0_#0f1113] hover:bg-[#f4f6fa]"
           >
             {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
@@ -381,13 +550,18 @@ export function SiteHeader({
                   href={link.href}
                   aria-current={active ? "page" : undefined}
                   onClick={() => setOpen(false)}
-                  className={`rounded-md px-3 py-2.5 text-sm font-medium ${
+                  className={`flex items-center justify-between rounded-md px-3 py-2.5 text-sm font-medium ${
                     active
                       ? "bg-[#e8f2fe] text-[#1875ee]"
                       : "text-foreground hover:bg-[#f6f6f8]"
                   }`}
                 >
-                  {link.label}
+                  <span>{link.label}</span>
+                  {link.href === "/messages" && msgBadge && (
+                    <span className="inline-flex min-w-[20px] items-center justify-center rounded-full bg-[#1875ee] px-1.5 text-[11px] font-bold leading-[20px] text-white">
+                      {msgBadge}
+                    </span>
+                  )}
                 </Link>
               );
             })}
@@ -397,9 +571,17 @@ export function SiteHeader({
                 onClick={() => setOpen(false)}
                 className="rounded-md px-3 py-2.5 text-sm font-medium text-foreground hover:bg-[#f6f6f8]"
               >
-                Profile &amp; contact
+                {t.menu.profile}
               </Link>
             )}
+            <Link
+              href="/docs"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-2 rounded-md px-3 py-2.5 text-sm font-bold text-[#0f1113] hover:bg-[#fef3c7]"
+            >
+              <BookOpen className="h-4 w-4" aria-hidden="true" />
+              {locale === "bn" ? "নির্দেশিকা" : "Documentation"}
+            </Link>
           </nav>
 
           <div className="mt-4 flex flex-col gap-2 border-t border-border pt-4">

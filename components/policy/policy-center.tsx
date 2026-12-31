@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
   BookOpen,
@@ -16,15 +17,10 @@ import {
   XCircle,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { StyledSelect } from "@/components/ui/styled-select";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
+  OFFICIAL_RESOURCES,
   VERIFIED_SOURCES,
   type VerifiedSource,
 } from "@/config/official-resources";
@@ -41,6 +37,7 @@ import {
   suggestFaqs,
   type PolicyLocale,
 } from "@/lib/assistant/policy-faq";
+import { useLocale } from "@/lib/i18n/locale-context";
 
 const LEVEL_LABELS: Record<
   CandidateLevel | EducationLevel,
@@ -143,8 +140,16 @@ function SourceGroup({
   );
 }
 
+const BN_DIGITS = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
+
+function formatNumber(value: number | string, locale: PolicyLocale): string {
+  const str = String(value);
+  if (locale !== "bn") return str;
+  return str.replace(/\d/g, (d) => BN_DIGITS[Number(d)] ?? d);
+}
+
 export function PolicyCenter() {
-  const [locale, setLocale] = React.useState<PolicyLocale>("en");
+  const { locale } = useLocale();
   const [query, setQuery] = React.useState("");
   const [candidateLevel, setCandidateLevel] =
     React.useState<CandidateLevel>("SSC");
@@ -180,8 +185,70 @@ export function PolicyCenter() {
   const newsSources = VERIFIED_SOURCES.filter((s) => s.category === "news");
 
   return (
-    <div className="space-y-10">
-      {/* Compact language + draft status bar */}
+    <div className="space-y-8">
+      <header className="space-y-3 border-b border-border pb-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge>
+            {locale === "bn" ? "নীতিমালা কেন্দ্র" : "Policy Center"}
+          </Badge>
+          <Badge variant="outline">
+            {locale === "bn"
+              ? `বাংলাদেশ ২০২৫ · ${formatNumber(OFFICIAL_RESOURCES.policyDate, "bn")}`
+              : `BD 2025 · ${OFFICIAL_RESOURCES.policyDate}`}
+          </Badge>
+        </div>
+        <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+          {locale === "bn" ? "শ্রুতিলেখক নীতিমালা গাইড" : "Scribe Policy Guide"}
+        </h1>
+        <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
+          {locale === "bn" ? (
+            <>
+              শিক্ষাগত যোগ্যতার সীমা, অতিরিক্ত সময় এবং মূল নিয়মাবলী —{" "}
+              <span className="font-medium text-foreground">
+                পাবলিক ও শ্রেণি পরীক্ষায় শ্রুতিলেখক-এর সেবা গ্রহণ সংক্রান্ত নীতিমালা ২০২৫
+              </span>
+              । নিচে{" "}
+              <a
+                href="#sources"
+                className="font-medium text-primary underline underline-offset-2"
+              >
+                অফিশিয়াল তথ্যসূত্র দেখুন ↓
+              </a>
+            </>
+          ) : (
+            <>
+              Eligibility ceilings, extra time, and key rules —{" "}
+              <span className="font-medium text-foreground">
+                শ্রুতিলেখক নীতিমালা ২০২৫
+              </span>
+              . Check{" "}
+              <a
+                href="#sources"
+                className="font-medium text-primary underline underline-offset-2"
+              >
+                official sources ↓
+              </a>
+            </>
+          )}
+        </p>
+        <div className="flex flex-wrap gap-2.5 pt-1">
+          <a
+            href="#sources"
+            className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          >
+            {locale === "bn" ? "তথ্যসূত্র ও পিডিএফ ↓" : "Sources & PDF ↓"}
+          </a>
+          <Link
+            href="/assistant"
+            className="inline-flex h-9 items-center justify-center rounded-md border border-border bg-card px-3.5 text-sm font-medium text-foreground hover:bg-muted"
+          >
+            {locale === "bn" ? "এআই সহকারীকে জিজ্ঞাসা করুন" : "Ask AI Assistant"}
+          </Link>
+        </div>
+      </header>
+
+      <div className="space-y-10">
+      {/* Draft status bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex items-center gap-2 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-950">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-700" />
@@ -190,31 +257,6 @@ export function PolicyCenter() {
               ? "খসড়া সারসংক্ষেপ · মানব পর্যালোচনা বাকি (০/৪০)"
               : "Draft summary · Human review pending (0/40)"}
           </span>
-        </div>
-
-        <div
-          className="inline-flex rounded-md border border-border bg-card p-0.5"
-          role="group"
-          aria-label="Policy language"
-        >
-          <Button
-            size="sm"
-            variant={locale === "en" ? "default" : "ghost"}
-            onClick={() => setLocale("en")}
-            aria-pressed={locale === "en"}
-            className="h-8 px-3 text-xs"
-          >
-            English
-          </Button>
-          <Button
-            size="sm"
-            variant={locale === "bn" ? "default" : "ghost"}
-            onClick={() => setLocale("bn")}
-            aria-pressed={locale === "bn"}
-            className="h-8 px-3 text-xs"
-          >
-            বাংলা
-          </Button>
         </div>
       </div>
 
@@ -236,43 +278,35 @@ export function PolicyCenter() {
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="space-y-1 text-xs font-medium text-foreground">
-                <span>
+              <div className="block text-xs font-medium text-foreground">
+                <span className="mb-1.5 block">
                   {locale === "bn" ? "পরীক্ষার্থীর স্তর" : "Exam level"}
                 </span>
-                <select
+                <StyledSelect
+                  ariaLabel={locale === "bn" ? "পরীক্ষার্থীর স্তর" : "Exam level"}
                   value={candidateLevel}
-                  onChange={(e) =>
-                    setCandidateLevel(e.target.value as CandidateLevel)
-                  }
-                  className="h-10 w-full rounded-md border border-border bg-background px-2.5 text-sm font-normal text-foreground"
-                >
-                  {CANDIDATE_LEVELS.map((lvl) => (
-                    <option key={lvl} value={lvl}>
-                      {LEVEL_LABELS[lvl][locale]}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  onChange={(val) => setCandidateLevel(val as CandidateLevel)}
+                  options={CANDIDATE_LEVELS.map((lvl) => ({
+                    value: lvl,
+                    label: LEVEL_LABELS[lvl][locale],
+                  }))}
+                />
+              </div>
 
-              <label className="space-y-1 text-xs font-medium text-foreground">
-                <span>
+              <div className="block text-xs font-medium text-foreground">
+                <span className="mb-1.5 block">
                   {locale === "bn" ? "শ্রুতিলেখকের যোগ্যতা" : "Scribe level"}
                 </span>
-                <select
+                <StyledSelect
+                  ariaLabel={locale === "bn" ? "শ্রুতিলেখকের যোগ্যতা" : "Scribe level"}
                   value={scribeLevel}
-                  onChange={(e) =>
-                    setScribeLevel(e.target.value as EducationLevel)
-                  }
-                  className="h-10 w-full rounded-md border border-border bg-background px-2.5 text-sm font-normal text-foreground"
-                >
-                  {EDUCATION_LEVELS.map((lvl) => (
-                    <option key={lvl} value={lvl}>
-                      {LEVEL_LABELS[lvl][locale]}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  onChange={(val) => setScribeLevel(val as EducationLevel)}
+                  options={EDUCATION_LEVELS.map((lvl) => ({
+                    value: lvl,
+                    label: LEVEL_LABELS[lvl][locale],
+                  }))}
+                />
+              </div>
             </div>
 
             <div
@@ -333,8 +367,8 @@ export function PolicyCenter() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            <label className="block space-y-1 text-xs font-medium text-foreground">
-              <span>
+            <label className="block text-xs font-medium text-foreground">
+              <span className="mb-1.5 block">
                 {locale === "bn"
                   ? "পরীক্ষার সময় (মিনিট)"
                   : "Exam duration (minutes)"}
@@ -358,11 +392,12 @@ export function PolicyCenter() {
             <div className="flex items-baseline justify-between rounded-md border border-border bg-muted/50 px-3.5 py-2.5">
               <span className="text-xs text-muted-foreground">
                 {locale === "bn"
-                  ? `মোট: ${durationMinutes + extraMinutes} মি.`
+                  ? `মোট: ${formatNumber(durationMinutes + extraMinutes, "bn")} মি.`
                   : `Total: ${durationMinutes + extraMinutes} min`}
               </span>
               <span className="text-lg font-bold text-primary">
-                +{extraMinutes} {locale === "bn" ? "মিনিট" : "min"}
+                +{formatNumber(extraMinutes, locale)}{" "}
+                {locale === "bn" ? "মিনিট" : "min"}
               </span>
             </div>
           </CardContent>
@@ -376,7 +411,7 @@ export function PolicyCenter() {
             <BookOpen className="h-5 w-5 text-primary" aria-hidden="true" />
             <h2 className="text-xl font-semibold text-foreground">
               {locale === "bn"
-                ? `প্রশ্নোত্তর (${displayedTopics.length})`
+                ? `প্রশ্নোত্তর (${formatNumber(displayedTopics.length, "bn")})`
                 : `Quick FAQ (${displayedTopics.length})`}
             </h2>
           </div>
@@ -414,18 +449,10 @@ export function PolicyCenter() {
               <details key={topic.id} className="group">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3.5 text-sm font-medium text-foreground transition-colors hover:bg-muted/40">
                   <span>{topic.question}</span>
-                  <span className="flex shrink-0 items-center gap-2">
-                    <Badge
-                      variant="secondary"
-                      className="hidden text-[10px] sm:inline-flex"
-                    >
-                      {topic.section}
-                    </Badge>
-                    <ChevronDown
-                      className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180"
-                      aria-hidden="true"
-                    />
-                  </span>
+                  <ChevronDown
+                    className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+                    aria-hidden="true"
+                  />
                 </summary>
                 <div className="border-t border-border/60 bg-muted/20 px-4 py-3 text-sm leading-relaxed text-muted-foreground">
                   {topic.answer}
@@ -497,6 +524,7 @@ export function PolicyCenter() {
           locale={locale}
         />
       </section>
+      </div>
     </div>
   );
 }

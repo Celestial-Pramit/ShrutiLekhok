@@ -3,15 +3,15 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Archive, CalendarClock, CheckCircle2, ExternalLink } from "lucide-react";
+import { AlertTriangle, Archive, CalendarClock, CheckCircle2, ExternalLink, Loader2 } from "lucide-react";
 import { ApplicationReports } from "./application-reports";
 import { DecisionHistory } from "./decision-history";
 import { replaceNominatedScribe } from "@/app/actions/inbox";
 import { findEligibleScribes, performNominationAction } from "@/app/actions/nominations";
 import { archiveExamPlan, removeExamSession, updateExamPlan, upsertExamSession } from "@/app/actions/plans";
 import { reportAuthorityDecision, reportScribeHelp } from "@/app/actions/reporting";
-import { setChecklistItem, setPhaseComplete } from "@/app/actions/timeline";
 import { ContactRevealCard } from "@/components/messaging/contact-reveal-card";
+import { AgreementTimeline } from "@/components/shared/agreement-timeline";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -31,47 +31,81 @@ import {
   formatDistrictCode,
   formatInvitationStatus,
   formatLevel,
-  formatPhaseKey,
-  formatPhaseStatus,
   formatSlot,
 } from "@/lib/i18n/labels";
 import { parseBangladeshLocalToIso } from "@/lib/time/bangladesh";
-import type { CoordinationResult } from "@/lib/supabase/coordination-contracts";
+import { formatUnreadBadge } from "@/lib/supabase/notifications-rpc";
+import {
+  buildStudentCheckpoints,
+  countCompletedCheckpoints,
+} from "@/lib/timeline/checkpoints";
 import type { ExamPlanDetail } from "@/lib/validation/exam-plan";
 import type { StudentNominationItem } from "@/lib/validation/inbox";
 
 export interface PlanWorkspaceProps {
   initialPlan: ExamPlanDetail;
   initialNominations: StudentNominationItem[];
-  initialTimeline: CoordinationResult<"get_timeline">;
   progress: {
     done: number;
     required: number;
     milestone_date: string | null;
     reported_ready: boolean;
   } | null;
+  unreadByThread?: Record<string, number>;
 }
 
 export function PlanWorkspace({
   initialPlan,
   initialNominations,
-  initialTimeline,
   progress,
+  unreadByThread = {},
 }: PlanWorkspaceProps) {
   const router = useRouter();
   const [complete, setComplete] = React.useState(initialPlan.scheduleComplete);
   const [sessions, setSessions] = React.useState(initialPlan.sessions);
   const nominations = initialNominations;
-  const timeline = initialTimeline;
+  const checkpoints = React.useMemo(
+    () =>
+      buildStudentCheckpoints({
+        scheduleComplete: complete,
+        sessionCount: sessions.length,
+        submissionDate: initialPlan.submissionDate ?? null,
+        nominations,
+      }),
+    [complete, initialPlan.submissionDate, nominations, sessions.length],
+  );
+  const checkpointSummary = React.useMemo(
+    () => countCompletedCheckpoints(checkpoints),
+    [checkpoints],
+  );
   const [startLocal, setStartLocal] = React.useState("");
   const [endLocal, setEndLocal] = React.useState("");
   const [extraMins, setExtraMins] = React.useState(30);
   const [feedback, setFeedback] = React.useState<string | null>(null);
+  const startIsoPreview = startLocal ? parseBangladeshLocalToIso(startLocal) : null;
+  const endIsoPreview = endLocal ? parseBangladeshLocalToIso(endLocal) : null;
+  const sessionDateError = React.useMemo(() => {
+    if (!startLocal && !endLocal) return null;
+    if (startLocal && !startIsoPreview) {
+      return "Start date/time is invalid. Pick a valid Bangladesh time.";
+    }
+    if (endLocal && !endIsoPreview) {
+      return "End date/time is invalid. Pick a valid Bangladesh time.";
+    }
+    if (
+      startIsoPreview &&
+      endIsoPreview &&
+      Date.parse(endIsoPreview) <= Date.parse(startIsoPreview)
+    ) {
+      return "End time must be after the start time.";
+    }
+    return null;
+  }, [endIsoPreview, endLocal, startIsoPreview, startLocal]);
   const [reasons, setReasons] = React.useState<Record<string, string>>({});
   const [saving, setBusy] = React.useState(false);
   const [confirmArchive, setConfirmArchive] = React.useState(false);
   const [activeTab, setActiveTab] = React.useState<
-    "overview" | "schedule" | "scribes" | "application" | "checklist"
+    "overview" | "schedule" | "scribes" | "application" | "timeline"
   >("overview");
   const [refreshing, startRefresh] = React.useTransition();
   const busy = saving || refreshing;
@@ -82,18 +116,19 @@ export function PlanWorkspace({
       "schedule",
       "scribes",
       "application",
-      "checklist",
+      "timeline",
     ]);
     function syncFromHash() {
       const hash = window.location.hash.replace(/^#/, "");
-      if (validTabs.has(hash)) {
+      const normalized = hash === "checklist" ? "timeline" : hash;
+      if (validTabs.has(normalized)) {
         setActiveTab(
-          hash as
+          normalized as
             | "overview"
             | "schedule"
             | "scribes"
             | "application"
-            | "checklist",
+            | "timeline",
         );
       }
     }
@@ -103,7 +138,7 @@ export function PlanWorkspace({
   }, []);
 
   function selectTab(
-    tab: "overview" | "schedule" | "scribes" | "application" | "checklist",
+    tab: "overview" | "schedule" | "scribes" | "application" | "timeline",
   ) {
     setActiveTab(tab);
     if (typeof window !== "undefined") {
@@ -115,12 +150,8 @@ export function PlanWorkspace({
       );
     }
   }
-  const progressPct =
-    progress && progress.required > 0
-      ? Math.min(100, Math.round((progress.done / progress.required) * 100))
-      : 0;
   const showSection = (
-    section: "schedule" | "scribes" | "application" | "checklist",
+    section: "schedule" | "scribes" | "application" | "timeline",
   ) => activeTab === "overview" || activeTab === section;
   const hasActiveNominations = nominations.some(
     (n) => n.associationStatus === "CURRENT" && n.confirmationStatus !== "CANCELLED",
@@ -179,6 +210,10 @@ export function PlanWorkspace({
       setFeedback(
         "Enter valid start and end times in Bangladesh time (Asia/Dhaka).",
       );
+      return;
+    }
+    if (Date.parse(startAt) < Date.now() - 60_000) {
+      setFeedback("Start time cannot be in the past. Please choose an upcoming date.");
       return;
     }
     if (Date.parse(endAt) <= Date.parse(startAt)) {
@@ -286,22 +321,6 @@ export function PlanWorkspace({
     );
   }
 
-  async function handleToggleChecklist(itemId: string, done: boolean) {
-    setBusy(true);
-    setFeedback(null);
-    const res = await setChecklistItem({
-      planId: initialPlan.id,
-      itemId,
-      done,
-    });
-    setBusy(false);
-    if (!res.ok) {
-      setFeedback(res.error.message);
-      return;
-    }
-    startRefresh(() => router.refresh());
-  }
-
   async function handleArchivePlan() {
     setBusy(true);
     setFeedback(null);
@@ -315,22 +334,6 @@ export function PlanWorkspace({
     router.refresh();
   }
 
-  async function handleTogglePhase(phaseId: string, done: boolean) {
-    setBusy(true);
-    setFeedback(null);
-    const res = await setPhaseComplete({
-      planId: initialPlan.id,
-      phaseId,
-      done,
-    });
-    setBusy(false);
-    if (!res.ok) {
-      setFeedback(res.error.message);
-      return;
-    }
-    startRefresh(() => router.refresh());
-  }
-
   return (
     <div className="space-y-8">
       <header className="flex flex-wrap items-start justify-between gap-4">
@@ -340,11 +343,9 @@ export function PlanWorkspace({
             <Badge variant="outline">
               {formatDistrictCode(initialPlan.districtCode)}
             </Badge>
-            {progress && (
-              <Badge variant="secondary">
-                Checklist: {progress.done}/{progress.required}
-              </Badge>
-            )}
+            <Badge variant="secondary">
+              Agreement: {checkpointSummary.done}/{checkpointSummary.total}
+            </Badge>
             {progress?.reported_ready && (
               <Badge variant="secondary" className="gap-1 text-xs">
                 <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
@@ -464,43 +465,17 @@ export function PlanWorkspace({
         </p>
       )}
 
-      {progress && progress.required > 0 && (
-        <div className="space-y-2 rounded-lg border border-border bg-card p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <span className="font-medium text-foreground">
-              Preparation progress
-            </span>
-            <span className="text-xs font-medium text-muted-foreground">
-              {progress.done} of {progress.required} completed ({progressPct}%)
-            </span>
-          </div>
-          <div
-            role="progressbar"
-            aria-valuenow={progressPct}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label="Preparation checklist progress"
-            className="h-2 w-full overflow-hidden rounded-full bg-muted"
-          >
-            <div
-              className="h-full rounded-full bg-primary transition-all"
-              style={{ width: `${progressPct}%` }}
-            />
-          </div>
-        </div>
-      )}
-
       <nav
         aria-label="Plan workspace sections"
-        className="flex flex-wrap gap-1.5 border-b border-border pb-3"
+        className="flex flex-wrap gap-2 border-b-2 border-[#0f1113]/15 pb-3"
       >
         {(
           [
             ["overview", "Overview"],
+            ["timeline", `Timeline (${checkpointSummary.done}/${checkpointSummary.total})`],
             ["schedule", `Schedule (${sessions.length})`],
             ["scribes", `Scribes (${nominations.length})`],
             ["application", "Application"],
-            ["checklist", `Checklist (${timeline.length})`],
           ] as const
         ).map(([key, label]) => {
           const selected = activeTab === key;
@@ -510,10 +485,10 @@ export function PlanWorkspace({
               type="button"
               aria-current={selected ? "true" : undefined}
               onClick={() => selectTab(key)}
-              className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+              className={`rounded-lg px-3.5 py-1.5 text-sm font-bold transition-colors ${
                 selected
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  ? "border-2 border-[#0f1113] bg-[#1875ee] text-white shadow-[2px_2px_0_#0f1113]"
+                  : "border-2 border-transparent text-[#4b5563] hover:border-[#0f1113]/20 hover:bg-[#f4f6fa] hover:text-[#0f1113]"
               }`}
             >
               {label}
@@ -521,6 +496,14 @@ export function PlanWorkspace({
           );
         })}
       </nav>
+
+      {showSection("timeline") && (
+        <AgreementTimeline
+          checkpoints={checkpoints}
+          title="Scribe Agreement Timeline"
+          subtitle="Key milestones update automatically as you add sessions, invite scribes, confirm an agreement, and record decisions."
+        />
+      )}
 
       {progress?.milestone_date && (
         <div className="flex flex-wrap items-start gap-3 rounded-lg border border-border bg-muted/30 p-4 text-sm">
@@ -570,13 +553,13 @@ export function PlanWorkspace({
           Exam Sessions ({sessions.length})
         </h2>
         <Card>
-          <CardContent className="p-4">
+          <CardContent className="p-4 pt-4">
             <form
               onSubmit={handleAddSession}
               className="grid gap-3 sm:grid-cols-4"
             >
-              <label className="space-y-1 text-xs">
-                <span className="font-medium text-foreground">
+              <label className="space-y-1.5 text-xs">
+                <span className="font-bold text-[#0f1113]">
                   Start (BD time)
                 </span>
                 <input
@@ -584,11 +567,14 @@ export function PlanWorkspace({
                   required
                   value={startLocal}
                   onChange={(e) => setStartLocal(e.target.value)}
-                  className="h-9 w-full rounded-md border border-border bg-card px-2 text-sm"
+                  aria-invalid={Boolean(sessionDateError)}
+                  className={`h-10 w-full rounded-lg border-2 bg-white px-2.5 text-sm font-semibold text-[#0f1113] shadow-[2px_2px_0_#0f1113] focus:outline-none ${
+                    sessionDateError ? "border-destructive" : "border-[#0f1113] focus:border-[#1875ee]"
+                  }`}
                 />
               </label>
-              <label className="space-y-1 text-xs">
-                <span className="font-medium text-foreground">
+              <label className="space-y-1.5 text-xs">
+                <span className="font-bold text-[#0f1113]">
                   End (BD time)
                 </span>
                 <input
@@ -596,11 +582,14 @@ export function PlanWorkspace({
                   required
                   value={endLocal}
                   onChange={(e) => setEndLocal(e.target.value)}
-                  className="h-9 w-full rounded-md border border-border bg-card px-2 text-sm"
+                  aria-invalid={Boolean(sessionDateError)}
+                  className={`h-10 w-full rounded-lg border-2 bg-white px-2.5 text-sm font-semibold text-[#0f1113] shadow-[2px_2px_0_#0f1113] focus:outline-none ${
+                    sessionDateError ? "border-destructive" : "border-[#0f1113] focus:border-[#1875ee]"
+                  }`}
                 />
               </label>
-              <label className="space-y-1 text-xs">
-                <span className="font-medium text-foreground">
+              <label className="space-y-1.5 text-xs">
+                <span className="font-bold text-[#0f1113]">
                   Extra minutes
                 </span>
                 <input
@@ -609,14 +598,29 @@ export function PlanWorkspace({
                   max={240}
                   value={extraMins}
                   onChange={(e) => setExtraMins(Number(e.target.value) || 0)}
-                  className="h-9 w-full rounded-md border border-border bg-card px-2 text-sm"
+                  className="h-10 w-full rounded-lg border-2 border-[#0f1113] bg-white px-2.5 text-sm font-semibold text-[#0f1113] shadow-[2px_2px_0_#0f1113] focus:border-[#1875ee] focus:outline-none"
                 />
               </label>
               <div className="flex items-end">
-                <Button size="sm" type="submit" disabled={busy} className="w-full">
-                  Add Session
+                <Button
+                  size="sm"
+                  type="submit"
+                  disabled={busy || Boolean(sessionDateError)}
+                  className="h-10 w-full"
+                >
+                  {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+                  {busy ? "Adding..." : "Add Session"}
                 </Button>
               </div>
+              {sessionDateError && (
+                <p
+                  role="alert"
+                  className="col-span-full flex items-center gap-2 rounded-lg border-2 border-[#0f1113] bg-[#ffe4e6] px-3 py-2 text-xs font-bold text-[#881337] shadow-[2px_2px_0_#0f1113]"
+                >
+                  <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  {sessionDateError}
+                </p>
+              )}
             </form>
           </CardContent>
         </Card>
@@ -692,8 +696,15 @@ export function PlanWorkspace({
           <div className="grid gap-4 md:grid-cols-2">
             {nominations.map((n) => {
               const needsReason = ["APPROVED", "REJECTED"].includes(n.authorityStatus);
+              const unreadCount = n.conversationId
+                ? (unreadByThread[n.conversationId] ?? 0)
+                : 0;
+              const unreadBadge = formatUnreadBadge(unreadCount);
               return (
-                <Card key={n.nominationId}>
+                <Card
+                  key={n.nominationId}
+                  className={unreadBadge ? "bg-[#eff6ff]" : undefined}
+                >
                   <CardHeader className="pb-3">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge>{formatSlot(n.slot)}</Badge>
@@ -728,7 +739,10 @@ export function PlanWorkspace({
                               handleNominationOp(n.nominationId, "CONFIRM")
                             }
                           >
-                            Confirm Pair
+                            {busy && (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                            )}
+                            {busy ? "Confirming..." : "Confirm Pair"}
                           </Button>
                         )}
                       {n.confirmationStatus === "CONFIRMED" && (
@@ -744,9 +758,17 @@ export function PlanWorkspace({
                       {n.conversationId && (
                         <Link
                           href={`/messages/${n.conversationId}`}
-                          className="inline-flex h-9 items-center justify-center rounded-md border border-border bg-card px-3 text-sm font-medium text-foreground hover:bg-muted"
+                          className="cw-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-sm"
                         >
-                          Messages
+                          <span>Messages</span>
+                          {unreadBadge && (
+                            <span
+                              aria-label={`${unreadCount} unread messages`}
+                              className="inline-flex min-w-[18px] items-center justify-center rounded-full border border-[#0f1113] bg-[#1875ee] px-1 text-[10px] font-bold leading-[16px] text-white"
+                            >
+                              {unreadBadge}
+                            </span>
+                          )}
                         </Link>
                       )}
                       {complete && n.confirmationStatus !== "CANCELLED" && (
@@ -878,87 +900,6 @@ export function PlanWorkspace({
       </>
       )}
 
-      {showSection("checklist") && (
-      <section className="space-y-4">
-        <h2 className="text-lg font-semibold text-foreground">
-          Preparation Timeline
-        </h2>
-        {timeline.length === 0 ? (
-          <Card>
-            <CardContent className="p-6 text-sm text-muted-foreground">
-              Timeline phases will appear once initialized for this plan.
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="space-y-4">
-            {timeline.map((phase) => (
-              <Card key={phase.id}>
-                <CardHeader className="pb-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <CardTitle className="text-base">
-                        {phase.position}. {formatPhaseKey(phase.phase_key)}
-                      </CardTitle>
-                      <CardDescription>
-                        Status: {formatPhaseStatus(phase.status)}
-                      </CardDescription>
-                    </div>
-                    <Button
-                      size="sm"
-                      variant={
-                        phase.status === "COMPLETED" ? "outline" : "secondary"
-                      }
-                      disabled={busy || (phase.status !== "COMPLETED" && phase.items.some(
-                        item => item.is_required && item.is_applicable && (!item.completed_at || item.needs_review)
-                      ))}
-                      onClick={() =>
-                        handleTogglePhase(
-                          phase.id,
-                          phase.status !== "COMPLETED",
-                        )
-                      }
-                    >
-                      {phase.status === "COMPLETED"
-                        ? "Reopen Phase"
-                        : "Mark Complete"}
-                    </Button>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  {phase.items.map((item) => {
-                    const checked = Boolean(item.completed_at) && !item.needs_review;
-                    return (
-                      <label
-                        key={item.id}
-                        className="flex items-start gap-2.5 text-sm"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          disabled={busy}
-                          onChange={(e) =>
-                            handleToggleChecklist(item.id, e.target.checked)
-                          }
-                          className="mt-1"
-                        />
-                        <span className="text-foreground">
-                          {item.label_snapshot}
-                          {item.needs_review && (
-                            <Badge variant="outline" className="ml-2">
-                              Needs review
-                            </Badge>
-                          )}
-                        </span>
-                      </label>
-                    );
-                  })}
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
-      </section>
-      )}
     </div>
   );
 }

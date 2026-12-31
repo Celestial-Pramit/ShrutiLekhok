@@ -27,6 +27,15 @@ export async function updateSession(request: NextRequest) {
     return response;
   }
 
+  // Fast path: skip remote auth.getUser() on public routes when no Supabase auth
+  // cookies exist, avoiding unnecessary cross-network round-trips for guests.
+  const hasAuthCookie = request.cookies
+    .getAll()
+    .some((c) => c.name.startsWith("sb-"));
+  if (!hasAuthCookie && !isProtectedPath(pathname)) {
+    return response;
+  }
+
   const supabase = createServerClient<Database>(
     env.NEXT_PUBLIC_SUPABASE_URL,
     env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
