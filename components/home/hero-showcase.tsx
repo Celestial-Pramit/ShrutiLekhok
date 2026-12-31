@@ -67,8 +67,8 @@ export function HeroShowcase() {
         </span>
       </div>
 
-      {/* Closed 4-sided rounded white tour frame matching Chatwoot's exact card */}
-      <div className="flex flex-col gap-3 rounded-lg bg-white p-3 shadow-[inset_0_0_0_1px_#E4E5E9,0_12px_36px_-18px_rgba(15,36,89,0.16)]">
+      {/* Closed 4-sided rounded white tour frame matching the static floating card style */}
+      <div className="flex flex-col gap-3 rounded-2xl border-2 border-[#0f1113] bg-white p-3 shadow-[4px_4px_0_#0f1113]">
         <div className="flex flex-col gap-1 px-1 pt-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6e7279] sm:flex-row sm:items-center sm:justify-between">
           <span>Interactive sample preview</span>
           <span className="font-medium normal-case tracking-normal">

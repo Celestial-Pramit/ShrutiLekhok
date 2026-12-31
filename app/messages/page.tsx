@@ -49,7 +49,7 @@ export default async function MessagesInboxPage() {
         </div>
         <Link
           href={dashboardHref}
-          className="inline-flex h-9 items-center justify-center rounded-md border border-border bg-card px-3 text-sm font-medium text-foreground hover:bg-muted"
+          className="cw-btn-secondary inline-flex h-9 items-center justify-center rounded-lg px-3.5 text-sm"
         >
           Back to dashboard
         </Link>
@@ -104,10 +104,22 @@ export default async function MessagesInboxPage() {
               <Link
                 key={conv.thread}
                 href={`/messages/${conv.thread}`}
-                className="group block rounded-lg border border-border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-muted/30"
+                className="sl-card group block p-4 transition-colors hover:bg-[#f4f8ff]"
               >
                 <div className="flex items-center justify-between gap-4">
-                  <div className="min-w-0 space-y-1.5">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span
+                      className={`sl-icon-tile mt-0.5 h-10 w-10 shrink-0 text-white ${
+                        conv.slot === "BACKUP"
+                          ? "bg-[#7e5bdc]"
+                          : index % 2 === 0
+                            ? "bg-[#1875ee]"
+                            : "bg-[#12946a]"
+                      }`}
+                    >
+                      <MessageSquareText className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-foreground group-hover:text-primary">
                         {title}
@@ -156,6 +168,7 @@ export default async function MessagesInboxPage() {
                         : ""}{" "}
                       · Bangladesh time
                     </p>
+                  </div>
                   </div>
                   <ArrowRight
                     className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"

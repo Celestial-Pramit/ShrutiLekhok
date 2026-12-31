@@ -11,7 +11,7 @@ const errors = new Map([
   ["registration", "Could not register. Check your details and try again."],
   ["auth_callback", "This link could not be verified. Request a new email."],
 ]);
-const field = "mt-1 block w-full rounded-md border border-border bg-background p-3";
+const field = "mt-1.5 block w-full rounded-lg border-2 border-[#0f1113] bg-white p-3 text-sm font-medium text-[#0f1113] shadow-[2px_2px_0_#0f1113] placeholder:text-[#6e7279] focus:border-[#1875ee] focus:outline-none";
 
 export async function AuthForm({ register, searchParams }: {
   register: boolean;
@@ -30,8 +30,22 @@ export async function AuthForm({ register, searchParams }: {
   const requestedRole = query.role === "SCRIBE" ? "SCRIBE" : "STUDENT";
   const quickRoles = register ? [] : getDemoQuickRoles();
   return (
-    <section className="mx-auto max-w-md rounded-xl border border-border bg-card p-6">
-      <h1 className="text-2xl font-bold">{title}</h1>
+    <section className="mx-auto max-w-md rounded-2xl border-2 border-[#0f1113] bg-white p-6 shadow-[4px_4px_0_#0f1113] sm:p-7">
+      <div className="flex items-center gap-3">
+        <span className="sl-icon-tile h-10 w-10 bg-[#1875ee] text-white">
+          <span className="text-base font-extrabold leading-none">S</span>
+        </span>
+        <div>
+          <h1 className="font-display text-2xl font-extrabold tracking-[-0.03em] text-[#0f1113]">
+            {title}
+          </h1>
+          <p className="text-xs font-medium text-muted-foreground">
+            {register
+              ? "Join students and volunteer scribes across Bangladesh."
+              : "Welcome back to your private coordination workspace."}
+          </p>
+        </div>
+      </div>
       {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
       {query.check === "email" && <p role="status">Check your inbox for a confirmation link.</p>}
       <form action={register ? signUp : signIn} className="my-5 grid gap-4">
@@ -43,7 +57,7 @@ export async function AuthForm({ register, searchParams }: {
               How would you like to use ShrutiLekhok?
             </legend>
             <div className="grid gap-2.5 sm:grid-cols-2">
-              <label className="flex cursor-pointer flex-col gap-1 rounded-lg border border-border bg-background p-3.5 text-left transition-colors hover:bg-muted/60 has-[:checked]:border-primary has-[:checked]:bg-primary/5">
+              <label className="flex cursor-pointer flex-col gap-1 rounded-xl border-2 border-[#0f1113]/25 bg-[#fafbfe] p-3.5 text-left transition-colors hover:border-[#0f1113] has-[:checked]:border-[#0f1113] has-[:checked]:bg-[#dbeafe] has-[:checked]:shadow-[2px_2px_0_#0f1113]">
                 <span className="flex items-center gap-2 text-sm font-semibold text-foreground">
                   <input
                     type="radio"
@@ -61,7 +75,7 @@ export async function AuthForm({ register, searchParams }: {
                   Student
                 </span>
               </label>
-              <label className="flex cursor-pointer flex-col gap-1 rounded-lg border border-border bg-background p-3.5 text-left transition-colors hover:bg-muted/60 has-[:checked]:border-primary has-[:checked]:bg-primary/5">
+              <label className="flex cursor-pointer flex-col gap-1 rounded-xl border-2 border-[#0f1113]/25 bg-[#fafbfe] p-3.5 text-left transition-colors hover:border-[#0f1113] has-[:checked]:border-[#0f1113] has-[:checked]:bg-[#d1fae5] has-[:checked]:shadow-[2px_2px_0_#0f1113]">
                 <span className="flex items-center gap-2 text-sm font-semibold text-foreground">
                   <input
                     type="radio"
@@ -92,9 +106,9 @@ export async function AuthForm({ register, searchParams }: {
             autoComplete={register ? "new-password" : "current-password"}
           />
         </label>
-        <button className="rounded-md bg-primary p-3 font-semibold text-primary-foreground">{title}</button>
+        <button className="cw-btn-primary rounded-lg p-3 text-sm">{title}</button>
       </form>
-      <Link className="underline" href={register ? "/auth/sign-in" : "/auth/sign-up"}>
+      <Link className="text-sm font-bold text-[#1875ee] underline underline-offset-4 hover:text-[#0f2459]" href={register ? "/auth/sign-in" : "/auth/sign-up"}>
         {register ? "Already registered? Sign in" : "Create an account"}
       </Link>
 
@@ -123,10 +137,22 @@ export async function AuthForm({ register, searchParams }: {
                   {nextPath && <input type="hidden" name="next" value={nextPath} />}
                   <button
                     type="submit"
-                    className="flex h-full w-full flex-col items-start justify-center rounded-md border border-border bg-muted/50 px-3 py-2 text-left text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                    className="flex h-full w-full flex-col items-start justify-center rounded-xl border-2 border-[#0f1113] bg-[#fafbfe] px-3 py-2.5 text-left text-xs font-medium text-[#0f1113] shadow-[2px_2px_0_#0f1113] transition-colors hover:bg-[#dbeafe]"
                   >
-                    <span className="block font-semibold">{role.label}</span>
-                    <span className="block truncate text-[11px] font-normal text-muted-foreground">
+                    <span className="flex items-center gap-1.5 font-bold">
+                      <span
+                        className={`inline-block h-2.5 w-2.5 rounded-full border border-[#0f1113] ${
+                          role.key.includes("ADMIN")
+                            ? "bg-[#7e5bdc]"
+                            : role.key.includes("SCRIBE") || role.key.includes("BACKUP")
+                              ? "bg-[#12946a]"
+                              : "bg-[#1875ee]"
+                        }`}
+                        aria-hidden="true"
+                      />
+                      {role.label}
+                    </span>
+                    <span className="mt-0.5 block truncate pl-4 text-[11px] font-medium text-muted-foreground">
                       {role.email}
                     </span>
                   </button>

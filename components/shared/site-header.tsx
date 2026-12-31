@@ -187,7 +187,7 @@ export function SiteHeader({
   }, [menuOpen]);
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border bg-white/85 backdrop-blur-lg backdrop-saturate-[1.8]">
+    <header className="sticky top-0 z-50 w-full border-b-2 border-[#0f1113] bg-white/95 backdrop-blur-lg">
       <div className="cw-frame flex min-h-[60px] items-center justify-between gap-4 px-4 sm:px-6">
         <div className="flex items-center gap-4">
           <Link
@@ -219,10 +219,10 @@ export function SiteHeader({
                   key={link.href}
                   href={link.href}
                   aria-current={active ? "page" : undefined}
-                  className={`inline-flex items-center gap-1.5 rounded-[7px] px-2.5 py-1.5 text-[13.5px] font-medium transition-colors ${
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13.5px] font-bold transition-colors ${
                     active
-                      ? "bg-[#e8f2fe] text-[#1875ee]"
-                      : "text-muted-foreground hover:bg-[#f4f4f6] hover:text-foreground"
+                      ? "border-[1.5px] border-[#0f1113] bg-[#dbeafe] text-[#0f2459] shadow-[2px_2px_0_#0f1113]"
+                      : "border-[1.5px] border-transparent text-[#4b5563] hover:border-[#0f1113]/20 hover:bg-[#f4f6fa] hover:text-[#0f1113]"
                   }`}
                 >
                   {link.label}
@@ -252,9 +252,9 @@ export function SiteHeader({
               aria-expanded={menuOpen}
               aria-haspopup="menu"
               aria-label={`Account menu for ${profile.displayName}`}
-              className="flex items-center gap-2.5 rounded-lg border border-border bg-white px-2.5 py-1.5 text-left transition-colors hover:bg-[#f6f6f8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1875ee]"
+              className="flex items-center gap-2.5 rounded-xl border-2 border-[#0f1113] bg-white px-2.5 py-1.5 text-left shadow-[2px_2px_0_#0f1113] transition-colors hover:bg-[#f4f6fa] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1875ee]"
             >
-              <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#e8f2fe] text-xs font-bold text-[#1875ee]">
+              <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border-[1.5px] border-[#0f1113] bg-[#1875ee] text-xs font-bold text-white">
                 {initials}
               </span>
               <span className="min-w-0 leading-tight">
@@ -277,7 +277,7 @@ export function SiteHeader({
               <div
                 role="menu"
                 aria-label="Account options"
-                className="absolute right-0 top-[calc(100%+8px)] w-56 overflow-hidden rounded-lg border border-border bg-white py-1.5 shadow-[0_18px_40px_-16px_rgba(16,24,40,0.22)]"
+                className="absolute right-0 top-[calc(100%+10px)] w-60 overflow-hidden rounded-xl border-2 border-[#0f1113] bg-white py-1.5 shadow-[4px_4px_0_#0f1113]"
               >
                 <div className="border-b border-border px-3.5 py-2.5">
                   <p className="truncate text-sm font-semibold text-foreground">
@@ -394,7 +394,7 @@ export function SiteHeader({
             aria-expanded={open}
             aria-controls="mobile-nav"
             aria-label={open ? "Close menu" : "Open menu"}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-white text-foreground hover:bg-[#f4f4f6]"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border-2 border-[#0f1113] bg-white text-[#0f1113] shadow-[2px_2px_0_#0f1113] hover:bg-[#f4f6fa]"
           >
             {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>

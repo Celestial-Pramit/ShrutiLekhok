@@ -75,7 +75,7 @@ export default async function RootLayout({
 
         <MainContainer>{children}</MainContainer>
 
-        <footer className="border-t border-border bg-white">
+        <footer className="border-t-2 border-[#0f1113] bg-[#fafbfe]">
           <div className="cw-frame px-4 py-12 sm:px-6">
             <div className="grid gap-8 md:grid-cols-[minmax(220px,1.4fr)_1fr_1fr_1fr]">
               <div className="space-y-3">
@@ -86,9 +86,9 @@ export default async function RootLayout({
                   Every Voice Deserves to Be Written. Policy-aware scribe
                   coordination for public and class examinations in Bangladesh.
                 </p>
-                <div className="inline-flex items-center gap-2 rounded-full border border-border bg-[#fcfcfd] px-3 py-1 text-xs font-medium text-foreground">
+                <div className="inline-flex items-center gap-2 rounded-full border-2 border-[#0f1113] bg-white px-3 py-1 text-xs font-bold text-[#0f1113] shadow-[2px_2px_0_#0f1113]">
                   <span
-                    className="h-2 w-2 rounded-full bg-[#12946a]"
+                    className="h-2.5 w-2.5 rounded-full border border-[#0f1113] bg-[#12946a]"
                     aria-hidden="true"
                   />
                   SDG 10 · Target 10.2

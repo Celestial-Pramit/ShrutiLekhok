@@ -389,58 +389,96 @@ export default async function HomePage() {
               <div className="flex flex-wrap gap-3">
                 <Link
                   href="/docs"
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-[#0f1113] px-4 text-sm font-semibold text-white hover:bg-[#1c2024]"
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border-2 border-[#0f1113] bg-[#0f1113] px-4 text-sm font-bold text-white shadow-[2px_2px_0_#3c2b10] hover:bg-[#1c2024]"
                 >
                   <MessageSquareText className="h-4 w-4" />
                   Read Docs
                 </Link>
                 <Link
                   href="/privacy"
-                  className="inline-flex h-10 items-center justify-center rounded-md border border-[#3c2b10]/25 bg-[#fff6dc] px-4 text-sm font-semibold text-[#3c2b10] hover:bg-white"
+                  className="inline-flex h-10 items-center justify-center rounded-lg border-2 border-[#0f1113] bg-white px-4 text-sm font-bold text-[#0f1113] shadow-[2px_2px_0_#0f1113] hover:bg-[#fff6dc]"
                 >
                   Privacy Policy
                 </Link>
               </div>
 
-              <div className="grid max-w-md grid-cols-2 gap-px overflow-hidden rounded-md border border-[#3c2b10]/20 bg-[#3c2b10]/20 pt-0 text-[#3c2b10]">
-                <div className="bg-[#ffcb47] p-3.5">
-                  <p className="font-display text-xl font-bold">64</p>
-                  <p className="text-[11px] font-medium opacity-80">
+              <div className="grid max-w-md grid-cols-2 gap-3 text-[#0f1113]">
+                <div className="rounded-xl border-2 border-[#0f1113] bg-white p-3.5 shadow-[3px_3px_0_#0f1113]">
+                  <p className="font-display text-xl font-extrabold">64</p>
+                  <p className="text-[11px] font-semibold text-[#4b5563]">
                     Districts covered
                   </p>
                 </div>
-                <div className="bg-[#ffcb47] p-3.5">
-                  <p className="font-display text-xl font-bold">RLS</p>
-                  <p className="text-[11px] font-medium opacity-80">
-                    Unit &amp; integration tested
+                <div className="rounded-xl border-2 border-[#0f1113] bg-white p-3.5 shadow-[3px_3px_0_#0f1113]">
+                  <p className="font-display text-xl font-extrabold">Private</p>
+                  <p className="text-[11px] font-semibold text-[#4b5563]">
+                    By-design isolation
                   </p>
                 </div>
-                <div className="bg-[#ffcb47] p-3.5">
-                  <p className="font-display text-xl font-bold">HTTP 401</p>
-                  <p className="text-[11px] font-medium opacity-80">
-                    Anon private data blocked
+                <div className="rounded-xl border-2 border-[#0f1113] bg-white p-3.5 shadow-[3px_3px_0_#0f1113]">
+                  <p className="font-display text-xl font-extrabold">Consent</p>
+                  <p className="text-[11px] font-semibold text-[#4b5563]">
+                    Required before reveal
                   </p>
                 </div>
-                <div className="bg-[#ffcb47] p-3.5">
-                  <p className="font-display text-xl font-bold">2025</p>
-                  <p className="text-[11px] font-medium opacity-80">
+                <div className="rounded-xl border-2 border-[#0f1113] bg-white p-3.5 shadow-[3px_3px_0_#0f1113]">
+                  <p className="font-display text-xl font-extrabold">2025</p>
+                  <p className="text-[11px] font-semibold text-[#4b5563]">
                     Official policy reference
                   </p>
                 </div>
               </div>
             </div>
 
-            <div className="rounded-lg bg-[#0f1113] p-5 font-mono text-xs leading-relaxed text-[#e5e7eb] shadow-[4px_4px_0_rgba(60,43,16,0.25)]">
-              <p className="text-[#ffd98a]">$ npm run test:integration</p>
-              <p className="mt-2 text-[#86efac]">PASS Auth health HTTP 200</p>
-              <p className="text-[#86efac]">PASS district_bands: 64 rows</p>
-              <p className="text-[#86efac]">PASS anon profiles: HTTP 401</p>
-              <p className="text-[#86efac]">
-                PASS anon reveal_contact: HTTP 401
-              </p>
-              <p className="mt-2 text-[#9ca3af]">
-                See docs/TEST_RESULTS.md for latest verified suite results
-              </p>
+            <div className="sl-card space-y-3.5 p-5 sm:p-6">
+              <div className="flex items-center gap-2.5 border-b-2 border-[#0f1113]/10 pb-3">
+                <span className="sl-icon-tile h-8 w-8 bg-[#12946a] text-white">
+                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="font-display text-sm font-extrabold text-[#0f1113]">
+                    Built-in Safety Promises
+                  </p>
+                  <p className="text-[11px] font-medium text-muted-foreground">
+                    Enforced automatically for every student &amp; volunteer
+                  </p>
+                </div>
+              </div>
+
+              <ul className="space-y-2.5 text-sm text-[#1c2024]">
+                <li className="flex items-start gap-2.5">
+                  <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-[#0f1113] bg-[#dbeafe] text-[#0f2459]">
+                    <Lock className="h-3 w-3" aria-hidden="true" />
+                  </span>
+                  <span>
+                    <strong className="font-bold">Zero public directories</strong> — student requests and phone numbers stay hidden until both sides confirm.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-[#0f1113] bg-[#d1fae5] text-[#0b3527]">
+                    <MapPin className="h-3 w-3" aria-hidden="true" />
+                  </span>
+                  <span>
+                    <strong className="font-bold">Privacy-protected heatmap</strong> — small district counts are always suppressed to protect identity.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-[#0f1113] bg-[#ede9fe] text-[#2c1d52]">
+                    <Sparkles className="h-3 w-3" aria-hidden="true" />
+                  </span>
+                  <span>
+                    <strong className="font-bold">Grounded bilingual assistant</strong> — filters out personal IDs and unverified policy claims automatically.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-[#0f1113] bg-[#fef3c7] text-[#3c2b10]">
+                    <BookOpen className="h-3 w-3" aria-hidden="true" />
+                  </span>
+                  <span>
+                    <strong className="font-bold">Transparent policy status</strong> — draft summaries stay clearly labeled until official human review.
+                  </span>
+                </li>
+              </ul>
             </div>
           </div>
         </div>

@@ -101,7 +101,7 @@ export function NotificationBell({
             ? `Notifications (${unreadCount} unread)`
             : "Notifications"
         }
-        className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-white text-foreground transition-colors hover:bg-[#f4f4f6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1875ee]"
+        className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border-2 border-[#0f1113] bg-white text-[#0f1113] shadow-[2px_2px_0_#0f1113] transition-colors hover:bg-[#fef3c7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1875ee]"
       >
         <Bell className="h-4 w-4" aria-hidden="true" />
         {badge && (
@@ -118,7 +118,7 @@ export function NotificationBell({
         <div
           role="menu"
           aria-label="Notifications"
-          className="absolute right-0 top-[calc(100%+8px)] z-50 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border border-border bg-white shadow-[0_18px_40px_-16px_rgba(16,24,40,0.22)]"
+          className="absolute right-0 top-[calc(100%+10px)] z-50 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border-2 border-[#0f1113] bg-white shadow-[4px_4px_0_#0f1113]"
         >
           <div className="flex items-center justify-between border-b border-border px-3.5 py-2.5">
             <span className="text-sm font-semibold text-foreground">

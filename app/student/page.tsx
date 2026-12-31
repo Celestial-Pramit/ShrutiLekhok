@@ -83,13 +83,13 @@ export default async function StudentHomePage() {
         <div className="flex flex-wrap gap-2">
           <Link
             href="/student/profile"
-            className="inline-flex h-10 items-center justify-center rounded-md border border-border bg-card px-3.5 text-sm font-medium text-foreground hover:bg-muted"
+            className="cw-btn-secondary inline-flex h-10 items-center justify-center rounded-lg px-3.5 text-sm"
           >
             Profile &amp; Contact
           </Link>
           <Link
             href="/student/plans/new"
-            className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+            className="cw-btn-primary inline-flex h-10 items-center justify-center rounded-lg px-4 text-sm"
           >
             + New exam plan
           </Link>
@@ -117,15 +117,15 @@ export default async function StudentHomePage() {
           className="grid gap-3 sm:grid-cols-3"
         >
           <Card>
-            <CardContent className="flex items-center gap-3 p-4">
-              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#e8f2fe] text-[#1875ee]">
+            <CardContent className="flex items-center gap-3.5 p-4 pt-4">
+              <span className="sl-icon-tile h-11 w-11 shrink-0 bg-[#1875ee] text-white">
                 <ClipboardList className="h-5 w-5" aria-hidden="true" />
               </span>
               <div>
-                <p className="text-xs font-medium text-muted-foreground">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                   Active plans
                 </p>
-                <p className="font-display text-2xl font-bold text-foreground">
+                <p className="font-display text-2xl font-extrabold text-[#0f1113]">
                   {plans.length}
                 </p>
               </div>
@@ -133,15 +133,15 @@ export default async function StudentHomePage() {
           </Card>
 
           <Card>
-            <CardContent className="flex items-center gap-3 p-4">
-              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#e6f7f1] text-[#12946a]">
+            <CardContent className="flex items-center gap-3.5 p-4 pt-4">
+              <span className="sl-icon-tile h-11 w-11 shrink-0 bg-[#12946a] text-white">
                 <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
               </span>
               <div>
-                <p className="text-xs font-medium text-muted-foreground">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                   {hasAnyNominationData ? "Confirmed scribes" : "Schedule ready"}
                 </p>
-                <p className="font-display text-2xl font-bold text-foreground">
+                <p className="font-display text-2xl font-extrabold text-[#0f1113]">
                   {hasAnyNominationData
                     ? confirmedCount
                     : plans.filter((p) => p.scheduleComplete).length}
@@ -151,15 +151,15 @@ export default async function StudentHomePage() {
           </Card>
 
           <Card>
-            <CardContent className="flex items-center gap-3 p-4">
-              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-700">
+            <CardContent className="flex items-center gap-3.5 p-4 pt-4">
+              <span className="sl-icon-tile h-11 w-11 shrink-0 bg-[#ffcb47] text-[#0f1113]">
                 <CalendarClock className="h-5 w-5" aria-hidden="true" />
               </span>
               <div>
-                <p className="text-xs font-medium text-muted-foreground">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                   Needs attention
                 </p>
-                <p className="font-display text-2xl font-bold text-foreground">
+                <p className="font-display text-2xl font-extrabold text-[#0f1113]">
                   {needsAttentionCount}
                 </p>
               </div>
@@ -255,27 +255,27 @@ export default async function StudentHomePage() {
                 </CardHeader>
                 <CardContent className="mt-auto space-y-4">
                   <p
-                    className={`rounded-md px-3 py-2 text-xs ${
+                    className={`rounded-lg border-[1.5px] px-3 py-2 text-xs font-medium ${
                       nextStep.tone === "attention"
-                        ? "border border-amber-200 bg-amber-50 text-amber-950"
+                        ? "border-[#0f1113] bg-[#fef3c7] text-[#3c2b10]"
                         : nextStep.tone === "ready"
-                          ? "border border-emerald-200 bg-emerald-50 text-emerald-950"
-                          : "bg-muted/50 text-muted-foreground"
+                          ? "border-[#0f1113] bg-[#d1fae5] text-[#0b3527]"
+                          : "border-[#0f1113]/20 bg-[#f4f6fa] text-[#374151]"
                     }`}
                   >
-                    <strong className="font-medium">Next step:</strong>{" "}
+                    <strong className="font-bold">Next step:</strong>{" "}
                     {nextStep.message}
                   </p>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-2.5">
                     <Link
                       href={nextStep.primaryHref}
-                      className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+                      className="cw-btn-primary inline-flex h-9 items-center justify-center rounded-lg px-3.5 text-sm"
                     >
                       {nextStep.primaryLabel}
                     </Link>
                     <Link
                       href={nextStep.secondaryHref}
-                      className="inline-flex h-9 items-center justify-center rounded-md border border-border bg-card px-3 text-sm font-medium text-foreground hover:bg-muted"
+                      className="cw-btn-secondary inline-flex h-9 items-center justify-center rounded-lg px-3.5 text-sm"
                     >
                       {nextStep.secondaryLabel}
                     </Link>
