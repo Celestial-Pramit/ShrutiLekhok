@@ -9,6 +9,7 @@ import {
   setThreadBlock,
 } from "@/app/actions/messages";
 import { reportMessage } from "@/app/actions/moderation";
+import { markThreadRead } from "@/app/actions/notifications";
 import { ContactRevealCard } from "@/components/messaging/contact-reveal-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -84,6 +85,28 @@ export function ThreadView({
       pendingScrollHeightRef.current = null;
     }
   }, [messages]);
+
+  React.useEffect(() => {
+    let active = true;
+    void markThreadRead(threadId).catch(() => {});
+
+    const poll = async () => {
+      if (!active || document.hidden || blocked) return;
+      const res = await listMessages({ threadId, pageOffset: 0 });
+      if (!active || !res.ok) return;
+      setMessages((prev) => mergeAndSortMessages(prev, res.data));
+      void markThreadRead(threadId).catch(() => {});
+    };
+
+    const timer = window.setInterval(() => {
+      void poll();
+    }, 20_000);
+
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [blocked, threadId]);
 
   async function handleRefresh() {
     setRefreshing(true);
