@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Noto_Sans_Bengali, Plus_Jakarta_Sans } from "next/font/google";
 import Link from "next/link";
 import { MainContainer } from "@/components/shared/main-container";
+import { MobileBottomNav } from "@/components/shared/mobile-bottom-nav";
 import { SiteHeader } from "@/components/shared/site-header";
 import { getCurrentProfile } from "@/lib/auth/session";
 import "./globals.css";
@@ -58,7 +59,11 @@ export default async function RootLayout({
       lang="en"
       className={`${inter.variable} ${plusJakarta.variable} ${notoBengali.variable}`}
     >
-      <body className="min-h-screen bg-background text-foreground antialiased">
+      <body
+        className={`min-h-screen bg-background text-foreground antialiased ${
+          profile && profile.role !== "ADMIN" ? "pb-16 md:pb-0" : ""
+        }`}
+      >
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
@@ -204,6 +209,7 @@ export default async function RootLayout({
             </div>
           </div>
         </footer>
+        <MobileBottomNav profile={profile} />
       </body>
     </html>
   );

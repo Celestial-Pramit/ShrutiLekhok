@@ -12,6 +12,8 @@ export default async function AdminOverviewPage() {
   ]);
 
   const pendingVerifications = verifyRes.ok ? verifyRes.data.length : null;
+  const reportsCapped = reportsRes.ok && reportsRes.data.length >= 50;
+  const auditCapped = auditRes.ok && auditRes.data.length >= 50;
   const openReports = reportsRes.ok
     ? reportsRes.data.filter(
         (r) => r.status !== "RESOLVED" && r.status !== "DISMISSED",
@@ -60,9 +62,13 @@ export default async function AdminOverviewPage() {
             <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
           </div>
           <p className="mt-4 font-display text-2xl font-bold text-foreground">
-            {openReports === null ? "—" : openReports}
+            {openReports === null
+              ? "—"
+              : `${openReports}${reportsCapped ? "+" : ""}`}
           </p>
-          <p className="text-sm font-medium text-foreground">Open reports</p>
+          <p className="text-sm font-medium text-foreground">
+            Open reports {reportsCapped ? "(in latest 50)" : ""}
+          </p>
           <p className="mt-1 text-xs text-muted-foreground">
             Process safety and moderation reports.
           </p>
@@ -77,10 +83,12 @@ export default async function AdminOverviewPage() {
             <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
           </div>
           <p className="mt-4 font-display text-2xl font-bold text-foreground">
-            {recentAuditCount === null ? "—" : recentAuditCount}
+            {recentAuditCount === null
+              ? "—"
+              : `${recentAuditCount}${auditCapped ? "+" : ""}`}
           </p>
           <p className="text-sm font-medium text-foreground">
-            Recent audit events
+            Recent audit events {auditCapped ? "(latest 50)" : ""}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
             Inspect immutable platform activity logs.

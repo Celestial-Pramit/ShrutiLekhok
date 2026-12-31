@@ -18,6 +18,7 @@ import {
   formatDateTimeBd,
   formatSlot,
 } from "@/lib/i18n/labels";
+import { mergeAndSortMessages } from "@/lib/messaging/order";
 import type { CoordinationResult } from "@/lib/supabase/coordination-contracts";
 import { REPORT_REASONS } from "@/lib/validation/coordination";
 
@@ -52,7 +53,11 @@ export function ThreadView({
   confirmationStatus,
   counterpartName,
 }: ThreadViewProps) {
-  const [messages, setMessages] = React.useState(initialMessages);
+  const [messages, setMessages] = React.useState(() =>
+    mergeAndSortMessages(initialMessages),
+  );
+  const scrollRef = React.useRef<HTMLDivElement>(null);
+  const pendingScrollHeightRef = React.useRef<number | null>(null);
   const [body, setBody] = React.useState("");
   const [blocked, setBlocked] = React.useState(blockedByMe);
   const [busy, setBusy] = React.useState(false);
@@ -71,6 +76,15 @@ export function ThreadView({
     requestKey: string;
   } | null>(null);
 
+  React.useLayoutEffect(() => {
+    const prevHeight = pendingScrollHeightRef.current;
+    const container = scrollRef.current;
+    if (prevHeight !== null && container) {
+      container.scrollTop += container.scrollHeight - prevHeight;
+      pendingScrollHeightRef.current = null;
+    }
+  }, [messages]);
+
   async function handleRefresh() {
     setRefreshing(true);
     setFeedback(null);
@@ -80,28 +94,31 @@ export function ThreadView({
       setFeedback(res.error.message);
       return;
     }
-    setMessages(res.data);
-    setHasMoreOlder(res.data.length >= 50);
+    setMessages((prev) => mergeAndSortMessages(prev, res.data));
+    if (messages.length < 50) {
+      setHasMoreOlder(res.data.length >= 50);
+    }
   }
 
   async function handleLoadOlder() {
     setLoadingOlder(true);
     setFeedback(null);
+    const container = scrollRef.current;
+    if (container) {
+      pendingScrollHeightRef.current = container.scrollHeight;
+    }
     const res = await listMessages({
       threadId,
       pageOffset: messages.length,
     });
     setLoadingOlder(false);
     if (!res.ok) {
+      pendingScrollHeightRef.current = null;
       setFeedback(res.error.message);
       return;
     }
     setHasMoreOlder(res.data.length >= 50);
-    setMessages((prev) => {
-      const seen = new Set(prev.map((m) => m.id));
-      const additions = res.data.filter((m) => !seen.has(m.id));
-      return [...additions, ...prev];
-    });
+    setMessages((prev) => mergeAndSortMessages(prev, res.data));
   }
 
   async function handleSend(e: React.FormEvent) {
@@ -133,17 +150,14 @@ export function ThreadView({
 
     pendingAttemptRef.current = null;
     setMessages((prev) =>
-      prev.some((m) => m.id === res.data)
-        ? prev
-        : [
-            ...prev,
-            {
-              id: res.data,
-              mine: true,
-              body: content,
-              created_at: new Date().toISOString(),
-            },
-          ],
+      mergeAndSortMessages(prev, [
+        {
+          id: res.data,
+          mine: true,
+          body: content,
+          created_at: new Date().toISOString(),
+        },
+      ]),
     );
     setBody("");
   }
@@ -326,7 +340,7 @@ export function ThreadView({
               No messages yet. Start coordinating below.
             </p>
           ) : (
-            <div className="space-y-3">
+            <div ref={scrollRef} className="max-h-[60vh] space-y-3 overflow-y-auto pr-1">
               {hasMoreOlder && (
                 <div className="flex justify-center pb-1">
                   <Button

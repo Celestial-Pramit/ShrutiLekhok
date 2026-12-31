@@ -16,6 +16,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { EDUCATION_LEVELS } from "@/config/policy-2025";
+import { useUnsavedChangesGuard } from "@/lib/hooks/use-unsaved-changes";
 import { formatLevel, formatVerificationStatus } from "@/lib/i18n/labels";
 import type { ScribeProfileRecord } from "@/lib/validation/scribe";
 
@@ -89,16 +90,10 @@ export function ScribeProfileForm({
   const contactDirty =
     phone !== contactSaved.phone || allowReveal !== contactSaved.allowReveal;
   const hasUnsavedChanges = profileDirty || contactDirty;
-
-  React.useEffect(() => {
-    if (!hasUnsavedChanges) return;
-    const handler = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = "";
-    };
-    window.addEventListener("beforeunload", handler);
-    return () => window.removeEventListener("beforeunload", handler);
-  }, [hasUnsavedChanges]);
+  useUnsavedChangesGuard(
+    hasUnsavedChanges,
+    "You have unsaved profile or contact changes. Leave this page anyway?",
+  );
 
   const parseTags = (raw: string) =>
     raw

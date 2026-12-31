@@ -126,12 +126,15 @@ export function NewPlanForm({ districts }: { districts: DistrictOption[] }) {
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="space-y-1 text-sm">
               <span className="font-medium text-foreground">Exam type</span>
-              <input
+              <select
                 required
                 value={examType}
                 onChange={(e) => setExamType(e.target.value)}
                 className="h-10 w-full rounded-md border border-border bg-card px-3 text-sm"
-              />
+              >
+                <option value="PUBLIC_EXAM">Public examination</option>
+                <option value="CLASS_EXAM">Class examination</option>
+              </select>
             </label>
             <label className="space-y-1 text-sm">
               <span className="font-medium text-foreground">

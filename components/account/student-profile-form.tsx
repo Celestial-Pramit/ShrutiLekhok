@@ -13,6 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { useUnsavedChangesGuard } from "@/lib/hooks/use-unsaved-changes";
 
 export interface StudentProfileFormProps {
   displayName: string;
@@ -38,16 +39,10 @@ export function StudentProfileForm({
   } | null>(null);
 
   const isDirty = phone !== savedPhone || allowReveal !== savedAllowReveal;
-
-  React.useEffect(() => {
-    if (!isDirty) return;
-    const handler = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = "";
-    };
-    window.addEventListener("beforeunload", handler);
-    return () => window.removeEventListener("beforeunload", handler);
-  }, [isDirty]);
+  useUnsavedChangesGuard(
+    isDirty,
+    "You have unsaved contact preference changes. Leave this page anyway?",
+  );
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();

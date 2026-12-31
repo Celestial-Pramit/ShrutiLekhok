@@ -73,11 +73,11 @@ export function ScribeImpactCard({
     ctx.fillStyle = "#f8fafc";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    ctx.strokeStyle = "#0f766e";
+    ctx.strokeStyle = "#1875ee";
     ctx.lineWidth = 6;
     ctx.strokeRect(24, 24, canvas.width - 48, canvas.height - 48);
 
-    ctx.fillStyle = "#0f766e";
+    ctx.fillStyle = "#1875ee";
     ctx.font = "bold 28px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.fillText("ShrutiLekhok", canvas.width / 2, 92);
@@ -94,7 +94,7 @@ export function ScribeImpactCard({
     ctx.font = "600 26px system-ui, sans-serif";
     ctx.fillText(copy.subtitle, canvas.width / 2, 314);
 
-    ctx.fillStyle = "#0f766e";
+    ctx.fillStyle = "#1875ee";
     ctx.font = "bold 24px system-ui, sans-serif";
     ctx.fillText(badgeLabel ?? copy.noBadge, canvas.width / 2, 376);
 
