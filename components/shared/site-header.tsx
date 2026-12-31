@@ -5,10 +5,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useFormStatus } from "react-dom";
 import { ChevronDown, LogOut, Menu, PenTool, X } from "lucide-react";
+import { getMyUnreadCounts } from "@/app/actions/notifications";
 import { signOut } from "@/app/auth/actions";
 import { NotificationBell } from "@/components/shared/notification-bell";
 import type { ProfileSummary } from "@/lib/auth/session";
 import { formatRole, getInitials } from "@/lib/i18n/labels";
+import { formatUnreadBadge } from "@/lib/supabase/notifications-rpc";
 
 interface NavLink {
   href: string;
@@ -118,7 +120,29 @@ export function SiteHeader({
   const pathname = usePathname() ?? "/";
   const [openPath, setOpenPath] = React.useState<string | null>(null);
   const [menuPath, setMenuPath] = React.useState<string | null>(null);
+  const [unreadMessages, setUnreadMessages] = React.useState(0);
   const menuRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    if (!profile) return;
+    let active = true;
+    const poll = async () => {
+      if (!active || document.hidden) return;
+      const res = await getMyUnreadCounts();
+      if (active && res.ok) setUnreadMessages(res.data.messages);
+    };
+    void poll();
+    const timer = window.setInterval(() => {
+      void poll();
+    }, 30_000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [profile]);
+
+  const effectiveUnreadMessages = profile ? unreadMessages : 0;
+  const msgBadge = formatUnreadBadge(effectiveUnreadMessages);
 
   const open = openPath === pathname;
   const menuOpen = menuPath === pathname;
@@ -190,13 +214,21 @@ export function SiteHeader({
                   key={link.href}
                   href={link.href}
                   aria-current={active ? "page" : undefined}
-                  className={`rounded-[7px] px-2.5 py-1.5 text-[13.5px] font-medium transition-colors ${
+                  className={`inline-flex items-center gap-1.5 rounded-[7px] px-2.5 py-1.5 text-[13.5px] font-medium transition-colors ${
                     active
                       ? "bg-[#e8f2fe] text-[#1875ee]"
                       : "text-muted-foreground hover:bg-[#f4f4f6] hover:text-foreground"
                   }`}
                 >
                   {link.label}
+                  {link.href === "/messages" && msgBadge && (
+                    <span
+                      aria-label={`${unreadMessages} unread`}
+                      className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-[#1875ee] px-1 text-[10px] font-bold leading-[18px] text-white"
+                    >
+                      {msgBadge}
+                    </span>
+                  )}
                 </Link>
               );
             })}
@@ -327,13 +359,16 @@ export function SiteHeader({
 
         <div className="flex items-center gap-2 md:hidden">
           {profile ? (
-            <Link
-              href={profileHref ?? dashboardHref}
-              aria-label={`${profile.displayName} (${roleLabel})`}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-[#e8f2fe] text-xs font-bold text-[#1875ee]"
-            >
-              {initials}
-            </Link>
+            <>
+              <NotificationBell />
+              <Link
+                href={profileHref ?? dashboardHref}
+                aria-label={`${profile.displayName} (${roleLabel})`}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-[#e8f2fe] text-xs font-bold text-[#1875ee]"
+              >
+                {initials}
+              </Link>
+            </>
           ) : (
             <Link
               href="/auth/sign-in"
@@ -383,13 +418,18 @@ export function SiteHeader({
                   href={link.href}
                   aria-current={active ? "page" : undefined}
                   onClick={() => setOpen(false)}
-                  className={`rounded-md px-3 py-2.5 text-sm font-medium ${
+                  className={`flex items-center justify-between rounded-md px-3 py-2.5 text-sm font-medium ${
                     active
                       ? "bg-[#e8f2fe] text-[#1875ee]"
                       : "text-foreground hover:bg-[#f6f6f8]"
                   }`}
                 >
-                  {link.label}
+                  <span>{link.label}</span>
+                  {link.href === "/messages" && msgBadge && (
+                    <span className="inline-flex min-w-[20px] items-center justify-center rounded-full bg-[#1875ee] px-1.5 text-[11px] font-bold leading-[20px] text-white">
+                      {msgBadge}
+                    </span>
+                  )}
                 </Link>
               );
             })}

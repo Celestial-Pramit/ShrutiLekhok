@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, MessageSquareText, ShieldBan } from "lucide-react";
 import { listMyConversations } from "@/app/actions/messages";
+import { getMyUnreadCounts } from "@/app/actions/notifications";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { requireProfile } from "@/lib/auth/session";
@@ -11,14 +12,17 @@ import {
   formatLevel,
   formatSlot,
 } from "@/lib/i18n/labels";
+import { formatUnreadBadge } from "@/lib/supabase/notifications-rpc";
 
 export default async function MessagesInboxPage() {
-  const [profile, inboxRes] = await Promise.all([
+  const [profile, inboxRes, unreadRes] = await Promise.all([
     requireProfile(),
     listMyConversations(),
+    getMyUnreadCounts(),
   ]);
 
   const conversations = inboxRes.ok ? inboxRes.data : [];
+  const unreadByThread = unreadRes.ok ? unreadRes.data.by_thread : {};
   const dashboardHref =
     profile.role === "STUDENT"
       ? "/student"
@@ -88,6 +92,8 @@ export default async function MessagesInboxPage() {
               ? `${formatLevel(conv.candidate_level!)} · ${formatDistrictCode(conv.district_code!)}`
               : `Coordination Thread #${conversations.length - index}`;
             const timestamp = conv.last_message_at ?? conv.created_at;
+            const threadUnread = unreadByThread[conv.thread] ?? 0;
+            const threadBadge = formatUnreadBadge(threadUnread);
 
             return (
               <Link
@@ -101,6 +107,14 @@ export default async function MessagesInboxPage() {
                       <span className="font-semibold text-foreground group-hover:text-primary">
                         {title}
                       </span>
+                      {threadBadge && (
+                        <span
+                          aria-label={`${threadUnread} unread`}
+                          className="inline-flex min-w-[20px] items-center justify-center rounded-full bg-[#1875ee] px-1.5 text-[11px] font-bold leading-[20px] text-white"
+                        >
+                          {threadBadge}
+                        </span>
+                      )}
                       {conv.slot && (
                         <Badge variant="outline">{formatSlot(conv.slot)}</Badge>
                       )}
