@@ -230,37 +230,20 @@ export function DistrictHeatmap() {
   return (
     <div className="space-y-6">
       {sampleMeta && (
-        <div className="flex flex-wrap items-start gap-2.5 rounded-lg border border-border bg-muted/60 p-4 text-sm text-muted-foreground">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-          <p>
+        <div className="sl-card flex flex-wrap items-center justify-between gap-2 bg-[#fefce8] px-4 py-3 text-xs font-medium text-[#3c2b10]">
+          <p className="flex items-center gap-2">
+            <Info className="h-4 w-4 shrink-0 text-[#b45309]" />
             {locale === "bn" ? (
-              <>
-                <strong className="text-foreground">১৪ দিনের সময়কাল:</strong>{" "}
-                {sampleMeta.window_start} থেকে {sampleMeta.window_end} ·{" "}
-                <strong className="text-foreground">উৎস:</strong>{" "}
-                <Badge variant="outline" className="ml-1 align-middle">
-                  {sampleMeta.source_mode}
-                </Badge>{" "}
-                {sampleMeta.source_mode.toUpperCase().includes("SYNTHETIC") &&
-                  "— শুধুমাত্র প্রদর্শনমূলক সিন্থেটিক ডেটা (সরকারি জাতীয় পরিসংখ্যান নয়)। "}
-                ছোট শূন্য-নয় এমন গোষ্ঠী (১–৪ জন স্বতন্ত্র অবদানকারী) গোপনীয়তার
-                জন্য সার্ভার থেকে লুকানো থাকে। লুকানো মানে শূন্য শ্রুতিলেখক নয়।
-              </>
+              <span>
+                <strong>১৪ দিনের নমুনা:</strong> {sampleMeta.window_start} – {sampleMeta.window_end} · সিন্থেটিক ডেটা (লুকানো মানে শূন্য নয়)।
+              </span>
             ) : (
-              <>
-                <strong className="text-foreground">14-day window:</strong>{" "}
-                {sampleMeta.window_start} to {sampleMeta.window_end} ·{" "}
-                <strong className="text-foreground">Source mode:</strong>{" "}
-                <Badge variant="outline" className="ml-1 align-middle">
-                  {sampleMeta.source_mode}
-                </Badge>{" "}
-                {sampleMeta.source_mode.toUpperCase().includes("SYNTHETIC") &&
-                  "— Illustrative demonstration data only (not official national statistics). "}
-                Small nonzero groups (1–4 distinct contributors) are suppressed
-                server-side. Suppressed never implies zero scribes.
-              </>
+              <span>
+                <strong>14-day window:</strong> {sampleMeta.window_start} – {sampleMeta.window_end} · Synthetic demo data (suppressed ≠ zero scribes).
+              </span>
             )}
           </p>
+          <Badge variant="secondary">{sampleMeta.source_mode}</Badge>
         </div>
       )}
 
@@ -578,7 +561,7 @@ export function DistrictHeatmap() {
       {/* Mode-Specific Legend */}
       <section
         aria-label="Map legend"
-        className="rounded-lg border border-border bg-card p-4"
+        className="sl-card p-4"
       >
         <h2 className="text-sm font-semibold text-foreground">
           {mode === "SHORTAGE"
@@ -619,7 +602,7 @@ export function DistrictHeatmap() {
           </p>
         </div>
 
-        <div className="overflow-x-auto rounded-lg border border-border bg-card">
+        <div className="sl-card overflow-x-auto">
           <table className="w-full text-left text-sm">
             <caption className="sr-only">
               Published 14-day district scribe availability and demand bands

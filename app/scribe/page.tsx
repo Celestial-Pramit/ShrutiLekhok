@@ -1,4 +1,5 @@
 import { listMyInvitations } from "@/app/actions/inbox";
+import { getMyUnreadCounts } from "@/app/actions/notifications";
 import { getMyImpact } from "@/app/actions/reporting";
 import {
   getMyScribeProfile,
@@ -9,7 +10,7 @@ import { ScribeInbox } from "@/components/scribe/scribe-inbox";
 import { requireProfile } from "@/lib/auth/session";
 
 export default async function ScribeHomePage() {
-  const [profile, invRes, impactRes, scribeProfileRes, verifyRes, availRes] =
+  const [profile, invRes, impactRes, scribeProfileRes, verifyRes, availRes, unreadRes] =
     await Promise.all([
       requireProfile("SCRIBE"),
       listMyInvitations({ pageOffset: 0, includeHistory: true }),
@@ -17,6 +18,7 @@ export default async function ScribeHomePage() {
       getMyScribeProfile(),
       getMyVerificationStatus(),
       listMyAvailabilityWindows(),
+      getMyUnreadCounts(),
     ]);
 
   const scribeProfile = scribeProfileRes.ok ? scribeProfileRes.data : null;
@@ -34,6 +36,7 @@ export default async function ScribeHomePage() {
       availabilityCount={availRes.ok ? availRes.data.length : null}
       initialInvitations={invRes.ok ? invRes.data : null}
       impact={impactRes.ok ? impactRes.data : null}
+      unreadByThread={unreadRes.ok ? unreadRes.data.by_thread : {}}
       errors={{
         invitations: invRes.ok ? null : invRes.error.message,
         impact: impactRes.ok ? null : impactRes.error.message,

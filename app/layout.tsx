@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Noto_Sans_Bengali, Plus_Jakarta_Sans } from "next/font/google";
+import { Noto_Sans_Bengali, Plus_Jakarta_Sans } from "next/font/google";
 import Link from "next/link";
 import { MainContainer } from "@/components/shared/main-container";
 import { MobileBottomNav } from "@/components/shared/mobile-bottom-nav";
@@ -7,16 +7,10 @@ import { SiteHeader } from "@/components/shared/site-header";
 import { getCurrentProfile } from "@/lib/auth/session";
 import "./globals.css";
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
-
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
   variable: "--font-plus-jakarta",
-  weight: ["600", "700", "800"],
+  weight: ["400", "500", "600", "700", "800"],
   display: "swap",
 });
 
@@ -57,7 +51,7 @@ export default async function RootLayout({
     <html
       data-scroll-behavior="smooth"
       lang="en"
-      className={`${inter.variable} ${plusJakarta.variable} ${notoBengali.variable}`}
+      className={`${plusJakarta.variable} ${notoBengali.variable}`}
     >
       <body
         className={`min-h-screen bg-background text-foreground antialiased ${
@@ -76,135 +70,54 @@ export default async function RootLayout({
         <MainContainer>{children}</MainContainer>
 
         <footer className="border-t-2 border-[#0f1113] bg-[#fafbfe]">
-          <div className="cw-frame px-4 py-12 sm:px-6">
-            <div className="grid gap-8 md:grid-cols-[minmax(220px,1.4fr)_1fr_1fr_1fr]">
-              <div className="space-y-3">
-                <p className="font-display text-lg font-bold tracking-[-0.03em] text-foreground">
+          <div className="cw-frame px-4 py-8 sm:px-6">
+            <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-wrap items-center gap-3">
+                <p className="font-display text-base font-extrabold tracking-[-0.03em] text-[#0f1113]">
                   ShrutiLekhok
                 </p>
-                <p className="max-w-xs text-[13.5px] leading-relaxed text-muted-foreground">
-                  Every Voice Deserves to Be Written. Policy-aware scribe
-                  coordination for public and class examinations in Bangladesh.
-                </p>
-                <div className="inline-flex items-center gap-2 rounded-full border-2 border-[#0f1113] bg-white px-3 py-1 text-xs font-bold text-[#0f1113] shadow-[2px_2px_0_#0f1113]">
+                <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#0f1113] bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#0f1113] shadow-[2px_2px_0_#0f1113]">
                   <span
-                    className="h-2.5 w-2.5 rounded-full border border-[#0f1113] bg-[#12946a]"
+                    className="h-2 w-2 rounded-full border border-[#0f1113] bg-[#12946a]"
                     aria-hidden="true"
                   />
                   SDG 10 · Target 10.2
-                </div>
+                </span>
               </div>
 
-              <div className="space-y-2.5 text-[13.5px]">
-                <p className="cw-eyebrow">Platform</p>
-                <ul className="space-y-2 text-muted-foreground">
-                  <li>
-                    <Link href="/student" className="hover:text-foreground">
-                      Student Workspace
-                    </Link>
-                  </li>
-                  <li>
-                    <Link href="/scribe" className="hover:text-foreground">
-                      Scribe Portal
-                    </Link>
-                  </li>
-                  <li>
-                    <Link href="/assistant" className="hover:text-foreground">
-                      Bilingual Assistant
-                    </Link>
-                  </li>
-                </ul>
-              </div>
-
-              <div className="space-y-2.5 text-[13.5px]">
-                <p className="cw-eyebrow">Resources</p>
-                <ul className="space-y-2 text-muted-foreground">
-                  <li>
-                    <Link href="/policy" className="hover:text-foreground">
-                      Official Policy Center
-                    </Link>
-                  </li>
-                  <li>
-                    <Link href="/heatmap" className="hover:text-foreground">
-                      64-District Heatmap
-                    </Link>
-                  </li>
-                  <li>
-                    <Link href="/policy#sources" className="hover:text-foreground">
-                      Official Sources
-                    </Link>
-                  </li>
-                  <li>
-                    <Link href="/docs" className="hover:text-foreground">
-                      Documentation
-                    </Link>
-                  </li>
-                </ul>
-              </div>
-
-              <div className="space-y-2.5 text-[13.5px]">
-                <p className="cw-eyebrow">Trust</p>
-                <ul className="space-y-2 text-muted-foreground">
-                  <li>
-                    <Link href="/privacy" className="hover:text-foreground">
-                      Privacy &amp; Safeguarding
-                    </Link>
-                  </li>
-                  {profile && dashboardHref ? (
-                    <>
-                      <li>
-                        <Link
-                          href={dashboardHref}
-                          className="hover:text-foreground"
-                        >
-                          My dashboard
-                        </Link>
-                      </li>
-                      <li>
-                        <Link href="/messages" className="hover:text-foreground">
-                          Messages
-                        </Link>
-                      </li>
-                      {profileHref && (
-                        <li>
-                          <Link
-                            href={profileHref}
-                            className="hover:text-foreground"
-                          >
-                            Profile &amp; contact
-                          </Link>
-                        </li>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      <li>
-                        <Link
-                          href="/auth/sign-in"
-                          className="hover:text-foreground"
-                        >
-                          Sign in
-                        </Link>
-                      </li>
-                      <li>
-                        <Link
-                          href="/auth/sign-up"
-                          className="hover:text-foreground"
-                        >
-                          Create account
-                        </Link>
-                      </li>
-                    </>
-                  )}
-                </ul>
-              </div>
+              <nav
+                aria-label="Footer links"
+                className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] font-semibold text-[#4b5563]"
+              >
+                <Link href="/policy" className="hover:text-[#0f1113]">
+                  Policy
+                </Link>
+                <Link href="/heatmap" className="hover:text-[#0f1113]">
+                  Heatmap
+                </Link>
+                <Link href="/assistant" className="hover:text-[#0f1113]">
+                  Assistant
+                </Link>
+                <Link href="/privacy" className="hover:text-[#0f1113]">
+                  Privacy
+                </Link>
+                <Link href="/docs" className="hover:text-[#0f1113]">
+                  Docs
+                </Link>
+                {profile && dashboardHref ? (
+                  <Link href={dashboardHref} className="hover:text-[#0f1113]">
+                    Dashboard
+                  </Link>
+                ) : (
+                  <Link href="/auth/sign-in" className="hover:text-[#0f1113]">
+                    Sign in
+                  </Link>
+                )}
+              </nav>
             </div>
 
-            <div className="mt-10 flex flex-col gap-2 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-              <p>
-                Coordination tool only — examination authorities make all formal
-                decisions independently.
-              </p>
+            <div className="mt-6 flex flex-col gap-1 border-t border-[#0f1113]/15 pt-4 text-xs font-medium text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+              <p>Every Voice Deserves to Be Written · {profileHref ? "Independent coordination tool" : "Bangladesh 2025 Policy Reference"}</p>
               <p>© 2026 ShrutiLekhok</p>
             </div>
           </div>

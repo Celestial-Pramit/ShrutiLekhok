@@ -49,7 +49,7 @@
   --color-brand: var(--primary-hover);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
-  --font-sans: var(--font-inter), var(--font-bengali), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: var(--font-plus-jakarta), var(--font-bengali), system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: var(--font-plus-jakarta), var(--font-bengali), system-ui, -apple-system, sans-serif;
   --radius-sm: calc(var(--radius) - 2px);
   --radius-md: var(--radius);
@@ -206,6 +206,31 @@ body {
   border-radius: 0.5rem;
   border: 1.5px solid var(--ink-strong);
   box-shadow: 2px 2px 0 var(--ink-strong);
+}
+
+/* Global cohesive neo-brutalist dropdown menus (<select>) */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: #ffffff;
+  border: 2px solid var(--ink-strong);
+  border-radius: 0.5rem;
+  box-shadow: 2px 2px 0 var(--ink-strong);
+  color: var(--ink-strong);
+  font-weight: 600;
+  padding-right: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230f1113' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.625rem center;
+  background-size: 15px 15px;
+  cursor: pointer;
+}
+select:hover {
+  background-color: #f4f6fa;
+}
+select:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 /* Repeating pixel divider band */

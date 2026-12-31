@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Archive, CalendarClock, CheckCircle2, ExternalLink } from "lucide-react";
+import { AlertTriangle, Archive, CalendarClock, CheckCircle2, ExternalLink, Loader2 } from "lucide-react";
 import { ApplicationReports } from "./application-reports";
 import { DecisionHistory } from "./decision-history";
 import { replaceNominatedScribe } from "@/app/actions/inbox";
@@ -34,6 +34,7 @@ import {
   formatSlot,
 } from "@/lib/i18n/labels";
 import { parseBangladeshLocalToIso } from "@/lib/time/bangladesh";
+import { formatUnreadBadge } from "@/lib/supabase/notifications-rpc";
 import {
   buildStudentCheckpoints,
   countCompletedCheckpoints,
@@ -50,12 +51,14 @@ export interface PlanWorkspaceProps {
     milestone_date: string | null;
     reported_ready: boolean;
   } | null;
+  unreadByThread?: Record<string, number>;
 }
 
 export function PlanWorkspace({
   initialPlan,
   initialNominations,
   progress,
+  unreadByThread = {},
 }: PlanWorkspaceProps) {
   const router = useRouter();
   const [complete, setComplete] = React.useState(initialPlan.scheduleComplete);
@@ -649,8 +652,15 @@ export function PlanWorkspace({
           <div className="grid gap-4 md:grid-cols-2">
             {nominations.map((n) => {
               const needsReason = ["APPROVED", "REJECTED"].includes(n.authorityStatus);
+              const unreadCount = n.conversationId
+                ? (unreadByThread[n.conversationId] ?? 0)
+                : 0;
+              const unreadBadge = formatUnreadBadge(unreadCount);
               return (
-                <Card key={n.nominationId}>
+                <Card
+                  key={n.nominationId}
+                  className={unreadBadge ? "bg-[#eff6ff]" : undefined}
+                >
                   <CardHeader className="pb-3">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge>{formatSlot(n.slot)}</Badge>
@@ -685,7 +695,10 @@ export function PlanWorkspace({
                               handleNominationOp(n.nominationId, "CONFIRM")
                             }
                           >
-                            Confirm Pair
+                            {busy && (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                            )}
+                            {busy ? "Confirming..." : "Confirm Pair"}
                           </Button>
                         )}
                       {n.confirmationStatus === "CONFIRMED" && (
@@ -701,9 +714,17 @@ export function PlanWorkspace({
                       {n.conversationId && (
                         <Link
                           href={`/messages/${n.conversationId}`}
-                          className="inline-flex h-9 items-center justify-center rounded-md border border-border bg-card px-3 text-sm font-medium text-foreground hover:bg-muted"
+                          className="cw-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-sm"
                         >
-                          Messages
+                          <span>Messages</span>
+                          {unreadBadge && (
+                            <span
+                              aria-label={`${unreadCount} unread messages`}
+                              className="inline-flex min-w-[18px] items-center justify-center rounded-full border border-[#0f1113] bg-[#1875ee] px-1 text-[10px] font-bold leading-[16px] text-white"
+                            >
+                              {unreadBadge}
+                            </span>
+                          )}
                         </Link>
                       )}
                       {complete && n.confirmationStatus !== "CANCELLED" && (

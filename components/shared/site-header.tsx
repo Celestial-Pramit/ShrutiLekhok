@@ -28,6 +28,7 @@ const STUDENT_LINKS: readonly NavLink[] = [
   { href: "/student", label: "My Exam Plans", matchPrefix: "/student" },
   { href: "/messages", label: "Messages", matchPrefix: "/messages" },
   { href: "/assistant", label: "Assistant", matchPrefix: "/assistant" },
+  { href: "/heatmap", label: "Heatmap", matchPrefix: "/heatmap" },
   { href: "/policy", label: "Policy", matchPrefix: "/policy" },
 ];
 
@@ -40,6 +41,7 @@ const SCRIBE_LINKS: readonly NavLink[] = [
   },
   { href: "/messages", label: "Messages", matchPrefix: "/messages" },
   { href: "/assistant", label: "Assistant", matchPrefix: "/assistant" },
+  { href: "/heatmap", label: "Heatmap", matchPrefix: "/heatmap" },
 ];
 
 const ADMIN_LINKS: readonly NavLink[] = [
@@ -50,6 +52,7 @@ const ADMIN_LINKS: readonly NavLink[] = [
   },
   { href: "/admin/reports", label: "Reports", matchPrefix: "/admin/reports" },
   { href: "/admin/audit", label: "Audit", matchPrefix: "/admin/audit" },
+  { href: "/heatmap", label: "Heatmap", matchPrefix: "/heatmap" },
   { href: "/policy", label: "Policy", matchPrefix: "/policy" },
 ];
 

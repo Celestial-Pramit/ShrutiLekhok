@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   Award,
   BookOpen,
-  CheckCircle2,
   MapPin,
   MessageSquareText,
   Sparkles,
@@ -75,9 +74,9 @@ export function HeroShowcase() {
             Fictional sample data — not from your account
           </span>
         </div>
-        {/* Segmented 1px-gapped tile tablist */}
+        {/* Segmented floating tile tablist */}
         <div
-          className="relative z-[2] grid grid-cols-2 gap-px overflow-hidden rounded-md bg-[#E6E8EB] shadow-[0_0_0_1px_#E6E8EB] sm:grid-cols-4"
+          className="relative z-[2] grid grid-cols-2 gap-2 sm:grid-cols-4"
           role="tablist"
           aria-label="Product preview"
         >
@@ -92,17 +91,17 @@ export function HeroShowcase() {
                 aria-selected={isActive}
                 aria-controls={`showcase-panel-${key}`}
                 onClick={() => setActive(key)}
-                className={`flex h-14 items-center gap-2.5 px-4 text-left text-sm font-medium transition-colors ${
+                className={`flex h-12 items-center gap-2.5 rounded-xl border-2 px-3.5 text-left text-sm font-bold transition-colors ${
                   isActive
-                    ? "bg-white text-[#1c2024]"
-                    : "bg-[#fcfcfd] text-[#80838d] hover:bg-[#f6f6f8] hover:text-[#1c2024]"
+                    ? "border-[#0f1113] bg-[#dbeafe] text-[#0f2459] shadow-[2px_2px_0_#0f1113]"
+                    : "border-[#0f1113]/25 bg-[#fafbfe] text-[#4b5563] hover:border-[#0f1113] hover:bg-white hover:text-[#0f1113]"
                 }`}
               >
                 <span
-                  className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border ${
+                  className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border-[1.5px] border-[#0f1113] ${
                     isActive
-                      ? "border-[#1875ee]/20 bg-[#1875ee] text-white"
-                      : "border-[#e6e8eb] bg-white text-[#80838d]"
+                      ? "bg-[#1875ee] text-white"
+                      : "bg-white text-[#0f1113]"
                   }`}
                 >
                   <Icon className="h-4 w-4" />
@@ -118,7 +117,7 @@ export function HeroShowcase() {
           id={`showcase-panel-${active}`}
           role="tabpanel"
           aria-labelledby={`showcase-tab-${active}`}
-          className="min-h-[380px] rounded-md border border-[#ededf0] bg-white p-5 sm:min-h-[430px] sm:p-7"
+          className="min-h-[380px] rounded-xl border-2 border-[#0f1113] bg-[#fafbfe] p-5 shadow-[2px_2px_0_#0f1113] sm:min-h-[420px] sm:p-6"
         >
           {active === "plan" && (
             <div className="grid h-full gap-6 md:grid-cols-[210px_1fr_250px]">
@@ -213,37 +212,29 @@ export function HeroShowcase() {
           {active === "assistant" && (
             <div className="grid h-full items-center gap-6 md:grid-cols-2">
               <div className="space-y-4">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f3effc] px-3 py-1 text-xs font-semibold text-[#2c1d52]">
-                  <Sparkles className="h-3.5 w-3.5 text-[#7e5bdc]" />
-                  DeepSeek · Grounded &amp; Scoped
-                </span>
-                <h3 className="font-display text-2xl font-bold tracking-[-0.025em] text-[#1c2024]">
+                <h3 className="font-display text-2xl font-extrabold tracking-[-0.025em] text-[#0f1113]">
                   Bilingual policy &amp; platform guidance
                 </h3>
-                <p className="text-sm leading-relaxed text-[#60646c]">
-                  Blocks emails, phone numbers, and NID-length IDs before any
-                  model call. Rejects unapproved section references and invented
-                  numbers in both English and Bangla.
+                <p className="text-sm font-medium leading-relaxed text-[#4b5563]">
+                  Ask in English or Bangla about scribe eligibility, extra exam
+                  time, and your coordination steps—personal phone numbers and
+                  IDs stay protected automatically.
                 </p>
                 <Link
                   href="/assistant"
-                  className="cw-btn-primary inline-flex h-10 items-center justify-center rounded-md px-4 text-sm"
+                  className="cw-btn-primary inline-flex h-10 items-center justify-center rounded-lg px-4 text-sm"
                 >
                   Try the Assistant
                 </Link>
               </div>
-              <div className="space-y-3 rounded-lg border border-[#ededf0] bg-[#fcfcfd] p-5 text-sm">
-                <div className="rounded-md border border-[#ededf0] bg-white p-3.5 text-[#1c2024]">
+              <div className="space-y-3 rounded-xl border-2 border-[#0f1113] bg-white p-5 text-sm shadow-[3px_3px_0_#0f1113]">
+                <div className="rounded-xl border-2 border-[#0f1113] bg-[#fafbfe] p-3.5 font-semibold text-[#0f1113]">
                   এইচএসসি পরীক্ষায় শ্রুতিলেখকের সর্বোচ্চ যোগ্যতা কত?
                 </div>
-                <div className="rounded-md bg-[#2c1d52] p-3.5 text-white">
+                <div className="rounded-xl border-2 border-[#0f1113] bg-[#2c1d52] p-3.5 font-medium text-white shadow-[2px_2px_0_#0f1113]">
                   অনুমোদিত তথ্য অনুযায়ী, এইচএসসি পরীক্ষার্থীদের জন্য শ্রুতিলেখকের
                   সর্বোচ্চ শিক্ষাগত যোগ্যতা দশম শ্রেণি।
                 </div>
-                <p className="flex items-center gap-1.5 text-xs text-[#60646c]">
-                  <CheckCircle2 className="h-4 w-4 text-[#12946a]" />
-                  Exact section, schedule &amp; numeral validation active
-                </p>
               </div>
             </div>
           )}
@@ -265,7 +256,7 @@ export function HeroShowcase() {
                   ].map(([name, cls]) => (
                     <div
                       key={name}
-                      className={`rounded-md border px-2 py-6 ${cls}`}
+                      className={`rounded-xl border-2 border-[#0f1113] px-2 py-6 font-bold shadow-[2px_2px_0_#0f1113] ${cls}`}
                     >
                       {name}
                     </div>
@@ -309,17 +300,17 @@ export function HeroShowcase() {
                   Open Scribe Portal
                 </Link>
               </div>
-              <div className="rounded-lg border-2 border-[#1875ee]/30 bg-gradient-to-b from-white to-[#f9f9fb] p-8 text-center">
-                <p className="text-xs font-bold text-[#1875ee]">ShrutiLekhok</p>
-                <p className="mt-2 text-5xl font-bold text-[#1c2024]">12</p>
-                <p className="mt-1 text-sm font-medium text-[#60646c]">
+              <div className="rounded-2xl border-2 border-[#0f1113] bg-white p-8 text-center shadow-[4px_4px_0_#0f1113]">
+                <p className="text-xs font-extrabold uppercase tracking-wider text-[#1875ee]">ShrutiLekhok</p>
+                <p className="mt-2 font-display text-5xl font-extrabold text-[#0f1113]">12</p>
+                <p className="mt-1 text-sm font-semibold text-[#4b5563]">
                   Students Supported
                 </p>
-                <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#e8f2fe] px-3 py-1 text-xs font-semibold text-[#1875ee]">
+                <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border-2 border-[#0f1113] bg-[#fef3c7] px-3 py-1 text-xs font-bold text-[#3c2b10] shadow-[2px_2px_0_#0f1113]">
                   <BookOpen className="h-3.5 w-3.5" />
                   Voice Champion
                 </span>
-                <p className="mt-3 text-xs text-[#6e7279]">
+                <p className="mt-3 text-xs font-medium text-[#6e7279]">
                   Based on student reports
                 </p>
               </div>

@@ -3,14 +3,13 @@
 import * as React from "react";
 import Link from "next/link";
 import {
-  CheckCircle2,
   ChevronDown,
   ExternalLink,
+  Loader2,
   RotateCcw,
   Send,
   ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
 } from "lucide-react";
 import { CANDIDATE_LEVELS, EDUCATION_LEVELS } from "@/config/policy-2025";
 import type { AssistantResponsePayload } from "@/lib/assistant/deterministic";
@@ -113,32 +112,17 @@ function renderFormattedText(
 function getVerificationLine(
   meta: AssistantResponsePayload,
   locale: "en" | "bn",
-): { text: string; tone: "emerald" | "indigo" } {
+): { text: string; tone: "emerald" | "indigo" } | null {
   if (meta.mode === "SCOPE_REFUSAL") {
     return {
       text:
         locale === "bn"
-          ? "সুরক্ষা গার্ড সক্রিয় · কোনো বাহ্যিক মডেল কল হয়নি"
-          : "Scope & privacy guard active · no external model call",
+          ? "ব্যক্তিগত তথ্য ও সীমার বাইরে থাকা প্রশ্ন ব্লক করা হয়েছে"
+          : "Only policy and coordination questions are answered",
       tone: "indigo",
     };
   }
-  if (meta.mode === "DETERMINISTIC_FALLBACK") {
-    return {
-      text:
-        locale === "bn"
-          ? "নিরাপদ ডিটারমিনিস্টিক মোড · অনিশ্চিত তথ্য এড়ানো হয়েছে"
-          : "Safe deterministic fallback · unverified claims withheld",
-      tone: "emerald",
-    };
-  }
-  return {
-    text:
-      locale === "bn"
-        ? "সঠিক ধারা, তফসিল ও সংখ্যা যাচাইকরণ সক্রিয়"
-        : "Exact section, schedule & numeral validation active",
-    tone: "emerald",
-  };
+  return null;
 }
 
 export function AssistantChat({
@@ -297,23 +281,18 @@ export function AssistantChat({
       aria-label="ShrutiLekhok AI assistant"
       className="grid w-full gap-6 lg:grid-cols-[minmax(280px,0.78fr)_minmax(0,1.22fr)] lg:items-start lg:gap-10"
     >
-      {/* Left rail — mirrors the Hero Showcase DeepSeek intro styling */}
+      {/* Left rail */}
       <div className="space-y-4 lg:sticky lg:top-24 lg:space-y-5 lg:pt-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f3effc] px-3 py-1 text-xs font-semibold text-[#2c1d52]">
-          <Sparkles className="h-3.5 w-3.5 text-[#7e5bdc]" aria-hidden="true" />
-          DeepSeek · Grounded &amp; Scoped
-        </span>
-
         <div className="space-y-2.5">
-          <h1 className="font-display text-[clamp(26px,3.1vw,36px)] font-bold leading-[1.08] tracking-[-0.03em] text-[#1c2024]">
+          <h1 className="font-display text-[clamp(26px,3.1vw,36px)] font-extrabold leading-[1.08] tracking-[-0.03em] text-[#0f1113]">
             {locale === "bn"
               ? "দ্বিভাষিক নীতিমালা ও প্ল্যাটফর্ম সহায়তা"
               : "Bilingual policy & platform guidance"}
           </h1>
-          <p className="max-w-md text-sm leading-relaxed text-[#60646c]">
+          <p className="max-w-md text-sm font-medium leading-relaxed text-[#4b5563]">
             {locale === "bn"
-              ? "যেকোনো মডেল কলের আগেই ইমেইল, ফোন নম্বর ও NID ব্লক করে। ইংরেজি ও বাংলায় ধারা, তফসিল এবং সংখ্যা যাচাই করে।"
-              : "Blocks emails, phone numbers, and NID-length IDs before any model call. Rejects unapproved section references and invented numbers in both English and Bangla."}
+              ? "শ্রুতিলেখক নীতিমালা, অতিরিক্ত সময়, আপনার প্ল্যান ও গোপনীয়তা নিয়ে বাংলা বা ইংরেজিতে প্রশ্ন করুন।"
+              : "Ask in English or Bangla about scribe eligibility, extra exam time, your plan, or privacy rules."}
           </p>
         </div>
 
@@ -488,19 +467,19 @@ export function AssistantChat({
         </p>
       </div>
 
-      {/* Right panel — architectural #fcfcfd frame with white user & #2c1d52 assistant cards */}
-      <div className="flex min-h-[480px] flex-col overflow-hidden rounded-xl border border-[#ededf0] bg-[#fcfcfd] shadow-[0_1px_2px_rgba(28,32,36,0.04),0_12px_32px_-16px_rgba(44,29,82,0.14)]">
+      {/* Right panel — static floating sticker-card chat workspace */}
+      <div className="sl-card flex min-h-[480px] flex-col overflow-hidden bg-[#fafbfe]">
         {/* Compact status bar */}
-        <div className="flex items-center justify-between gap-2 border-b border-[#ededf0] bg-white px-4 py-2.5 text-xs">
-          <span className="inline-flex items-center gap-2 font-medium text-[#1c2024]">
+        <div className="flex items-center justify-between gap-2 border-b-2 border-[#0f1113] bg-white px-4 py-2.5 text-xs">
+          <span className="inline-flex items-center gap-2 font-bold text-[#0f1113]">
             <span
-              className="h-2 w-2 rounded-full bg-[#12946a]"
+              className="h-2.5 w-2.5 rounded-full border border-[#0f1113] bg-[#12946a]"
               aria-hidden="true"
             />
-            {locale === "bn" ? "শ্রুতিলেখক AI সহায়ক" : "Scribe AI Workspace"}
+            {locale === "bn" ? "শ্রুতিলেখক সহায়ক" : "ShrutiLekhok Assistant"}
           </span>
-          <span className="rounded-full border border-[#ededf0] bg-[#fcfcfd] px-2 py-0.5 text-[11px] font-medium text-[#60646c]">
-            {locale === "bn" ? "খসড়া যাচাই ০/৪০" : "Policy Draft · 0/40 human review"}
+          <span className="rounded-full border-[1.5px] border-[#0f1113] bg-[#fef3c7] px-2.5 py-0.5 text-[10px] font-bold text-[#3c2b10]">
+            {locale === "bn" ? "খসড়া তথ্য" : "Draft policy"}
           </span>
         </div>
 
@@ -511,37 +490,26 @@ export function AssistantChat({
         >
           {messages.length === 0 ? (
             <div className="flex flex-1 flex-col justify-between gap-5">
-              {/* Signature preview-matching pair on initial load */}
+              {/* Greeting pair */}
               <div className="space-y-3">
-                <div className="rounded-md border border-[#ededf0] bg-white p-3.5 text-sm leading-relaxed text-[#1c2024]">
+                <div className="rounded-xl border-2 border-[#0f1113] bg-white p-3.5 text-sm font-medium leading-relaxed text-[#0f1113] shadow-[2px_2px_0_#0f1113]">
                   {locale === "bn"
                     ? "আমি শ্রুতিলেখক নীতিমালা, অতিরিক্ত সময়, প্ল্যান ও গোপনীয়তা নিয়ে কীভাবে সাহায্য করতে পারি?"
                     : "How can I help with scribe eligibility, extra exam time, your plan, or privacy?"}
                 </div>
-                <div className="rounded-md bg-[#2c1d52] p-4 text-sm leading-relaxed text-white">
+                <div className="rounded-xl border-2 border-[#0f1113] bg-[#2c1d52] p-4 text-sm font-medium leading-relaxed text-white shadow-[2px_2px_0_#0f1113]">
                   {locale === "bn"
-                    ? "নিচের যেকোনো প্রশ্নে ট্যাপ করুন — সেটি লেখার ঘরে যুক্ত হবে। আপনি চাইলে প্রশ্নটি সম্পাদনা করে পাঠাতে পারবেন। প্রতিটি উত্তর উপলব্ধ তথ্যসূত্র ও টুল দিয়ে যাচাই করা হয়।"
-                    : "Tap any question below to place it in the message box—edit it or press Send whenever you are ready. Replies are grounded with read-only tools and validated against exact policy citations."}
+                    ? "নিচের যেকোনো প্রশ্নে ট্যাপ করুন বা নিজের প্রশ্ন লিখুন। আমি সংক্ষেপে ও স্পষ্টভাবে উত্তর দেব।"
+                    : "Tap any common question below or type your own to get clear, policy-based guidance."}
                 </div>
-                <p className="flex items-center gap-1.5 text-xs text-[#60646c]">
-                  <CheckCircle2
-                    className="h-4 w-4 shrink-0 text-[#12946a]"
-                    aria-hidden="true"
-                  />
-                  <span>
-                    {locale === "bn"
-                      ? "সঠিক ধারা, তফসিল ও সংখ্যা যাচাইকরণ সক্রিয়"
-                      : "Exact section, schedule & numeral validation active"}
-                  </span>
-                </p>
               </div>
 
               {/* Tap-to-fill common questions */}
-              <div className="space-y-2 border-t border-[#ededf0] pt-4">
+              <div className="space-y-2 border-t-2 border-[#0f1113]/10 pt-4">
                 <p className="cw-eyebrow">
                   {locale === "bn"
-                    ? "সাধারণ প্রশ্ন · ট্যাপ করে লিখুন"
-                    : "Common Questions · Tap to Fill"}
+                    ? "সাধারণ প্রশ্ন"
+                    : "Quick Prompts"}
                 </p>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {prompts.map((q) => (
@@ -549,7 +517,7 @@ export function AssistantChat({
                       key={q}
                       type="button"
                       onClick={() => fillPrompt(q)}
-                      className="rounded-md border border-[#ededf0] bg-white px-3.5 py-2.5 text-left text-[13px] leading-snug text-[#1c2024] transition-colors hover:border-[#7e5bdc]/50 hover:bg-[#f3effc]/40"
+                      className="rounded-xl border-2 border-[#0f1113] bg-white px-3.5 py-2.5 text-left text-[13px] font-semibold leading-snug text-[#0f1113] shadow-[2px_2px_0_#0f1113] transition-colors hover:bg-[#ede9fe]"
                     >
                       {q}
                     </button>
@@ -565,7 +533,7 @@ export function AssistantChat({
               if (msg.role === "user") {
                 return (
                   <div key={msg.id} className="flex flex-col items-end">
-                    <div className="w-full max-w-[92%] rounded-md border border-[#ededf0] bg-white p-3.5 text-sm leading-relaxed text-[#1c2024] shadow-[0_1px_2px_rgba(28,32,36,0.03)] sm:max-w-[85%]">
+                    <div className="w-full max-w-[92%] rounded-xl border-2 border-[#0f1113] bg-white p-3.5 text-sm font-medium leading-relaxed text-[#0f1113] shadow-[2px_2px_0_#0f1113] sm:max-w-[85%]">
                       <p className="whitespace-pre-wrap">{msg.text}</p>
                     </div>
                   </div>
@@ -581,31 +549,12 @@ export function AssistantChat({
                   key={msg.id}
                   className="flex flex-col items-start gap-2"
                 >
-                  <div className="w-full max-w-[96%] rounded-md bg-[#2c1d52] p-4 text-sm leading-relaxed text-white shadow-[0_8px_24px_-14px_rgba(44,29,82,0.55)] sm:max-w-[92%]">
-                    {msg.meta && (
-                      <div className="mb-2 flex flex-wrap items-center gap-1.5">
-                        <span className="inline-flex h-5 items-center rounded-full border border-white/20 bg-white/12 px-2 text-[10px] font-semibold text-white">
-                          {msg.meta.mode === "AI_WITH_TOOLS"
-                            ? msg.meta.provider === "gemini"
-                              ? "Agentic AI · Gemini"
-                              : "Agentic AI · DeepSeek"
-                            : msg.meta.mode === "SCOPE_REFUSAL"
-                              ? "Scope Guard"
-                              : "Fallback"}
+                  <div className="w-full max-w-[96%] rounded-xl border-2 border-[#0f1113] bg-[#2c1d52] p-4 text-sm font-medium leading-relaxed text-white shadow-[2px_2px_0_#0f1113] sm:max-w-[92%]">
+                    {msg.meta?.draftPolicyUsed && (
+                      <div className="mb-2">
+                        <span className="inline-flex h-5 items-center rounded-full border border-[#ffcb47]/50 bg-[#ffcb47]/20 px-2 text-[10px] font-bold text-[#ffe394]">
+                          {locale === "bn" ? "খসড়া তথ্য" : "Draft info"}
                         </span>
-                        {msg.meta.draftPolicyUsed && (
-                          <span className="inline-flex h-5 items-center rounded-full border border-[#ffcb47]/40 bg-[#ffcb47]/15 px-2 text-[10px] font-semibold text-[#ffe394]">
-                            {locale === "bn" ? "খসড়া তথ্য" : "Draft"}
-                          </span>
-                        )}
-                        {msg.meta.toolsUsed.map((t) => (
-                          <span
-                            key={t}
-                            className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-[#e4dcf7]"
-                          >
-                            {t}
-                          </span>
-                        ))}
                       </div>
                     )}
 
@@ -627,21 +576,13 @@ export function AssistantChat({
                     )}
                   </div>
 
-                  {/* Verification line + collapsible Sources directly outside dark card */}
+                  {/* Optional guardrail note + collapsible Sources */}
                   <div className="flex w-full max-w-[96%] flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-0.5 sm:max-w-[92%]">
-                    {verification && (
-                      <p className="flex items-center gap-1.5 text-xs text-[#60646c]">
-                        <CheckCircle2
-                          className={`h-3.5 w-3.5 shrink-0 ${
-                            verification.tone === "indigo"
-                              ? "text-[#7e5bdc]"
-                              : "text-[#12946a]"
-                          }`}
-                          aria-hidden="true"
-                        />
+                    {verification ? (
+                      <p className="flex items-center gap-1.5 text-xs font-medium text-[#4b5563]">
                         <span>{verification.text}</span>
                       </p>
-                    )}
+                    ) : <span />}
 
                     {hasCitations && (
                       <button
@@ -791,10 +732,14 @@ export function AssistantChat({
             <button
               type="submit"
               disabled={loading || input.trim().length === 0}
-              className="cw-btn-primary inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md disabled:opacity-50"
+              className="cw-btn-primary inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg disabled:opacity-50"
               aria-label={locale === "bn" ? "পাঠান" : "Send"}
             >
-              <Send className="h-4 w-4" aria-hidden="true" />
+              {loading ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Send className="h-4 w-4" aria-hidden="true" />
+              )}
             </button>
           </form>
         </div>

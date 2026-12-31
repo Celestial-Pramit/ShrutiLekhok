@@ -9,6 +9,7 @@ import {
   Circle,
   Clock,
   Inbox,
+  Loader2,
   ShieldCheck,
   Users,
 } from "lucide-react";
@@ -41,6 +42,7 @@ import {
   isInvitationFinished,
   type ScribeInvitationGroup,
 } from "@/lib/scribe/invitation-groups";
+import { formatUnreadBadge } from "@/lib/supabase/notifications-rpc";
 import { buildScribeCheckpoints } from "@/lib/timeline/checkpoints";
 import type { ScribeInvitationItem } from "@/lib/validation/inbox";
 
@@ -51,6 +53,7 @@ export interface ScribeInboxProps {
   availabilityCount: number | null;
   initialInvitations: ScribeInvitationItem[] | null;
   impact: { students_helped: number; badge: string } | null;
+  unreadByThread?: Record<string, number>;
   errors?: {
     invitations: string | null;
     impact: string | null;
@@ -67,6 +70,7 @@ export function ScribeInbox({
   availabilityCount,
   initialInvitations,
   impact,
+  unreadByThread = {},
   errors,
 }: ScribeInboxProps) {
   const [invitations, setInvitations] = React.useState<ScribeInvitationItem[]>(
@@ -416,9 +420,16 @@ export function ScribeInbox({
                   inv.authorityStatus !== "REJECTED";
                 const finished = isInvitationFinished(inv);
                 const isBusy = busyId === inv.nominationId;
+                const unreadCount = inv.conversationId
+                  ? (unreadByThread[inv.conversationId] ?? 0)
+                  : 0;
+                const unreadBadge = formatUnreadBadge(unreadCount);
 
                 return (
-                  <Card key={inv.nominationId}>
+                  <Card
+                    key={inv.nominationId}
+                    className={unreadBadge ? "bg-[#eff6ff]" : undefined}
+                  >
                     <CardHeader className="pb-3">
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge>{formatSlot(inv.slot)}</Badge>
@@ -486,7 +497,10 @@ export function ScribeInbox({
                                 handleOp(inv.nominationId, "ACCEPT")
                               }
                             >
-                              Accept
+                              {isBusy && (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                              )}
+                              {isBusy ? "Saving..." : "Accept"}
                             </Button>
                             <Button
                               size="sm"
@@ -515,9 +529,17 @@ export function ScribeInbox({
                         {inv.conversationId && (
                           <Link
                             href={`/messages/${inv.conversationId}`}
-                            className="cw-btn-secondary inline-flex h-9 items-center justify-center rounded-lg px-3 text-sm"
+                            className="cw-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-sm"
                           >
-                            Open Messages
+                            <span>Open Messages</span>
+                            {unreadBadge && (
+                              <span
+                                aria-label={`${unreadCount} unread messages`}
+                                className="inline-flex min-w-[18px] items-center justify-center rounded-full border border-[#0f1113] bg-[#1875ee] px-1 text-[10px] font-bold leading-[16px] text-white"
+                              >
+                                {unreadBadge}
+                              </span>
+                            )}
                           </Link>
                         )}
                       </div>

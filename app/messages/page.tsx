@@ -104,7 +104,9 @@ export default async function MessagesInboxPage() {
               <Link
                 key={conv.thread}
                 href={`/messages/${conv.thread}`}
-                className="sl-card group block p-4 transition-colors hover:bg-[#f4f8ff]"
+                className={`sl-card group block p-4 transition-colors hover:bg-[#f4f8ff] ${
+                  threadBadge ? "bg-[#eff6ff]" : ""
+                }`}
               >
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex min-w-0 items-start gap-3">
@@ -127,9 +129,9 @@ export default async function MessagesInboxPage() {
                       {threadBadge && (
                         <span
                           aria-label={`${threadUnread} unread`}
-                          className="inline-flex min-w-[20px] items-center justify-center rounded-full bg-[#1875ee] px-1.5 text-[11px] font-bold leading-[20px] text-white"
+                          className="inline-flex items-center gap-1 rounded-full border-[1.5px] border-[#0f1113] bg-[#1875ee] px-2 py-0.5 text-[11px] font-bold leading-none text-white shadow-[1.5px_1.5px_0_#0f1113]"
                         >
-                          {threadBadge}
+                          {threadBadge} new
                         </span>
                       )}
                       {conv.slot && (
