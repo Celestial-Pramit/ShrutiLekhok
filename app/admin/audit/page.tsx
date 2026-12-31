@@ -1,11 +1,67 @@
 import Link from "next/link";
-import { listAuditLog } from "@/app/actions/moderation";
+import { listFilteredAuditLog } from "@/app/actions/moderation";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { formatDateTimeBd } from "@/lib/i18n/labels";
 
-export default async function AdminAuditPage() {
-  const res = await listAuditLog({ pageOffset: 0 });
+const AUDIT_ACTION_LABELS: Record<string, string> = {
+  CONTACT_READ: "Contact information viewed",
+  CONFIRM: "Scribe confirmed",
+  CANCEL: "Nomination cancelled",
+  REPLACED: "Scribe replaced",
+  EXPIRED: "Invitation expired",
+  INVITED: "Invitation sent",
+  ACCEPTED: "Invitation accepted",
+  DECLINED: "Invitation declined",
+  BLOCK: "Conversation blocked",
+  UNBLOCK: "Conversation unblocked",
+  REPORTED: "Report submitted",
+  ARCHIVED: "Examination plan archived",
+  REVIEWED: "Report reviewed",
+  VERIFIED: "Scribe verified",
+  REJECTED: "Verification rejected",
+};
+
+function formatAuditAction(action: string): string {
+  return (
+    AUDIT_ACTION_LABELS[action] ??
+    action
+      .replaceAll("_", " ")
+      .toLowerCase()
+      .replace(/\b\w/g, (c) => c.toUpperCase())
+  );
+}
+
+export default async function AdminAuditPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const query = await searchParams;
+  // Intuitive 1-based page numbers in the URL (?page=1, ?page=2, ...).
+  const parsedPage = Number(query.page ?? 1);
+  const page = Number.isFinite(parsedPage) && parsedPage >= 1 ? Math.floor(parsedPage) : 1;
+  const actionFilter =
+    typeof query.action === "string" ? query.action.trim() : "";
+  const entityFilter =
+    typeof query.entity === "string" ? query.entity.trim() : "";
+  const offset = (page - 1) * 50;
+
+  const res = await listFilteredAuditLog({
+    actionFilter: actionFilter || null,
+    entityFilter: entityFilter || null,
+    pageOffset: offset,
+  });
   const events = res.ok ? res.data : [];
+
+  const buildPageHref = (targetPage: number) => {
+    const params = new URLSearchParams();
+    if (targetPage > 1) params.set("page", String(targetPage));
+    if (actionFilter) params.set("action", actionFilter);
+    if (entityFilter) params.set("entity", entityFilter);
+    const qs = params.toString();
+    return qs ? `/admin/audit?${qs}` : "/admin/audit";
+  };
 
   return (
     <div className="space-y-6">
@@ -15,10 +71,17 @@ export default async function AdminAuditPage() {
             Audit Log
           </h1>
           <p className="text-sm text-muted-foreground">
-            Immutable record of security-sensitive platform actions.
+            Full-history search over immutable security-sensitive platform
+            actions (Bangladesh time).
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/admin"
+            className="inline-flex h-9 items-center justify-center rounded-md border border-border bg-card px-3 text-sm font-medium text-foreground hover:bg-muted"
+          >
+            Overview
+          </Link>
           <Link
             href="/admin/verification"
             className="inline-flex h-9 items-center justify-center rounded-md border border-border bg-card px-3 text-sm font-medium text-foreground hover:bg-muted"
@@ -34,10 +97,60 @@ export default async function AdminAuditPage() {
         </div>
       </header>
 
+      <form
+        method="get"
+        action="/admin/audit"
+        className="flex flex-wrap items-end gap-3 rounded-lg border border-border bg-card p-4 text-sm"
+      >
+        <label className="space-y-1 text-xs font-medium text-foreground">
+          Action contains
+          <input
+            name="action"
+            defaultValue={actionFilter}
+            placeholder="e.g. CONTACT, BLOCK"
+            className="block h-9 w-48 rounded-md border border-border bg-background px-2.5 text-sm"
+          />
+        </label>
+        <label className="space-y-1 text-xs font-medium text-foreground">
+          Entity contains
+          <input
+            name="entity"
+            defaultValue={entityFilter}
+            placeholder="e.g. nomination, thread"
+            className="block h-9 w-48 rounded-md border border-border bg-background px-2.5 text-sm"
+          />
+        </label>
+        <button
+          type="submit"
+          className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-3.5 text-xs font-medium text-primary-foreground hover:bg-primary/90"
+        >
+          Filter
+        </button>
+        {(actionFilter || entityFilter) && (
+          <Link
+            href="/admin/audit"
+            className="inline-flex h-9 items-center justify-center rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted"
+          >
+            Clear
+          </Link>
+        )}
+      </form>
+
+      {!res.ok && (
+        <p
+          role="alert"
+          className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+        >
+          {res.error.message}
+        </p>
+      )}
+
       {events.length === 0 ? (
         <Card>
           <CardContent className="p-6 text-sm text-muted-foreground">
-            No audit events returned.
+            {actionFilter || entityFilter
+              ? "No audit events match your filters across history."
+              : "No audit events returned."}
           </CardContent>
         </Card>
       ) : (
@@ -53,7 +166,7 @@ export default async function AdminAuditPage() {
                   Entity
                 </th>
                 <th scope="col" className="px-4 py-3 font-medium">
-                  Entity ID
+                  Reference
                 </th>
                 <th scope="col" className="px-4 py-3 font-medium">
                   Occurred at
@@ -64,16 +177,20 @@ export default async function AdminAuditPage() {
               {events.map((event) => (
                 <tr key={event.id}>
                   <td className="px-4 py-2.5">
-                    <Badge variant="outline">{event.action}</Badge>
+                    <Badge variant="outline">
+                      {formatAuditAction(event.action)}
+                    </Badge>
                   </td>
-                  <td className="px-4 py-2.5 font-medium text-foreground">
-                    {event.entity}
+                  <td className="px-4 py-2.5 font-medium capitalize text-foreground">
+                    {event.entity.replaceAll("_", " ")}
                   </td>
                   <td className="px-4 py-2.5 font-mono text-xs">
-                    {event.entity_id ?? "—"}
+                    {event.entity_id
+                      ? `#${event.entity_id.replaceAll("-", "").slice(0, 8).toUpperCase()}`
+                      : "—"}
                   </td>
                   <td className="px-4 py-2.5 whitespace-nowrap">
-                    {new Date(event.occurred_at).toLocaleString()}
+                    {formatDateTimeBd(event.occurred_at)}
                   </td>
                 </tr>
               ))}
@@ -81,6 +198,28 @@ export default async function AdminAuditPage() {
           </table>
         </div>
       )}
+
+      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span>Page {page}</span>
+        <div className="flex gap-2">
+          {page > 1 && (
+            <Link
+              href={buildPageHref(page - 1)}
+              className="inline-flex h-8 items-center justify-center rounded-md border border-border bg-card px-3 font-medium text-foreground hover:bg-muted"
+            >
+              Previous
+            </Link>
+          )}
+          {events.length >= 50 && (
+            <Link
+              href={buildPageHref(page + 1)}
+              className="inline-flex h-8 items-center justify-center rounded-md border border-border bg-card px-3 font-medium text-foreground hover:bg-muted"
+            >
+              Next
+            </Link>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

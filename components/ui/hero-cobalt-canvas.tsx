@@ -2,298 +2,510 @@
 
 import * as React from "react";
 
-interface Ripple {
+const CELL_SIZE = 8;
+const NOISE_SEED = 7;
+
+const PALETTE = [
+  "#FFFFFF",
+  "#EEF3FC",
+  "#E4ECFB",
+  "#C4D6F8",
+  "#9CC2F8",
+  "#1875EE",
+  "#1C3F99",
+] as const;
+
+const BAYER_4X4 = [
+  0, 8, 2, 10,
+  12, 4, 14, 6,
+  3, 11, 1, 9,
+  15, 7, 13, 5,
+] as const;
+
+interface Wave {
   x: number;
   y: number;
-  age: number;
+  t: number;
 }
 
+interface GridState {
+  cv: HTMLCanvasElement;
+  W: number;
+  H: number;
+  cols: number;
+  rows: number;
+  XB: number[];
+  YB: number[];
+  idx: Uint8Array;
+  heat: Float32Array;
+  cut: Float32Array;
+  waves: Wave[];
+  active: Set<number>;
+  full: boolean;
+}
+
+function hash2d(gx: number, gy: number): number {
+  let h = (gx * 374761393 + gy * 668265263 + NOISE_SEED * 982451653) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+function fade(t: number): number {
+  return t * t * (3 - 2 * t);
+}
+
+function valueNoise(x: number, y: number): number {
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  const fx = fade(x - ix);
+  const fy = fade(y - iy);
+  const v00 = hash2d(ix, iy);
+  const v10 = hash2d(ix + 1, iy);
+  const v01 = hash2d(ix, iy + 1);
+  const v11 = hash2d(ix + 1, iy + 1);
+  return v00 + (v10 - v00) * fx + (v01 - v00) * fy + (v00 - v10 - v01 + v11) * fx * fy;
+}
+
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+function findBin(bounds: number[], count: number, pos: number): number {
+  const first = bounds[0] ?? 0;
+  let i = Math.max(0, Math.min(count - 1, Math.floor((pos - first) / CELL_SIZE)));
+  while (i > 0 && (bounds[i] ?? 0) > pos) i -= 1;
+  while (i < count - 1 && (bounds[i + 1] ?? Infinity) <= pos) i += 1;
+  return i;
+}
+
+function paletteAt(index: number): string {
+  return PALETTE[index] ?? "#FFFFFF";
+}
+
+const BRUSH = (() => {
+  const G = 15;
+  const bits: number[] = [];
+  for (let row = 0; row < G; row += 1) {
+    for (let col = 0; col < G; col += 1) {
+      const px = ((col + 0.5) / G) * 512;
+      const py = ((row + 0.5) / G) * 512;
+      const outer = (px - 256) ** 2 + (py - 256) ** 2 <= 256 * 256;
+      const inner =
+        (px - 244) ** 2 + (py - 250) ** 2 <= 119 * 119 ||
+        (px >= 244 && px <= 363 && py >= 250 && py <= 369);
+      bits.push(inner ? 2 : outer ? 1 : 0);
+    }
+  }
+  return { G, bits };
+})();
+
 /**
- * Full-width pixel mosaic matching Chatwoot's hero canvas:
- * - Organic radial/wave feathering (no hard rectangular box cutoffs)
- * - Soft ice-blue dither along the left outer gutter fading into #FFFFFF
- * - Pure #FFFFFF behind the entire hero headline, subtitle, and CTAs
- * - Rich curved cobalt -> royal -> deep navy wall running top-to-bottom on the right
- * - Smooth 60fps damped pointer glow and radial ripple on hover
+ * Pixel-faithful reproduction of Chatwoot's hero cobalt mosaic:
+ * - 8px cell grid anchored to [data-hero-col] vertical frame rails
+ * - 7-stop white -> ice-blue -> electric blue -> cobalt palette with subtle
+ *   #F2F3F5 / #FBFBFC checkerboard across the entire background
+ * - Two-octave bilinear value noise (seed 7) + 4x4 ordered Bayer dithering
+ * - Signed-distance clearance around [data-hero-content] text & CTAs
+ * - Interactive hover brush (heat/cut shade shift) and click shockwave ripples
  */
 export function HeroCobaltCanvas() {
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
-  const targetRef = React.useRef<{ x: number; y: number; active: boolean }>({
-    x: -1000,
-    y: -1000,
-    active: false,
-  });
-  const smoothRef = React.useRef<{ x: number; y: number; strength: number }>({
-    x: -1000,
-    y: -1000,
-    strength: 0,
-  });
-  const ripplesRef = React.useRef<Ripple[]>([]);
-  const lastRippleAtRef = React.useRef(0);
 
   React.useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
 
     const prefersReducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
+    const isCoarsePointer = window.matchMedia(
+      "(hover: none), (pointer: coarse)",
+    ).matches;
 
-    const cellSize = 7;
-    const gap = 1;
-    const stride = cellSize + gap;
-
-    let width = 0;
-    let height = 0;
-    let cols = 0;
-    let rows = 0;
-    let dpr = 1;
-    let seeds: Float32Array = new Float32Array(0);
-    let cellGlow: Float32Array = new Float32Array(0);
+    let state: GridState | null = null;
     let rafId = 0;
-    let time = 0;
+    let lastInteractAt = 0;
+    let rebuildTimer = 0;
+    let ro: ResizeObserver | null = null;
+    let pointer: { x: number; y: number } = { x: -9999, y: -9999 };
+    let disposed = false;
 
-    function resize() {
-      if (!canvas) return;
-      const rect = canvas.getBoundingClientRect();
-      width = Math.max(1, Math.floor(rect.width));
-      height = Math.max(1, Math.floor(rect.height));
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      cols = Math.ceil(width / stride);
-      rows = Math.ceil(height / stride);
-      const total = cols * rows;
-      seeds = new Float32Array(total);
-      cellGlow = new Float32Array(total);
-      for (let i = 0; i < total; i += 1) {
-        const n = Math.sin(i * 12.9898 + (i % cols) * 78.233) * 43758.5453;
-        seeds[i] = n - Math.floor(n);
-      }
-    }
-
-    function lerp(a: number, b: number, t: number) {
-      return a + (b - a) * t;
-    }
-
-    function smoothstep(edge0: number, edge1: number, x: number) {
-      const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
-      return t * t * (3 - 2 * t);
-    }
-
-    function pickColor(intensity: number, glow: number, rightSide: boolean) {
-      const g = Math.max(0, Math.min(1, glow));
-      const v = Math.max(0, Math.min(1, intensity));
-      if (v < 0.04 && g < 0.06) return null;
-
-      if (!rightSide) {
-        // Airy pale ice-blue/slate mosaic on the left outer wing
-        const r = Math.round(lerp(244, 152, v * 0.85) + g * 24);
-        const gr = Math.round(lerp(247, 198, v * 0.85) + g * 22);
-        const b = Math.round(lerp(253, 250, v * 0.85) + g * 5);
-        const alpha = Math.min(0.92, v * 0.85 + g * 0.35);
-        return `rgba(${Math.min(255, r)}, ${Math.min(255, gr)}, ${Math.min(255, b)}, ${alpha.toFixed(3)})`;
-      }
-
-      if (v < 0.22) {
-        return `rgb(${Math.round(lerp(222, 165, g))}, ${Math.round(lerp(235, 206, g))}, 254)`;
-      }
-      if (v < 0.45) {
-        return `rgb(${Math.round(lerp(110, 192, g))}, ${Math.round(lerp(172, 224, g))}, 252)`;
-      }
-      if (v < 0.7) {
-        return `rgb(${Math.round(lerp(24, 134, g))}, ${Math.round(lerp(117, 196, g))}, ${Math.round(lerp(238, 255, g))})`;
-      }
-      if (v < 0.88) {
-        return `rgb(${Math.round(lerp(12, 68, g))}, ${Math.round(lerp(66, 150, g))}, ${Math.round(lerp(176, 244, g))})`;
-      }
-      return `rgb(${Math.round(lerp(6, 52, g))}, ${Math.round(lerp(43, 118, g))}, ${Math.round(lerp(117, 228, g))})`;
-    }
-
-    function draw() {
+    const renderFrame = (now: number) => {
+      const s = state;
+      if (!s) return;
+      const {
+        cv,
+        W,
+        H,
+        cols,
+        rows,
+        XB,
+        YB,
+        idx,
+        heat,
+        cut,
+        waves,
+        active,
+      } = s;
+      const ctx = cv.getContext("2d");
       if (!ctx) return;
-      time += 0.016;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, width, height);
 
-      const target = targetRef.current;
-      const smooth = smoothRef.current;
-      if (target.active) {
-        if (smooth.strength < 0.02) {
-          smooth.x = target.x;
-          smooth.y = target.y;
+      const paletteLen = PALETTE.length;
+
+      const paintCell = (cellIdx: number, col: number, row: number) => {
+        const h = heat[cellIdx] ?? 0;
+        const k = cut[cellIdx] ?? 0;
+        const q = idx[cellIdx] ?? 0;
+        const odd = (col + row) & 1;
+        const isCut = k > 0.3 && k >= h;
+        const isHot = h > 0.3;
+
+        let fill: string;
+        if (isCut) {
+          fill = q > 1 ? paletteAt(q - 1) : "#FFFFFF";
+        } else if (isHot) {
+          fill = q
+            ? paletteAt(Math.min(paletteLen - 1, q + 1))
+            : odd
+              ? "#E6E8EB"
+              : "#EEEFF2";
         } else {
-          smooth.x = lerp(smooth.x, target.x, 0.16);
-          smooth.y = lerp(smooth.y, target.y, 0.16);
+          fill = q ? paletteAt(q) : odd ? "#F2F3F5" : "#FBFBFC";
         }
-        smooth.strength = lerp(smooth.strength, 1, 0.14);
-      } else {
-        smooth.strength = lerp(smooth.strength, 0, 0.08);
+
+        const x0 = XB[col] ?? 0;
+        const x1 = XB[col + 1] ?? x0 + CELL_SIZE;
+        const y0 = YB[row] ?? 0;
+        const y1 = YB[row + 1] ?? y0 + CELL_SIZE;
+        ctx.fillStyle = fill;
+        ctx.fillRect(x0 + 1, y0 + 1, x1 - x0 - 1, y1 - y0 - 1);
+      };
+
+      if (s.full) {
+        s.full = false;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, W, H);
+        for (let r = 0; r < rows; r += 1) {
+          for (let c = 0; c < cols; c += 1) {
+            paintCell(r * cols + c, c, r);
+          }
+        }
+        ctx.fillStyle = "#EDEDF0";
+        ctx.fillRect(0, H - 1, W, 1);
       }
 
-      const px = smooth.x;
-      const py = smooth.y;
-      const pStrength = smooth.strength;
-      const ripples = ripplesRef.current;
+      if (prefersReducedMotion || document.hidden) return;
 
-      const frameLeft = Math.max(0, (width - 1200) * 0.5);
-      const frameRight = Math.min(width, frameLeft + 1200);
+      const rect = cv.getBoundingClientRect();
+      if (rect.bottom < 0 || rect.top > window.innerHeight) return;
+
+      // Interactive hover brush
+      if (
+        !isCoarsePointer &&
+        pointer.x > -1000 &&
+        pointer.y >= 0 &&
+        pointer.y < H
+      ) {
+        const { G, bits } = BRUSH;
+        const startCol = findBin(XB, cols, pointer.x) - (G >> 1);
+        const startRow = findBin(YB, rows, pointer.y) - (G >> 1);
+        for (let by = 0; by < G; by += 1) {
+          for (let bx = 0; bx < G; bx += 1) {
+            const bit = bits[by * G + bx];
+            if (!bit) continue;
+            const c = startCol + bx;
+            const r = startRow + by;
+            if (c < 0 || r < 0 || c >= cols || r >= rows) continue;
+            const cellIdx = r * cols + c;
+            if (bit === 1) {
+              heat[cellIdx] = 1;
+              cut[cellIdx] = 0;
+            } else {
+              cut[cellIdx] = 1;
+              heat[cellIdx] = 0;
+            }
+            active.add(cellIdx);
+          }
+        }
+      }
+
+      // Expanding click wave rings
+      for (let wi = waves.length - 1; wi >= 0; wi -= 1) {
+        const wave = waves[wi];
+        if (!wave) continue;
+        const radius = (now - wave.t) * 0.55;
+        const strength = 1 - radius / 520;
+        if (strength <= 0) {
+          waves.splice(wi, 1);
+          continue;
+        }
+        const outerR = radius + 7;
+        const innerR = radius - 7;
+        const minRow = findBin(YB, rows, wave.y - outerR);
+        const maxRow = findBin(YB, rows, wave.y + outerR);
+
+        for (let r = minRow; r <= maxRow; r += 1) {
+          const y0 = YB[r] ?? 0;
+          const y1 = YB[r + 1] ?? y0 + CELL_SIZE;
+          const dy = (y0 + y1) / 2 - wave.y;
+          const absDy = Math.abs(dy);
+          if (absDy > outerR) continue;
+          const outerDx = Math.sqrt(outerR * outerR - dy * dy);
+          const innerDx =
+            absDy < innerR ? Math.sqrt(innerR * innerR - dy * dy) : 0;
+
+          const spans: [number, number][] = [
+            [wave.x - outerDx, wave.x - innerDx],
+            [wave.x + innerDx, wave.x + outerDx],
+          ];
+          const xb0 = XB[0] ?? 0;
+          const xbLast = XB[cols] ?? W;
+          for (const [x0, x1] of spans) {
+            if (x1 < xb0 || x0 > xbLast) continue;
+            const minCol = findBin(XB, cols, x0);
+            const maxCol = findBin(XB, cols, x1);
+            for (let c = minCol; c <= maxCol; c += 1) {
+              const cx0 = XB[c] ?? 0;
+              const cx1 = XB[c + 1] ?? cx0 + CELL_SIZE;
+              const dx = (cx0 + cx1) / 2 - wave.x;
+              const delta = Math.abs(Math.hypot(dx, dy) - radius);
+              if (delta < 7) {
+                const cellIdx = r * cols + c;
+                const val = strength * (1 - delta / 7);
+                if (val > (heat[cellIdx] ?? 0)) {
+                  heat[cellIdx] = val;
+                  active.add(cellIdx);
+                }
+              }
+            }
+          }
+        }
+      }
+
+      if (active.size > 0) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        for (const cellIdx of active) {
+          const c = cellIdx % cols;
+          const r = (cellIdx / cols) | 0;
+          paintCell(cellIdx, c, r);
+          const nextH = (heat[cellIdx] ?? 0) > 0.02 ? (heat[cellIdx] ?? 0) * 0.8 : 0;
+          const nextK = (cut[cellIdx] ?? 0) > 0.02 ? (cut[cellIdx] ?? 0) * 0.8 : 0;
+          heat[cellIdx] = nextH;
+          cut[cellIdx] = nextK;
+          if (!nextH && !nextK) {
+            paintCell(cellIdx, c, r);
+            active.delete(cellIdx);
+          }
+        }
+      }
+    };
+
+    const kickLoop = () => {
+      lastInteractAt = performance.now();
+      if (prefersReducedMotion || rafId || !state) return;
+      const tick = (now: number) => {
+        renderFrame(now);
+        if (
+          state &&
+          (state.active.size > 0 || state.waves.length > 0 || now - lastInteractAt < 1200)
+        ) {
+          rafId = window.requestAnimationFrame(tick);
+        } else {
+          rafId = 0;
+        }
+      };
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const buildGrid = () => {
+      if (disposed) return;
+      const cv = canvasRef.current;
+      if (!cv) return;
+      const W = cv.clientWidth;
+      const H = cv.clientHeight;
+      if (!W || !H) return;
+
+      const paletteLen = PALETTE.length;
+      const step = CELL_SIZE;
+      const parent = cv.parentElement;
+      const colEl = parent?.querySelector("[data-hero-col]") ?? null;
+      const canvasRect = cv.getBoundingClientRect();
+      const colRect = colEl ? colEl.getBoundingClientRect() : null;
+      const isRtl = parent ? getComputedStyle(parent).direction === "rtl" : false;
+
+      const frameLeft = colRect ? Math.round(colRect.left - canvasRect.left) : 0;
+      const frameRight = colRect ? Math.round(colRect.right - canvasRect.left) : W;
+      const frameWidth = frameRight - frameLeft;
+      const frameMid = frameLeft + frameWidth / 2;
+
+      const xRaw: number[] = [];
+      for (let x = frameLeft; x > -step; x -= step) xRaw.push(x);
+      for (let x = frameLeft + step; x <= frameMid; x += step) xRaw.push(x);
+      for (let x = frameRight - 1; x > frameMid; x -= step) xRaw.push(x);
+      for (let x = frameRight - 1 + step; x < W + step; x += step) xRaw.push(x);
+      xRaw.sort((a, b) => a - b);
+      const XB = xRaw.filter((x, i) => i === 0 || x - (xRaw[i - 1] ?? -Infinity) >= 5);
+
+      const YB: number[] = [];
+      for (let y = 0; y < H + step; y += step) YB.push(y);
+
+      const cols = XB.length - 1;
+      const rows = YB.length - 1;
+      if (cols <= 0 || rows <= 0) return;
+
+      const idx = new Uint8Array(cols * rows);
+
+      // Measure hero content bounding boxes so blue field parts cleanly around text
+      const contentEl = parent?.querySelector("[data-hero-content]") ?? null;
+      const rects: DOMRect[] = [];
+      if (contentEl) {
+        const range = document.createRange();
+        contentEl.querySelectorAll("h1 > span, p > span").forEach((node) => {
+          range.selectNodeContents(node);
+          rects.push(range.getBoundingClientRect());
+        });
+        contentEl.querySelectorAll("a").forEach((node) => {
+          rects.push(node.getBoundingClientRect());
+        });
+      }
+
+      const boxes = rects
+        .filter((r) => r.width > 0)
+        .map((r) => [
+          r.left - canvasRect.left,
+          r.top - canvasRect.top,
+          r.right - canvasRect.left,
+          r.bottom - canvasRect.top,
+        ] as const);
+
+      const distToContent = (px: number, py: number) => {
+        let minDist = 1e9;
+        for (const [x0, y0, x1, y1] of boxes) {
+          const dx = Math.max(x0 - px, 0, px - x1);
+          const dy = Math.max(y0 - py, 0, py - y1);
+          const d = Math.hypot(dx, dy);
+          if (d < minDist) minDist = d;
+        }
+        return minDist;
+      };
 
       for (let r = 0; r < rows; r += 1) {
-        const cy = r * stride + cellSize * 0.5;
-        const ny = cy / height;
-        // Organic wave contour along both outer edges (no sharp boxes)
-        const rightContour =
-          Math.sin(ny * 7.2 + 0.3) * 44 + Math.cos(ny * 15.0 + 1.1) * 20;
-        const leftContour =
-          Math.sin(ny * 6.4 + 1.6) * 28 + Math.cos(ny * 13.5) * 14;
+        const y0 = YB[r] ?? 0;
+        const y1 = YB[r + 1] ?? y0 + CELL_SIZE;
+        const cy = (y0 + y1) / 2;
+        const ry = rows - 1 - r;
 
         for (let c = 0; c < cols; c += 1) {
-          const idx = r * cols + c;
-          const cx = c * stride + cellSize * 0.5;
-          const nx = cx / width;
-          const seed = seeds[idx] ?? 0;
+          const x0 = XB[c] ?? 0;
+          const x1 = XB[c + 1] ?? x0 + CELL_SIZE;
+          const cx = (x0 + x1) / 2;
+          const rx = cols - 1 - c;
 
-          const ambient = prefersReducedMotion
-            ? 0
-            : Math.sin(time * 0.75 + nx * 4.8 + ny * 3.2 + seed * 6.28) * 0.03;
+          let tx = (cx - frameLeft) / frameWidth;
+          if (isRtl) tx = 1 - tx;
 
-          // Smooth cursor glow + ripple
-          let desiredGlow = 0;
-          if (pStrength > 0.01) {
-            const dist = Math.hypot(cx - px, cy - py);
-            const radius = 148;
-            if (dist < radius) {
-              const t = 1 - dist / radius;
-              const eased = t * t * (3 - 2 * t);
-              const wave = Math.sin(dist * 0.08 - time * 3.0) * 0.22 + 0.78;
-              desiredGlow = Math.max(desiredGlow, eased * wave * pStrength);
-            }
-          }
-          for (let k = 0; k < ripples.length; k += 1) {
-            const rp = ripples[k];
-            if (!rp) continue;
-            const dist = Math.hypot(cx - rp.x, cy - rp.y);
-            const ringRadius = rp.age * 3.8;
-            const ringWidth = 30;
-            const delta = Math.abs(dist - ringRadius);
-            if (delta < ringWidth) {
-              const f = 1 - delta / ringWidth;
-              const smoothRing = f * f * (3 - 2 * f);
-              const fade = Math.max(0, 1 - rp.age / 80);
-              desiredGlow = Math.max(desiredGlow, smoothRing * fade * 0.85);
-            }
+          const rightField = smoothstep(0.42, 0.95, tx);
+          const leftField = 0.62 * smoothstep(0.16, -0.06, tx);
+          const base = Math.max(rightField, leftField);
+
+          let field = base * (1 - (0.4 * cy) / H) * 0.95;
+          field +=
+            ((valueNoise(rx / 9, ry / 9) - 0.5) * 0.34 +
+              (valueNoise(rx / 3.5 + 40, ry / 3.5) - 0.5) * 0.14) *
+            Math.min(1, base * 2.2);
+
+          if (boxes.length > 0) {
+            field *= 0.18 + 0.82 * smoothstep(0, 190, distToContent(cx, cy));
           }
 
-          const prev = cellGlow[idx] ?? 0;
-          const next =
-            desiredGlow > prev
-              ? lerp(prev, desiredGlow, 0.28)
-              : lerp(prev, desiredGlow, 0.085);
-          cellGlow[idx] = next;
-
-          // Smooth feathered left gutter (fades cleanly to 0 before hero text)
-          const leftMask =
-            1 - smoothstep(frameLeft - 10 + leftContour, frameLeft + 150 + leftContour, cx);
-
-          // Smooth feathered right cobalt wall running full height of hero
-          const rightStart = Math.max(frameRight - 220, width * 0.68) + rightContour;
-          const rightMask = smoothstep(rightStart, width * 0.94 + rightContour * 0.2, cx);
-
-          // Subtle top horizon whisper so top edge feels connected like Chatwoot
-          const topWhisper = (1 - smoothstep(0, 120, cy)) * 0.16;
-
-          // Keep central hero reading zone crystal white
-          const readingMask =
-            smoothstep(frameLeft + 24, frameLeft + 80, cx) *
-            (1 - smoothstep(frameRight - 260, frameRight - 110, cx)) *
-            (1 - smoothstep(380, 520, cy));
-
-          const dither = (seed - 0.5) * 0.34;
-          const rightIntensity = rightMask * 1.15 + (rightMask > 0.08 ? dither + ambient : 0);
-          const leftIntensity =
-            Math.max(leftMask * 0.95, topWhisper) +
-            (leftMask > 0.05 || topWhisper > 0.05 ? dither * 0.9 + ambient : 0);
-
-          if (rightMask > 0.04 && readingMask < 0.7) {
-            const color = pickColor(
-              rightIntensity * (1 - readingMask * 0.85),
-              next,
-              true,
-            );
-            if (color) {
-              ctx.fillStyle = color;
-              ctx.fillRect(c * stride, r * stride, cellSize, cellSize);
-            }
-          } else if (leftMask > 0.03 || topWhisper > 0.06) {
-            const color = pickColor(
-              leftIntensity * (1 - readingMask * 0.9),
-              next,
-              false,
-            );
-            if (color) {
-              ctx.fillStyle = color;
-              ctx.fillRect(c * stride, r * stride, cellSize, cellSize);
-            }
-          } else if (next > 0.14) {
-            ctx.fillStyle = `rgba(226, 236, 253, ${(next * 0.36).toFixed(3)})`;
-            ctx.fillRect(c * stride, r * stride, cellSize, cellSize);
-          }
+          const bayerVal = BAYER_4X4[(ry % 4) * 4 + (rx % 4)] ?? 0;
+          const dither = bayerVal / 16 - 0.5;
+          const quantized = Math.round(
+            Math.max(0, Math.min(0.999, field)) * (paletteLen - 1) + dither,
+          );
+          idx[r * cols + c] = Math.max(0, Math.min(paletteLen - 1, quantized));
         }
       }
 
-      if (!prefersReducedMotion) {
-        for (let k = ripples.length - 1; k >= 0; k -= 1) {
-          const rp = ripples[k];
-          if (!rp) continue;
-          rp.age += 1;
-          if (rp.age > 80) ripples.splice(k, 1);
-        }
-        rafId = window.requestAnimationFrame(draw);
-      }
-    }
+      state = {
+        cv,
+        W,
+        H,
+        cols,
+        rows,
+        XB,
+        YB,
+        idx,
+        heat: new Float32Array(cols * rows),
+        cut: new Float32Array(cols * rows),
+        waves: [],
+        active: new Set(),
+        full: true,
+      };
 
-    function handleMove(e: MouseEvent) {
-      if (!canvas) return;
-      const rect = canvas.getBoundingClientRect();
+      cv.width = W;
+      cv.height = H;
+      renderFrame(performance.now());
+    };
+
+    const scheduleBuild = () => {
+      if (rebuildTimer) return;
+      rebuildTimer = window.setTimeout(() => {
+        rebuildTimer = 0;
+        buildGrid();
+      }, 0);
+    };
+
+    const handleMove = (e: MouseEvent) => {
+      if (!state) return;
+      const rect = state.cv.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
-      const inside = x >= 0 && y >= 0 && x <= rect.width && y <= rect.height;
-      targetRef.current = { x, y, active: inside };
+      const near =
+        x > -40 && y > -40 && x < rect.width + 40 && y < rect.height + 40;
+      pointer = near ? { x, y } : { x: -9999, y: -9999 };
+      if (near) kickLoop();
+    };
 
-      if (inside && !prefersReducedMotion) {
-        const now = performance.now();
-        if (now - lastRippleAtRef.current > 170) {
-          lastRippleAtRef.current = now;
-          ripplesRef.current.push({ x, y, age: 0 });
-          if (ripplesRef.current.length > 6) ripplesRef.current.shift();
-        }
-      }
+    const handlePointerDown = (e: PointerEvent) => {
+      if (!state || prefersReducedMotion) return;
+      const rect = state.cv.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      if (x < 0 || y < 0 || x > rect.width || y > rect.height) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest?.("a,button")) return;
+
+      state.waves.push({ x, y, t: performance.now() });
+      if (state.waves.length > 4) state.waves.shift();
+      kickLoop();
+    };
+
+    scheduleBuild();
+    if (document.fonts) {
+      void document.fonts.ready.then(scheduleBuild);
     }
 
-    function handleLeave() {
-      targetRef.current.active = false;
+    if (typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(scheduleBuild);
+      ro.observe(canvas);
     }
 
-    resize();
-    draw();
-
-    const ro = new ResizeObserver(() => {
-      resize();
-      if (prefersReducedMotion) draw();
-    });
-    ro.observe(canvas);
-    window.addEventListener("mousemove", handleMove, { passive: true });
-    window.addEventListener("mouseleave", handleLeave);
+    if (!prefersReducedMotion) {
+      window.addEventListener("mousemove", handleMove, { passive: true });
+      window.addEventListener("pointerdown", handlePointerDown, { passive: true });
+    }
 
     return () => {
-      window.cancelAnimationFrame(rafId);
-      ro.disconnect();
+      disposed = true;
+      if (rafId) window.cancelAnimationFrame(rafId);
+      if (rebuildTimer) window.clearTimeout(rebuildTimer);
+      ro?.disconnect();
       window.removeEventListener("mousemove", handleMove);
-      window.removeEventListener("mouseleave", handleLeave);
+      window.removeEventListener("pointerdown", handlePointerDown);
+      state = null;
     };
   }, []);
 

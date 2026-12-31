@@ -30,6 +30,10 @@ const invitation = z.object({
   responded_at: time.nullable(), confirmation_status: z.enum(CONFIRMATION_STATUSES),
   availability_status: z.enum(AVAILABILITY_STATUSES), authority_status: z.enum(AUTHORITY_STATUSES),
   authority_reported_at: time.nullable(), candidate_level: z.enum(CANDIDATE_LEVELS), district_code: text,
+  session_count: z.number().int().nonnegative().optional(),
+  first_session_start: time.nullable().optional(),
+  last_session_end: time.nullable().optional(),
+  total_extra_minutes: z.number().int().nonnegative().optional(),
 });
 
 export const rpcResults = {

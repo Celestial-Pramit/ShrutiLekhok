@@ -277,3 +277,9 @@ Never use wording that implies ShrutiLekhok itself has officially approved a scr
 A student can create a plan, privately invite one or two synthetic scribes, receive independent responses, confirm one or both, message them, see WhatsApp contact after confirmation, download the official form, manually progress through the timeline, record independent authority decisions, and reach a clearly qualified readiness state. RLS prevents cross-user access. Tests cover the primary/backup edge cases.
 
 The showcase also demonstrates contextual grounded chatbot queries and aggregate heatmap bands with synthetic-data labels and privacy suppression.
+
+
+## Interactive Bangladesh Heatmap Update (FR-14)
+- Local `public/maps/bangladesh-adm2.geojson` (64 ADM2 districts from geoBoundaries gbOpen BGD, CC BY 3.0 IGO) rendered via client-only **React Leaflet / Leaflet.js** with zero external map tile requests.
+- Three interactive map modes: **Shortage Map** (default), **Student Demand**, and **Scribe Availability**.
+- Responsive 60% / 40% dashboard with nationwide aggregate KPI cards, bilingual (EN/BN) district search, division metadata, **Recharts** band comparison chart, critical shortage quick-jump pills, and sortable keyboard-accessible 64-district table.

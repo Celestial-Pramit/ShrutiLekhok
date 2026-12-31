@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { isSupabaseConfigured } from "@/lib/env";
+import { computeNationwideSummary } from "@/lib/heatmap/classification";
 import { rpcDistrictBands } from "@/lib/supabase/rpc";
 import { createClient } from "@/lib/supabase/server";
 
@@ -31,10 +32,27 @@ export async function GET() {
     return NextResponse.json(result, { status });
   }
 
-  return NextResponse.json(result, {
-    status: 200,
-    headers: {
-      "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+  const sample = result.data[0] ?? null;
+  const summary = computeNationwideSummary(result.data);
+
+  return NextResponse.json(
+    {
+      ok: true,
+      data: result.data,
+      meta: {
+        windowStart: sample?.window_start ?? null,
+        windowEnd: sample?.window_end ?? null,
+        calculatedAt: sample?.calculated_at ?? null,
+        sourceMode: sample?.source_mode ?? "UNKNOWN",
+        suppressionRule: "1-4 distinct contributors suppressed server-side",
+        summary,
+      },
     },
-  });
+    {
+      status: 200,
+      headers: {
+        "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+      },
+    },
+  );
 }

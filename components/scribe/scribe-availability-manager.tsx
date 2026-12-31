@@ -1,11 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { Trash2 } from "lucide-react";
+import { CalendarClock, Pencil, Trash2 } from "lucide-react";
 import {
   addAvailabilityWindow,
   deleteAvailabilityWindow,
+  updateAvailabilityWindow,
 } from "@/app/actions/scribe";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -14,6 +16,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { formatDateTimeBd, formatDistrictCode } from "@/lib/i18n/labels";
+import {
+  isoToBangladeshLocal,
+  parseBangladeshLocalToIso,
+} from "@/lib/time/bangladesh";
 import type { AvailabilityWindowRecord } from "@/lib/validation/scribe";
 
 interface DistrictOption {
@@ -37,16 +44,104 @@ export function ScribeAvailabilityManager({
   );
   const [startLocal, setStartLocal] = React.useState("");
   const [endLocal, setEndLocal] = React.useState("");
+  const [editingId, setEditingId] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
-  const [feedback, setFeedback] = React.useState<string | null>(null);
+  const [feedback, setFeedback] = React.useState<{
+    kind: "ok" | "error";
+    text: string;
+  } | null>(null);
+  const [nowMs, setNowMs] = React.useState(() => Date.now());
 
-  async function handleAdd(e: React.FormEvent) {
+  React.useEffect(() => {
+    const tick = () => setNowMs(Date.now());
+    const onFocus = () => tick();
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") tick();
+    };
+    const interval = window.setInterval(tick, 60_000);
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
+
+  const sorted = React.useMemo(
+    () =>
+      [...windows].sort(
+        (a, b) => Date.parse(a.startAt) - Date.parse(b.startAt),
+      ),
+    [windows],
+  );
+  const upcomingWindows = sorted.filter((w) => Date.parse(w.endAt) >= nowMs);
+  const pastWindows = sorted.filter((w) => Date.parse(w.endAt) < nowMs);
+
+  function startEdit(w: AvailabilityWindowRecord) {
+    setEditingId(w.id);
+    setDistrictCode(w.districtCode);
+    setStartLocal(isoToBangladeshLocal(w.startAt));
+    setEndLocal(isoToBangladeshLocal(w.endAt));
+    setFeedback(null);
+  }
+
+  function cancelEdit() {
+    setEditingId(null);
+    setStartLocal("");
+    setEndLocal("");
+    setDistrictCode(districts[0]?.code ?? "DHAKA");
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!startLocal || !endLocal) return;
+
+    const startAt = parseBangladeshLocalToIso(startLocal);
+    const endAt = parseBangladeshLocalToIso(endLocal);
+    if (!startAt || !endAt) {
+      setFeedback({
+        kind: "error",
+        text: "Enter valid start and end dates in Bangladesh time (Asia/Dhaka).",
+      });
+      return;
+    }
+    if (Date.parse(endAt) <= Date.parse(startAt)) {
+      setFeedback({
+        kind: "error",
+        text: "End time must be after start time.",
+      });
+      return;
+    }
+
     setBusy(true);
     setFeedback(null);
-    const startAt = new Date(startLocal).toISOString();
-    const endAt = new Date(endLocal).toISOString();
+
+    if (editingId) {
+      const res = await updateAvailabilityWindow({
+        windowId: editingId,
+        districtCode,
+        startAt,
+        endAt,
+      });
+      setBusy(false);
+      if (!res.ok) {
+        setFeedback({ kind: "error", text: res.error.message });
+        return;
+      }
+      setWindows((prev) =>
+        prev.map((w) =>
+          w.id === editingId ? { ...w, districtCode, startAt, endAt } : w,
+        ),
+      );
+      setEditingId(null);
+      setStartLocal("");
+      setEndLocal("");
+      setNowMs(Date.now());
+      setFeedback({ kind: "ok", text: "Availability window updated." });
+      return;
+    }
+
     const res = await addAvailabilityWindow({
       districtCode,
       startAt,
@@ -54,7 +149,7 @@ export function ScribeAvailabilityManager({
     });
     setBusy(false);
     if (!res.ok) {
-      setFeedback(res.error.message);
+      setFeedback({ kind: "error", text: res.error.message });
       return;
     }
     setWindows((prev) => [
@@ -63,7 +158,8 @@ export function ScribeAvailabilityManager({
     ]);
     setStartLocal("");
     setEndLocal("");
-    setFeedback("Availability window added.");
+    setNowMs(Date.now());
+    setFeedback({ kind: "ok", text: "Availability window added." });
   }
 
   async function handleDelete(windowId: string) {
@@ -72,40 +168,103 @@ export function ScribeAvailabilityManager({
     const res = await deleteAvailabilityWindow({ windowId });
     setBusy(false);
     if (!res.ok) {
-      setFeedback(res.error.message);
+      setFeedback({ kind: "error", text: res.error.message });
       return;
     }
     setWindows((prev) => prev.filter((w) => w.id !== windowId));
-    setFeedback("Window removed.");
+    if (editingId === windowId) cancelEdit();
+    setFeedback({ kind: "ok", text: "Availability window removed." });
+  }
+
+  function renderWindowCard(w: AvailabilityWindowRecord, isPast: boolean) {
+    const isEditing = editingId === w.id;
+    return (
+      <Card
+        key={w.id}
+        className={`${isPast ? "opacity-75" : ""} ${
+          isEditing ? "border-primary" : ""
+        }`}
+      >
+        <CardContent className="flex items-center justify-between gap-3 p-4 text-sm">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="font-semibold text-foreground">
+                {formatDistrictCode(w.districtCode)}
+              </p>
+              <Badge variant={isPast ? "outline" : "secondary"}>
+                {isPast ? "Past" : "Upcoming"}
+              </Badge>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {formatDateTimeBd(w.startAt)} → {formatDateTimeBd(w.endAt)} ·
+              Bangladesh time
+            </p>
+          </div>
+          <div className="flex items-center gap-1.5">
+            {!isPast && (
+              <Button
+                size="icon"
+                variant="outline"
+                disabled={busy}
+                aria-label={`Edit ${formatDistrictCode(w.districtCode)} availability window`}
+                onClick={() => startEdit(w)}
+              >
+                <Pencil className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            )}
+            <Button
+              size="icon"
+              variant="outline"
+              disabled={busy}
+              aria-label={`Remove ${formatDistrictCode(w.districtCode)} availability window`}
+              onClick={() => handleDelete(w.id)}
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    );
   }
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          Scribe Availability
+        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          My Availability
         </h1>
         <p className="text-sm text-muted-foreground">
-          Add date/time windows when you are free to support examinations.
+          Add or update date and time windows when you are free to support
+          examinations. All times are interpreted and displayed in Bangladesh
+          time (Asia/Dhaka, UTC+06:00).
         </p>
       </div>
 
       {feedback && (
         <p
-          role="status"
-          className="rounded-md border border-border bg-muted/60 px-3 py-2 text-sm text-foreground"
+          role={feedback.kind === "error" ? "alert" : "status"}
+          className={`rounded-md border px-3 py-2 text-sm ${
+            feedback.kind === "error"
+              ? "border-destructive/40 bg-destructive/10 text-destructive"
+              : "border-border bg-muted/60 text-foreground"
+          }`}
         >
-          {feedback}
+          {feedback.text}
         </p>
       )}
 
       <Card>
         <CardHeader>
-          <CardTitle>Add Window</CardTitle>
-          <CardDescription>Times are converted to ISO timestamps.</CardDescription>
+          <CardTitle className="text-base">
+            {editingId ? "Edit availability window" : "Add availability window"}
+          </CardTitle>
+          <CardDescription>
+            Entered times are always saved as Bangladesh Standard Time
+            (UTC+06:00), regardless of your device&apos;s timezone setting.
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleAdd} className="grid gap-4 sm:grid-cols-4">
+          <form onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-4">
             <label className="space-y-1 text-sm">
               <span className="font-medium text-foreground">District</span>
               <select
@@ -121,7 +280,9 @@ export function ScribeAvailabilityManager({
               </select>
             </label>
             <label className="space-y-1 text-sm">
-              <span className="font-medium text-foreground">Start</span>
+              <span className="font-medium text-foreground">
+                Start (BD time)
+              </span>
               <input
                 type="datetime-local"
                 required
@@ -131,7 +292,9 @@ export function ScribeAvailabilityManager({
               />
             </label>
             <label className="space-y-1 text-sm">
-              <span className="font-medium text-foreground">End</span>
+              <span className="font-medium text-foreground">
+                End (BD time)
+              </span>
               <input
                 type="datetime-local"
                 required
@@ -140,54 +303,54 @@ export function ScribeAvailabilityManager({
                 className="h-10 w-full rounded-md border border-border bg-card px-2 text-sm"
               />
             </label>
-            <div className="flex items-end">
-              <Button type="submit" disabled={busy} className="w-full">
-                Add Window
+            <div className="flex items-end gap-2">
+              <Button type="submit" disabled={busy} className="flex-1">
+                {editingId ? "Save changes" : "Add window"}
               </Button>
+              {editingId && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={cancelEdit}
+                >
+                  Cancel
+                </Button>
+              )}
             </div>
           </form>
         </CardContent>
       </Card>
 
-      <div className="space-y-3">
-        <h2 className="text-lg font-semibold text-foreground">
-          Scheduled Windows ({windows.length})
+      <section className="space-y-3">
+        <h2 className="flex items-center gap-2 text-lg font-semibold text-foreground">
+          <CalendarClock className="h-4 w-4 text-primary" aria-hidden="true" />
+          Upcoming windows ({upcomingWindows.length})
         </h2>
-        {windows.length === 0 ? (
+        {upcomingWindows.length === 0 ? (
           <Card>
             <CardContent className="p-6 text-sm text-muted-foreground">
-              No availability windows added yet.
+              No upcoming availability windows added yet. Add a window above so
+              eligible students can match with you.
             </CardContent>
           </Card>
         ) : (
           <div className="grid gap-3 md:grid-cols-2">
-            {windows.map((w) => (
-              <Card key={w.id}>
-                <CardContent className="flex items-center justify-between gap-3 p-4 text-sm">
-                  <div>
-                    <p className="font-semibold text-foreground">
-                      {w.districtCode}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {new Date(w.startAt).toLocaleString()} →{" "}
-                      {new Date(w.endAt).toLocaleString()}
-                    </p>
-                  </div>
-                  <Button
-                    size="icon"
-                    variant="outline"
-                    disabled={busy}
-                    aria-label="Delete availability window"
-                    onClick={() => handleDelete(w.id)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </CardContent>
-              </Card>
-            ))}
+            {upcomingWindows.map((w) => renderWindowCard(w, false))}
           </div>
         )}
-      </div>
+      </section>
+
+      {pastWindows.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-base font-semibold text-muted-foreground">
+            Past windows ({pastWindows.length})
+          </h2>
+          <div className="grid gap-3 md:grid-cols-2">
+            {pastWindows.map((w) => renderWindowCard(w, true))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

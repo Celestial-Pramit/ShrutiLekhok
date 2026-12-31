@@ -2,20 +2,162 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Menu, PenTool, X } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { useFormStatus } from "react-dom";
+import { ChevronDown, LogOut, Menu, PenTool, X } from "lucide-react";
+import { signOut } from "@/app/auth/actions";
+import type { ProfileSummary } from "@/lib/auth/session";
+import { formatRole, getInitials } from "@/lib/i18n/labels";
 
-const NAV_LINKS = [
-  { href: "/policy", label: "Policy" },
-  { href: "/heatmap", label: "Heatmap" },
-  { href: "/assistant", label: "Assistant" },
-  { href: "/privacy", label: "Privacy" },
-] as const;
+interface NavLink {
+  href: string;
+  label: string;
+  matchPrefix?: string;
+}
 
-export function SiteHeader() {
-  const [open, setOpen] = React.useState(false);
+const GUEST_LINKS: readonly NavLink[] = [
+  { href: "/policy", label: "Policy", matchPrefix: "/policy" },
+  { href: "/heatmap", label: "Heatmap", matchPrefix: "/heatmap" },
+  { href: "/privacy", label: "Privacy", matchPrefix: "/privacy" },
+];
+
+const STUDENT_LINKS: readonly NavLink[] = [
+  { href: "/student", label: "My Exam Plans", matchPrefix: "/student" },
+  { href: "/messages", label: "Messages", matchPrefix: "/messages" },
+  { href: "/assistant", label: "Assistant", matchPrefix: "/assistant" },
+  { href: "/policy", label: "Policy", matchPrefix: "/policy" },
+];
+
+const SCRIBE_LINKS: readonly NavLink[] = [
+  { href: "/scribe", label: "Invitations", matchPrefix: "/scribe" },
+  {
+    href: "/scribe/availability",
+    label: "Availability",
+    matchPrefix: "/scribe/availability",
+  },
+  { href: "/messages", label: "Messages", matchPrefix: "/messages" },
+  { href: "/assistant", label: "Assistant", matchPrefix: "/assistant" },
+];
+
+const ADMIN_LINKS: readonly NavLink[] = [
+  {
+    href: "/admin/verification",
+    label: "Verification",
+    matchPrefix: "/admin/verification",
+  },
+  { href: "/admin/reports", label: "Reports", matchPrefix: "/admin/reports" },
+  { href: "/admin/audit", label: "Audit", matchPrefix: "/admin/audit" },
+  { href: "/policy", label: "Policy", matchPrefix: "/policy" },
+];
+
+function getNavLinks(profile: ProfileSummary | null): readonly NavLink[] {
+  if (!profile) return GUEST_LINKS;
+  switch (profile.role) {
+    case "STUDENT":
+      return STUDENT_LINKS;
+    case "SCRIBE":
+      return SCRIBE_LINKS;
+    case "ADMIN":
+      return ADMIN_LINKS;
+  }
+}
+
+function getDashboardHref(profile: ProfileSummary): string {
+  switch (profile.role) {
+    case "STUDENT":
+      return "/student";
+    case "SCRIBE":
+      return "/scribe";
+    case "ADMIN":
+      return "/admin";
+  }
+}
+
+function getProfileHref(profile: ProfileSummary): string | null {
+  switch (profile.role) {
+    case "STUDENT":
+      return "/student/profile";
+    case "SCRIBE":
+      return "/scribe/profile";
+    case "ADMIN":
+      return null;
+  }
+}
+
+function isLinkActive(pathname: string, link: NavLink): boolean {
+  if (link.href === "/scribe") {
+    return pathname === "/scribe";
+  }
+  const target = link.matchPrefix ?? link.href;
+  return pathname === target || pathname.startsWith(`${target}/`);
+}
+
+function SignOutButton({ mobile = false }: { mobile?: boolean }) {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      role={mobile ? undefined : "menuitem"}
+      type="submit"
+      disabled={pending}
+      className={mobile
+        ? "inline-flex h-10 w-full items-center justify-center gap-2 rounded-md border border-border bg-white px-4 text-sm font-medium text-destructive hover:bg-destructive/5 disabled:opacity-60"
+        : "flex w-full items-center gap-2 px-3.5 py-2 text-left text-sm font-medium text-destructive hover:bg-destructive/5 disabled:opacity-60"}
+    >
+      <LogOut className="h-4 w-4" aria-hidden="true" />
+      {pending ? "Signing out..." : "Sign out"}
+    </button>
+  );
+}
+
+export function SiteHeader({
+  profile,
+}: {
+  profile: ProfileSummary | null;
+}) {
+  const pathname = usePathname() ?? "/";
+  const [openPath, setOpenPath] = React.useState<string | null>(null);
+  const [menuPath, setMenuPath] = React.useState<string | null>(null);
+  const menuRef = React.useRef<HTMLDivElement>(null);
+
+  const open = openPath === pathname;
+  const menuOpen = menuPath === pathname;
+  const setOpen = (next: boolean | ((prev: boolean) => boolean)) => {
+    const value = typeof next === "function" ? next(open) : next;
+    setOpenPath(value ? pathname : null);
+  };
+  const setMenuOpen = (next: boolean | ((prev: boolean) => boolean)) => {
+    const value = typeof next === "function" ? next(menuOpen) : next;
+    setMenuPath(value ? pathname : null);
+  };
+
+  const navLinks = getNavLinks(profile);
+  const initials = profile ? getInitials(profile.displayName) : "";
+  const roleLabel = profile ? formatRole(profile.role) : "";
+  const dashboardHref = profile ? getDashboardHref(profile) : "/";
+  const profileHref = profile ? getProfileHref(profile) : null;
+
+  React.useEffect(() => {
+    if (!menuOpen) return;
+    function handleOutside(event: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuPath(null);
+      }
+    }
+    function handleKey(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setMenuPath(null);
+      }
+    }
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, [menuOpen]);
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border bg-white/80 backdrop-blur-lg backdrop-saturate-[1.8]">
+    <header className="sticky top-0 z-50 w-full border-b border-border bg-white/85 backdrop-blur-lg backdrop-saturate-[1.8]">
       <div className="cw-frame flex min-h-[60px] items-center justify-between gap-4 px-4 sm:px-6">
         <div className="flex items-center gap-4">
           <Link
@@ -27,7 +169,7 @@ export function SiteHeader() {
               <PenTool className="h-4 w-4" aria-hidden="true" />
             </span>
             <span className="font-display text-[17px] font-bold tracking-[-0.03em] text-foreground">
-              ShrutiLekhok
+              {profile?.role === "ADMIN" ? "Administration" : "ShrutiLekhok"}
             </span>
           </Link>
 
@@ -40,49 +182,175 @@ export function SiteHeader() {
             aria-label="Primary navigation"
             className="hidden items-center gap-1 md:flex"
           >
-            {NAV_LINKS.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="rounded-[7px] px-2.5 py-1.5 text-[13.5px] font-medium text-muted-foreground transition-colors hover:bg-[#f4f4f6] hover:text-foreground"
-              >
-                {link.label}
-              </Link>
-            ))}
+            {navLinks.map((link) => {
+              const active = isLinkActive(pathname, link);
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`rounded-[7px] px-2.5 py-1.5 text-[13.5px] font-medium transition-colors ${
+                    active
+                      ? "bg-[#e8f2fe] text-[#1875ee]"
+                      : "text-muted-foreground hover:bg-[#f4f4f6] hover:text-foreground"
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
           </nav>
         </div>
 
-        <div className="hidden items-center gap-2.5 md:flex">
-          <Link
-            href="/auth/sign-in"
-            className="rounded-[7px] px-2.5 py-1.5 text-[13.5px] font-medium text-muted-foreground transition-colors hover:bg-[#f4f4f6] hover:text-foreground"
-          >
-            Sign in
-          </Link>
-          <Link
-            href="/student"
-            className="cw-btn-secondary inline-flex h-9 items-center justify-center rounded-md px-3.5 text-[13.5px]"
-          >
-            Exam Plan
-          </Link>
-          <Link
-            href="/auth/sign-up"
-            className="cw-btn-primary inline-flex h-9 items-center justify-center rounded-md px-3.5 text-[13.5px]"
-          >
-            Get started
-          </Link>
-        </div>
+        {profile ? (
+          <div className="relative hidden items-center md:flex" ref={menuRef}>
+            <button
+              type="button"
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-expanded={menuOpen}
+              aria-haspopup="menu"
+              aria-label={`Account menu for ${profile.displayName}`}
+              className="flex items-center gap-2.5 rounded-lg border border-border bg-white px-2.5 py-1.5 text-left transition-colors hover:bg-[#f6f6f8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1875ee]"
+            >
+              <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#e8f2fe] text-xs font-bold text-[#1875ee]">
+                {initials}
+              </span>
+              <span className="min-w-0 leading-tight">
+                <span className="block max-w-[140px] truncate text-[13px] font-semibold text-foreground">
+                  {profile.displayName}
+                </span>
+                <span className="block text-[11px] font-medium text-muted-foreground">
+                  {roleLabel}
+                </span>
+              </span>
+              <ChevronDown
+                className={`h-3.5 w-3.5 text-muted-foreground transition-transform ${
+                  menuOpen ? "rotate-180" : ""
+                }`}
+                aria-hidden="true"
+              />
+            </button>
 
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
-          aria-controls="mobile-nav"
-          aria-label={open ? "Close menu" : "Open menu"}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-white text-foreground hover:bg-[#f4f4f6] md:hidden"
-        >
-          {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-        </button>
+            {menuOpen && (
+              <div
+                role="menu"
+                aria-label="Account options"
+                className="absolute right-0 top-[calc(100%+8px)] w-56 overflow-hidden rounded-lg border border-border bg-white py-1.5 shadow-[0_18px_40px_-16px_rgba(16,24,40,0.22)]"
+              >
+                <div className="border-b border-border px-3.5 py-2.5">
+                  <p className="truncate text-sm font-semibold text-foreground">
+                    {profile.displayName}
+                  </p>
+                  <p className="text-xs text-muted-foreground">{roleLabel}</p>
+                </div>
+                <div className="py-1">
+                  <Link
+                    role="menuitem"
+                    href={dashboardHref}
+                    className="block px-3.5 py-2 text-sm text-foreground hover:bg-[#f4f4f6]"
+                  >
+                    My dashboard
+                  </Link>
+                  {profileHref && (
+                    <Link
+                      role="menuitem"
+                      href={profileHref}
+                      className="block px-3.5 py-2 text-sm text-foreground hover:bg-[#f4f4f6]"
+                    >
+                      Profile &amp; contact
+                    </Link>
+                  )}
+                  <Link
+                    role="menuitem"
+                    href="/messages"
+                    className="block px-3.5 py-2 text-sm text-foreground hover:bg-[#f4f4f6]"
+                  >
+                    Messages
+                  </Link>
+                  <Link
+                    role="menuitem"
+                    href="/account"
+                    className="block px-3.5 py-2 text-sm text-foreground hover:bg-[#f4f4f6]"
+                  >
+                    Account settings
+                  </Link>
+                  <Link
+                    role="menuitem"
+                    href="/account/reports"
+                    className="block px-3.5 py-2 text-sm text-foreground hover:bg-[#f4f4f6]"
+                  >
+                    My reports
+                  </Link>
+                </div>
+                <div className="border-t border-border py-1">
+                  <Link
+                    role="menuitem"
+                    href="/policy"
+                    className="block px-3.5 py-2 text-sm text-muted-foreground hover:bg-[#f4f4f6] hover:text-foreground"
+                  >
+                    Policy center
+                  </Link>
+                  <Link
+                    role="menuitem"
+                    href="/docs"
+                    className="block px-3.5 py-2 text-sm text-muted-foreground hover:bg-[#f4f4f6] hover:text-foreground"
+                  >
+                    Help &amp; documentation
+                  </Link>
+                </div>
+                <div className="border-t border-border pt-1">
+                  <form action={signOut}>
+                    <SignOutButton />
+                  </form>
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="hidden items-center gap-2.5 md:flex">
+            <Link
+              href="/auth/sign-in"
+              className="rounded-[7px] px-2.5 py-1.5 text-[13.5px] font-medium text-muted-foreground transition-colors hover:bg-[#f4f4f6] hover:text-foreground"
+            >
+              Sign in
+            </Link>
+            <Link
+              href="/auth/sign-up"
+              className="cw-btn-primary inline-flex h-9 items-center justify-center rounded-md px-3.5 text-[13.5px]"
+            >
+              Get started
+            </Link>
+          </div>
+        )}
+
+        <div className="flex items-center gap-2 md:hidden">
+          {profile ? (
+            <Link
+              href={profileHref ?? dashboardHref}
+              aria-label={`${profile.displayName} (${roleLabel})`}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-[#e8f2fe] text-xs font-bold text-[#1875ee]"
+            >
+              {initials}
+            </Link>
+          ) : (
+            <Link
+              href="/auth/sign-in"
+              className="rounded-md px-2.5 py-1.5 text-sm font-medium text-foreground hover:bg-[#f4f4f6]"
+            >
+              Sign in
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            aria-controls="mobile-nav"
+            aria-label={open ? "Close menu" : "Open menu"}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-white text-foreground hover:bg-[#f4f4f6]"
+          >
+            {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          </button>
+        </div>
       </div>
 
       {open && (
@@ -90,33 +358,73 @@ export function SiteHeader() {
           id="mobile-nav"
           className="border-t border-border bg-white px-4 py-4 shadow-[0_24px_48px_-24px_rgba(16,24,40,0.18)] md:hidden"
         >
+          {profile && (
+            <div className="mb-3 flex items-center gap-3 rounded-md border border-border bg-[#fcfcfd] px-3 py-2.5">
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#e8f2fe] text-xs font-bold text-[#1875ee]">
+                {initials}
+              </span>
+              <div className="min-w-0 leading-tight">
+                <p className="truncate text-sm font-semibold text-foreground">
+                  {profile.displayName}
+                </p>
+                <p className="text-xs text-muted-foreground">{roleLabel}</p>
+              </div>
+            </div>
+          )}
+
           <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
-            {NAV_LINKS.map((link) => (
+            {navLinks.map((link) => {
+              const active = isLinkActive(pathname, link);
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => setOpen(false)}
+                  className={`rounded-md px-3 py-2.5 text-sm font-medium ${
+                    active
+                      ? "bg-[#e8f2fe] text-[#1875ee]"
+                      : "text-foreground hover:bg-[#f6f6f8]"
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
+            {profile && profileHref && (
               <Link
-                key={link.href}
-                href={link.href}
+                href={profileHref}
                 onClick={() => setOpen(false)}
-                className="rounded-md px-3 py-2 text-sm font-medium text-foreground hover:bg-[#f6f6f8]"
+                className="rounded-md px-3 py-2.5 text-sm font-medium text-foreground hover:bg-[#f6f6f8]"
               >
-                {link.label}
+                Profile &amp; contact
               </Link>
-            ))}
+            )}
           </nav>
+
           <div className="mt-4 flex flex-col gap-2 border-t border-border pt-4">
-            <Link
-              href="/auth/sign-in"
-              onClick={() => setOpen(false)}
-              className="cw-btn-secondary inline-flex h-10 items-center justify-center rounded-md px-4 text-sm"
-            >
-              Sign in
-            </Link>
-            <Link
-              href="/auth/sign-up"
-              onClick={() => setOpen(false)}
-              className="cw-btn-primary inline-flex h-10 items-center justify-center rounded-md px-4 text-sm"
-            >
-              Get started
-            </Link>
+            {profile ? (
+              <form action={signOut}>
+                <SignOutButton mobile />
+              </form>
+            ) : (
+              <>
+                <Link
+                  href="/auth/sign-in"
+                  onClick={() => setOpen(false)}
+                  className="cw-btn-secondary inline-flex h-10 items-center justify-center rounded-md px-4 text-sm"
+                >
+                  Sign in
+                </Link>
+                <Link
+                  href="/auth/sign-up"
+                  onClick={() => setOpen(false)}
+                  className="cw-btn-primary inline-flex h-10 items-center justify-center rounded-md px-4 text-sm"
+                >
+                  Get started
+                </Link>
+              </>
+            )}
           </div>
         </div>
       )}

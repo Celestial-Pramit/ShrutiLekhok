@@ -13,8 +13,11 @@ import {
 import { HeroShowcase } from "@/components/home/hero-showcase";
 import { HeroCobaltCanvas } from "@/components/ui/hero-cobalt-canvas";
 import { OFFICIAL_RESOURCES } from "@/config/official-resources";
+import { getCurrentProfile } from "@/lib/auth/session";
 
-export default function HomePage() {
+export default async function HomePage() {
+  const profile = await getCurrentProfile();
+
   return (
     <div className="w-full">
       {/* #top HERO — full-width canvas with .cw-frame guide rails directly over it */}
@@ -24,13 +27,13 @@ export default function HomePage() {
       >
         <HeroCobaltCanvas />
 
-        <div className="cw-frame pb-[clamp(40px,5vw,64px)]">
+        <div data-hero-col="" className="cw-frame pb-[clamp(40px,5vw,64px)]">
           <div className="relative px-4 pb-12 pt-[clamp(44px,5.4vw,76px)] sm:px-6 sm:pb-[clamp(36px,4vw,56px)]">
             <div
               className="pointer-events-none absolute inset-0 -z-0 bg-gradient-to-b from-white/90 via-white/80 to-white/40 sm:hidden"
               aria-hidden="true"
             />
-            <div className="relative z-10">
+            <div data-hero-content="" className="relative z-10">
             <Link
               href="/policy"
               className="group -ms-2 mb-5 inline-flex items-center gap-2.5 rounded-full py-1.5 pe-3 ps-2 text-[15px] font-medium tracking-[-0.01em] text-[#1c2024] transition-colors hover:bg-[#f2f3f5]"
@@ -52,24 +55,75 @@ export default function HomePage() {
             </h1>
 
             <p className="mt-3 max-w-[820px] text-[clamp(17px,1.55vw,20px)] leading-normal text-[#1c2024] [text-wrap:pretty]">
-              Private scribe coordination, bilingual policy guidance, and
-              conflict-free exam timelines. Easy to set up, and built around
-              students across Bangladesh.
+              <span>
+                Private scribe coordination, bilingual policy guidance, and
+                conflict-free exam timelines. Easy to set up, and built around
+                students across Bangladesh.
+              </span>
             </p>
 
             <div className="mt-7 flex flex-wrap gap-4">
-              <Link
-                href="/student"
-                className="cw-btn-primary inline-flex h-12 items-center justify-center rounded-md px-5 text-[16px]"
-              >
-                Find a Scribe
-              </Link>
-              <Link
-                href="/scribe"
-                className="cw-btn-secondary inline-flex h-12 items-center justify-center rounded-md px-5 text-[16px]"
-              >
-                Volunteer as a Scribe
-              </Link>
+              {profile?.role === "STUDENT" ? (
+                <>
+                  <Link
+                    href="/student"
+                    className="cw-btn-primary inline-flex h-12 items-center justify-center rounded-md px-5 text-[16px]"
+                  >
+                    Continue to My Exam Plans
+                  </Link>
+                  <Link
+                    href="/assistant"
+                    className="cw-btn-secondary inline-flex h-12 items-center justify-center rounded-md px-5 text-[16px]"
+                  >
+                    Open Assistant
+                  </Link>
+                </>
+              ) : profile?.role === "SCRIBE" ? (
+                <>
+                  <Link
+                    href="/scribe"
+                    className="cw-btn-primary inline-flex h-12 items-center justify-center rounded-md px-5 text-[16px]"
+                  >
+                    View My Invitations
+                  </Link>
+                  <Link
+                    href="/scribe/availability"
+                    className="cw-btn-secondary inline-flex h-12 items-center justify-center rounded-md px-5 text-[16px]"
+                  >
+                    Manage Availability
+                  </Link>
+                </>
+              ) : profile?.role === "ADMIN" ? (
+                <>
+                  <Link
+                    href="/admin/verification"
+                    className="cw-btn-primary inline-flex h-12 items-center justify-center rounded-md px-5 text-[16px]"
+                  >
+                    Open Administration
+                  </Link>
+                  <Link
+                    href="/admin/reports"
+                    className="cw-btn-secondary inline-flex h-12 items-center justify-center rounded-md px-5 text-[16px]"
+                  >
+                    View Reports
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link
+                    href="/auth/sign-up?role=STUDENT"
+                    className="cw-btn-primary inline-flex h-12 items-center justify-center rounded-md px-5 text-[16px]"
+                  >
+                    Find a Scribe
+                  </Link>
+                  <Link
+                    href="/auth/sign-up?role=SCRIBE"
+                    className="cw-btn-secondary inline-flex h-12 items-center justify-center rounded-md px-5 text-[16px]"
+                  >
+                    Volunteer as a Scribe
+                  </Link>
+                </>
+              )}
             </div>
             </div>
           </div>
@@ -177,9 +231,9 @@ export default function HomePage() {
       <section className="w-full border-b border-border bg-white">
         <div className="cw-frame">
           <div className="px-4 pb-10 pt-14 sm:px-6 sm:pt-16">
-            <p className="cw-eyebrow">Public Modules</p>
+            <p className="cw-eyebrow">Resources &amp; Workspace Tools</p>
             <h2 className="mt-2 font-display text-[clamp(26px,3vw,38px)] font-bold leading-[1.08] tracking-[-0.035em] text-foreground">
-              Explore every tool without signing in
+              Explore public guides and account-based tools
             </h2>
           </div>
 
@@ -225,7 +279,7 @@ export default function HomePage() {
                     <span className="inline-flex h-6 w-6 items-center justify-center rounded-[4px] bg-[#7e5bdc] text-white">
                       <Sparkles className="h-3.5 w-3.5" />
                     </span>
-                    AI Assistant
+                    AI Assistant · Account required
                   </span>
                 </div>
                 <ArrowRight className="h-4 w-4 text-[#80838d] transition-transform group-hover:translate-x-1 group-hover:text-[#7e5bdc]" />
@@ -234,8 +288,9 @@ export default function HomePage() {
                 Scoped Bilingual Guidance
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                Powered by DeepSeek via Token Harbor with strict scope gates,
-                pre-model PII blocking, and exact numeral/section validation.
+                Sign in for personalized policy and platform guidance with
+                scope gates, pre-model PII checks, and numeral/section
+                validation.
               </p>
             </Link>
 
@@ -279,7 +334,7 @@ export default function HomePage() {
                     <span className="inline-flex h-6 w-6 items-center justify-center rounded-[4px] bg-[#e2a336] text-[#3c2b10]">
                       <Award className="h-3.5 w-3.5" />
                     </span>
-                    Scribe Impact
+                    Scribe Impact · Account required
                   </span>
                 </div>
                 <ArrowRight className="h-4 w-4 text-[#80838d] transition-transform group-hover:translate-x-1 group-hover:text-[#b47b17]" />
@@ -288,9 +343,9 @@ export default function HomePage() {
                 Shareable Bilingual Impact Cards
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                Celebrate verified student-reported contributions with PNG
-                export and milestone badges—no public leaderboards or student
-                IDs.
+                Private to signed-in scribes: celebrate verified
+                student-reported contributions with PNG export and milestone
+                badges—no public leaderboards or student IDs.
               </p>
             </Link>
           </div>
@@ -323,7 +378,7 @@ export default function HomePage() {
               </div>
 
               <h2 className="font-display text-[clamp(26px,3vw,36px)] font-bold leading-[1.08] tracking-[-0.035em] text-[#3c2b10]">
-                Verified RLS isolation. Zero hidden contact leaks.
+                Verified RLS isolation. Consent-gated contact reveal.
               </h2>
 
               <p className="max-w-lg text-sm leading-relaxed text-[#3c2b10]/85">
@@ -355,9 +410,9 @@ export default function HomePage() {
                   </p>
                 </div>
                 <div className="bg-[#ffcb47] p-3.5">
-                  <p className="font-display text-xl font-bold">325/325</p>
+                  <p className="font-display text-xl font-bold">RLS</p>
                   <p className="text-[11px] font-medium opacity-80">
-                    Unit &amp; eval tests passing
+                    Unit &amp; integration tested
                   </p>
                 </div>
                 <div className="bg-[#ffcb47] p-3.5">
@@ -384,7 +439,7 @@ export default function HomePage() {
                 PASS anon reveal_contact: HTTP 401
               </p>
               <p className="mt-2 text-[#9ca3af]">
-                Unit &amp; eval suites: 325/325 passing
+                See docs/TEST_RESULTS.md for latest verified suite results
               </p>
             </div>
           </div>

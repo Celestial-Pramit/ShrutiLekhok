@@ -55,6 +55,10 @@ export interface ScribeInvitationItem {
   authorityReportedAt: string | null;
   candidateLevel: (typeof CANDIDATE_LEVELS)[number];
   districtCode: string;
+  sessionCount?: number;
+  firstSessionStart?: string | null;
+  lastSessionEnd?: string | null;
+  totalExtraMinutes?: number;
 }
 
 /**

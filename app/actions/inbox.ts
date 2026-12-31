@@ -37,6 +37,10 @@ function mapInvitationItem(row: {
   authority_reported_at: string | null;
   candidate_level: ScribeInvitationItem["candidateLevel"];
   district_code: string;
+  session_count?: number;
+  first_session_start?: string | null;
+  last_session_end?: string | null;
+  total_extra_minutes?: number;
 }): ScribeInvitationItem {
   return {
     nominationId: row.association_id,
@@ -54,6 +58,10 @@ function mapInvitationItem(row: {
     authorityReportedAt: row.authority_reported_at,
     candidateLevel: row.candidate_level,
     districtCode: row.district_code,
+    ...(row.session_count !== undefined ? { sessionCount: row.session_count } : {}),
+    ...(row.first_session_start !== undefined ? { firstSessionStart: row.first_session_start } : {}),
+    ...(row.last_session_end !== undefined ? { lastSessionEnd: row.last_session_end } : {}),
+    ...(row.total_extra_minutes !== undefined ? { totalExtraMinutes: row.total_extra_minutes } : {}),
   };
 }
 
