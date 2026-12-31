@@ -3,9 +3,16 @@
 import * as React from "react";
 import {
   AlertTriangle,
+  BookOpen,
   CheckCircle2,
+  ChevronDown,
+  Clock,
   ExternalLink,
+  Landmark,
+  Newspaper,
+  Scale,
   Search,
+  ShieldCheck,
   XCircle,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +24,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  VERIFIED_SOURCES,
+  type VerifiedSource,
+} from "@/config/official-resources";
 import {
   CANDIDATE_LEVELS,
   EDUCATION_LEVELS,
@@ -31,7 +42,10 @@ import {
   type PolicyLocale,
 } from "@/lib/assistant/policy-faq";
 
-const LEVEL_LABELS: Record<CandidateLevel | EducationLevel, { en: string; bn: string }> = {
+const LEVEL_LABELS: Record<
+  CandidateLevel | EducationLevel,
+  { en: string; bn: string }
+> = {
   PRIMARY: { en: "Primary", bn: "প্রাথমিক" },
   CLASS_5: { en: "Class 5", bn: "৫ম শ্রেণি" },
   CLASS_6: { en: "Class 6", bn: "৬ষ্ঠ শ্রেণি" },
@@ -70,24 +84,72 @@ function evaluateCeiling(
   scribeLevel: EducationLevel,
 ) {
   const rule = POLICY_2025_CEILINGS[candidateLevel];
-  if (rule.kind === "SPECIAL_CASE_NEEDS_REVIEW") {
+  if (rule.kind === "SPECIAL_CASE_NEEDS_REVIEW" || scribeLevel === "TEACHER") {
     return { status: "NEEDS_REVIEW" as const, rule };
   }
-  if (scribeLevel === "TEACHER") {
-    return { status: "NEEDS_REVIEW" as const, rule };
-  }
-  const within = NUMERIC_ORDER[scribeLevel] <= NUMERIC_ORDER[rule.maxEducationLevel];
-  return {
-    status: within ? ("WITHIN" as const) : ("EXCEEDS" as const),
-    rule,
-  };
+  const within =
+    NUMERIC_ORDER[scribeLevel] <= NUMERIC_ORDER[rule.maxEducationLevel];
+  return { status: within ? ("WITHIN" as const) : ("EXCEEDS" as const), rule };
+}
+
+function SourceGroup({
+  title,
+  icon,
+  items,
+  locale,
+}: {
+  title: string;
+  icon: React.ReactNode;
+  items: readonly VerifiedSource[];
+  locale: PolicyLocale;
+}) {
+  return (
+    <div className="space-y-3">
+      <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+        {icon}
+        {title}
+      </h3>
+      <div className="grid gap-3 md:grid-cols-2">
+        {items.map((src) => (
+          <a
+            key={src.url}
+            href={src.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group flex flex-col justify-between gap-2 rounded-lg border border-border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-muted/30"
+          >
+            <div className="space-y-1">
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-sm font-semibold text-foreground group-hover:text-primary">
+                  {locale === "bn" ? src.titleBn : src.title}
+                </p>
+                <ExternalLink
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground group-hover:text-primary"
+                  aria-hidden="true"
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {locale === "bn" ? src.summaryBn : src.summary}
+              </p>
+            </div>
+            <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+              <span>{src.publisher}</span>
+              <span>{src.date}</span>
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 export function PolicyCenter() {
   const [locale, setLocale] = React.useState<PolicyLocale>("en");
   const [query, setQuery] = React.useState("");
-  const [candidateLevel, setCandidateLevel] = React.useState<CandidateLevel>("SSC");
-  const [scribeLevel, setScribeLevel] = React.useState<EducationLevel>("CLASS_8");
+  const [candidateLevel, setCandidateLevel] =
+    React.useState<CandidateLevel>("SSC");
+  const [scribeLevel, setScribeLevel] =
+    React.useState<EducationLevel>("CLASS_8");
   const [durationMinutes, setDurationMinutes] = React.useState<number>(180);
 
   const { bundle } = React.useMemo(() => getFaqBundle(locale), [locale]);
@@ -103,25 +165,35 @@ export function PolicyCenter() {
     [candidateLevel, scribeLevel],
   );
 
+  const exactExtra = durationMinutes * POLICY_2025_EXTRA_TIME.fractionOfDuration;
   const extraMinutes = Math.max(
     POLICY_2025_EXTRA_TIME.minimumMinutes,
-    Math.ceil(durationMinutes * POLICY_2025_EXTRA_TIME.fractionOfDuration),
+    exactExtra,
   );
 
+  const officialSources = VERIFIED_SOURCES.filter(
+    (s) => s.category === "official",
+  );
+  const lawDataSources = VERIFIED_SOURCES.filter(
+    (s) => s.category === "law_data",
+  );
+  const newsSources = VERIFIED_SOURCES.filter((s) => s.category === "news");
+
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-        <div className="flex items-start gap-2.5">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
-          <p>
+    <div className="space-y-10">
+      {/* Compact language + draft status bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex items-center gap-2 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-950">
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-700" />
+          <span>
             {locale === "bn"
-              ? "এই প্রশ্নোত্তরগুলো খসড়া (মানব-পর্যালোচনা বাকি)। চূড়ান্ত তথ্যের জন্য নিচের মূল সরকারি পিডিএফ ও সংশ্লিষ্ট শিক্ষা বোর্ডের বিজ্ঞপ্তি দেখুন।"
-              : "These bilingual FAQ entries are unreviewed drafts (bd-2025-12-10-v2). Always verify final requirements against the original Ministry PDF and your examination authority."}
-          </p>
+              ? "খসড়া সারসংক্ষেপ · মানব পর্যালোচনা বাকি (০/৪০)"
+              : "Draft summary · Human review pending (0/40)"}
+          </span>
         </div>
 
         <div
-          className="inline-flex rounded-md border border-amber-300 bg-white p-0.5"
+          className="inline-flex rounded-md border border-border bg-card p-0.5"
           role="group"
           aria-label="Policy language"
         >
@@ -130,6 +202,7 @@ export function PolicyCenter() {
             variant={locale === "en" ? "default" : "ghost"}
             onClick={() => setLocale("en")}
             aria-pressed={locale === "en"}
+            className="h-8 px-3 text-xs"
           >
             English
           </Button>
@@ -138,36 +211,41 @@ export function PolicyCenter() {
             variant={locale === "bn" ? "default" : "ghost"}
             onClick={() => setLocale("bn")}
             aria-pressed={locale === "bn"}
+            className="h-8 px-3 text-xs"
           >
             বাংলা
           </Button>
         </div>
       </div>
 
+      {/* 2-column quick interactive tools */}
       <section className="grid gap-4 lg:grid-cols-2">
         <Card>
-          <CardHeader>
-            <CardTitle>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
               {locale === "bn"
-                ? "শিক্ষাগত যোগ্যতা যাচাইকারী"
-                : "Educational Eligibility Checker"}
+                ? "যোগ্যতা যাচাইকারী"
+                : "Qualification Check"}
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-xs">
               {locale === "bn"
-                ? "পরীক্ষার্থীর স্তর ও শ্রুতিলেখকের সর্বোচ্চ শিক্ষাগত যোগ্যতা নির্বাচন করুন।"
-                : "Check whether a scribe's education level falls within the Schedule 2 ceiling."}
+                ? "তফসিল ১ অনুযায়ী সর্বোচ্চ শিক্ষাগত সীমা দেখুন।"
+                : "Check Schedule 1 maximum scribe education."}
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="space-y-1.5 text-sm">
-                <span className="font-medium text-foreground">
-                  {locale === "bn" ? "পরীক্ষার্থীর স্তর" : "Candidate level"}
+              <label className="space-y-1 text-xs font-medium text-foreground">
+                <span>
+                  {locale === "bn" ? "পরীক্ষার্থীর স্তর" : "Exam level"}
                 </span>
                 <select
                   value={candidateLevel}
-                  onChange={(e) => setCandidateLevel(e.target.value as CandidateLevel)}
-                  className="h-10 w-full rounded-md border border-border bg-card px-3 text-sm text-foreground"
+                  onChange={(e) =>
+                    setCandidateLevel(e.target.value as CandidateLevel)
+                  }
+                  className="h-10 w-full rounded-md border border-border bg-background px-2.5 text-sm font-normal text-foreground"
                 >
                   {CANDIDATE_LEVELS.map((lvl) => (
                     <option key={lvl} value={lvl}>
@@ -177,14 +255,16 @@ export function PolicyCenter() {
                 </select>
               </label>
 
-              <label className="space-y-1.5 text-sm">
-                <span className="font-medium text-foreground">
-                  {locale === "bn" ? "শ্রুতিলেখকের যোগ্যতা" : "Scribe education"}
+              <label className="space-y-1 text-xs font-medium text-foreground">
+                <span>
+                  {locale === "bn" ? "শ্রুতিলেখকের যোগ্যতা" : "Scribe level"}
                 </span>
                 <select
                   value={scribeLevel}
-                  onChange={(e) => setScribeLevel(e.target.value as EducationLevel)}
-                  className="h-10 w-full rounded-md border border-border bg-card px-3 text-sm text-foreground"
+                  onChange={(e) =>
+                    setScribeLevel(e.target.value as EducationLevel)
+                  }
+                  className="h-10 w-full rounded-md border border-border bg-background px-2.5 text-sm font-normal text-foreground"
                 >
                   {EDUCATION_LEVELS.map((lvl) => (
                     <option key={lvl} value={lvl}>
@@ -206,72 +286,64 @@ export function PolicyCenter() {
               aria-live="polite"
             >
               {eligibility.status === "WITHIN" && (
-                <p className="flex items-start gap-2">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+                <p className="flex items-center gap-2 font-medium">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
                   <span>
                     {locale === "bn"
-                      ? `সর্বোচ্চ সীমার মধ্যে আছে (সর্বোচ্চ: ${LEVEL_LABELS[eligibility.rule.maxEducationLevel].bn})।`
-                      : `Within the ceiling (maximum allowed: ${LEVEL_LABELS[eligibility.rule.maxEducationLevel].en}).`}
+                      ? `সীমার মধ্যে (সর্বোচ্চ: ${LEVEL_LABELS[eligibility.rule.maxEducationLevel].bn})`
+                      : `Within ceiling (max: ${LEVEL_LABELS[eligibility.rule.maxEducationLevel].en})`}
                   </span>
                 </p>
               )}
               {eligibility.status === "EXCEEDS" &&
                 eligibility.rule.kind === "NUMERIC_CEILING" && (
-                  <p className="flex items-start gap-2">
-                    <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" />
+                  <p className="flex items-center gap-2 font-medium">
+                    <XCircle className="h-4 w-4 shrink-0 text-red-700" />
                     <span>
                       {locale === "bn"
-                        ? `সর্বোচ্চ সীমা অতিক্রম করেছে। এই স্তরে সর্বোচ্চ যোগ্যতা: ${LEVEL_LABELS[eligibility.rule.maxEducationLevel].bn}।`
-                        : `Exceeds the ceiling. Maximum allowed for ${LEVEL_LABELS[candidateLevel].en} is ${LEVEL_LABELS[eligibility.rule.maxEducationLevel].en}.`}
+                        ? `সীমা অতিক্রম (সর্বোচ্চ: ${LEVEL_LABELS[eligibility.rule.maxEducationLevel].bn})`
+                        : `Exceeds ceiling (max: ${LEVEL_LABELS[eligibility.rule.maxEducationLevel].en})`}
                     </span>
                   </p>
                 )}
               {eligibility.status === "NEEDS_REVIEW" && (
-                <p className="flex items-start gap-2">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                <p className="flex items-center gap-2 font-medium">
+                  <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" />
                   <span>
-                    {eligibility.rule.kind === "SPECIAL_CASE_NEEDS_REVIEW"
-                      ? eligibility.rule.description
-                      : locale === "bn"
-                        ? "শিক্ষক শ্রেণির যোগ্যতা সংশ্লিষ্ট পরীক্ষা কর্তৃপক্ষের মাধ্যমে যাচাই করুন।"
-                        : "Teacher eligibility should be confirmed directly with the examination authority."}
+                    {locale === "bn"
+                      ? "কর্তৃপক্ষের যাচাই প্রয়োজন (প্রাথমিক / শিক্ষক)।"
+                      : "Authority verification required (Primary / Teacher)."}
                   </span>
                 </p>
               )}
             </div>
-            <p className="text-xs text-muted-foreground">
-              {locale === "bn"
-                ? "দ্রষ্টব্য: এটি কেবল সহায়ক প্রাক-যাচাই; চূড়ান্ত অনুমোদন পরীক্ষা কর্তৃপক্ষের।"
-                : "Demo helper only — formal approval is decided independently by the examination authority."}
-            </p>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader>
-            <CardTitle>
-              {locale === "bn"
-                ? "অতিরিক্ত সময়ের হিসাব"
-                : "Additional Time Guide"}
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Clock className="h-4 w-4 text-primary" aria-hidden="true" />
+              {locale === "bn" ? "অতিরিক্ত সময় হিসাব" : "Extra Time Calculator"}
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-xs">
               {locale === "bn"
-                ? "প্রতি ঘণ্টায় ১৫ মিনিট (এক-চতুর্থাংশ), ন্যূনতম ১০ মিনিট।"
-                : "One-quarter of the exam duration (15 min/hour), minimum 10 minutes."}
+                ? "২৫% (ঘণ্টায় ১৫ মিনিট), ন্যূনতম ১০ মিনিট।"
+                : "25% (15 min/hr), minimum 10 minutes."}
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <label className="block space-y-1.5 text-sm">
-              <span className="font-medium text-foreground">
+          <CardContent className="space-y-3">
+            <label className="block space-y-1 text-xs font-medium text-foreground">
+              <span>
                 {locale === "bn"
-                  ? "পরীক্ষার নির্ধারিত সময় (মিনিট)"
-                  : "Standard exam duration (minutes)"}
+                  ? "পরীক্ষার সময় (মিনিট)"
+                  : "Exam duration (minutes)"}
               </span>
               <input
                 type="number"
-                min={15}
+                min={10}
                 max={360}
-                step={15}
+                step={5}
                 value={durationMinutes}
                 onChange={(e) => {
                   const parsed = Number(e.target.value);
@@ -279,47 +351,39 @@ export function PolicyCenter() {
                     setDurationMinutes(Math.min(360, parsed));
                   }
                 }}
-                className="h-10 w-full rounded-md border border-border bg-card px-3 text-sm text-foreground"
+                className="h-10 w-full rounded-md border border-border bg-background px-3 text-sm font-normal text-foreground"
               />
             </label>
 
-            <div className="rounded-md border border-border bg-muted/60 p-3 text-sm">
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="text-muted-foreground">
-                  {locale === "bn" ? "সম্ভাব্য অতিরিক্ত সময়" : "Estimated extra time"}
-                </span>
-                <span className="text-xl font-bold text-primary">
-                  +{extraMinutes} {locale === "bn" ? "মিনিট" : "min"}
-                </span>
-              </div>
-              <p className="mt-1 text-xs text-muted-foreground">
+            <div className="flex items-baseline justify-between rounded-md border border-border bg-muted/50 px-3.5 py-2.5">
+              <span className="text-xs text-muted-foreground">
                 {locale === "bn"
-                  ? `মোট সময়: ${durationMinutes + extraMinutes} মিনিট। পরীক্ষার কমপক্ষে ${POLICY_2025_EXTRA_TIME.sevenDayMilestoneDays} দিন আগে আবেদনের প্রস্তুতি সম্পন্ন করার লক্ষ্য রাখুন।`
-                  : `Total: ${durationMinutes + extraMinutes} minutes. Target having your application ready at least ${POLICY_2025_EXTRA_TIME.sevenDayMilestoneDays} days before the first exam.`}
-              </p>
+                  ? `মোট: ${durationMinutes + extraMinutes} মি.`
+                  : `Total: ${durationMinutes + extraMinutes} min`}
+              </span>
+              <span className="text-lg font-bold text-primary">
+                +{extraMinutes} {locale === "bn" ? "মিনিট" : "min"}
+              </span>
             </div>
           </CardContent>
         </Card>
       </section>
 
+      {/* Clean searchable FAQ Accordion (NO repeated PDF link spam!) */}
       <section className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
+          <div className="flex items-center gap-2">
+            <BookOpen className="h-5 w-5 text-primary" aria-hidden="true" />
             <h2 className="text-xl font-semibold text-foreground">
               {locale === "bn"
-                ? `দ্বিভাষিক প্রশ্নোত্তর (${displayedTopics.length}টি)`
-                : `Bilingual Policy FAQ (${displayedTopics.length})`}
+                ? `প্রশ্নোত্তর (${displayedTopics.length})`
+                : `Quick FAQ (${displayedTopics.length})`}
             </h2>
-            <p className="text-sm text-muted-foreground">
-              {locale === "bn"
-                ? "মূল পিডিএফ পৃষ্ঠার লিংকসহ অনুসন্ধানযোগ্য প্রশ্নোত্তর।"
-                : "Searchable topics with direct page citations to the official PDF."}
-            </p>
           </div>
 
-          <label className="relative block w-full sm:max-w-sm">
+          <label className="relative block w-full sm:max-w-xs">
             <span className="sr-only">
-              {locale === "bn" ? "প্রশ্ন খুঁজুন" : "Search policy FAQs"}
+              {locale === "bn" ? "প্রশ্ন খুঁজুন" : "Search FAQ"}
             </span>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input
@@ -328,10 +392,10 @@ export function PolicyCenter() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder={
                 locale === "bn"
-                  ? "যেমন: HSC, অতিরিক্ত সময়, আবেদন..."
-                  : "Search e.g. HSC, extra time, documents..."
+                  ? "খুঁজুন: HSC, সময়, ফরম..."
+                  : "Filter: HSC, extra time, form..."
               }
-              className="h-10 w-full rounded-md border border-border bg-card pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground"
+              className="h-9 w-full rounded-md border border-border bg-card pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground"
             />
           </label>
         </div>
@@ -340,46 +404,98 @@ export function PolicyCenter() {
           <Card>
             <CardContent className="p-6 text-center text-sm text-muted-foreground">
               {locale === "bn"
-                ? "কোনো প্রশ্ন মেলেনি। অন্য শব্দ দিয়ে চেষ্টা করুন অথবা অনুসন্ধান মুছে ফেলুন।"
-                : "No FAQ matched that search. Try a shorter keyword or clear the search box."}
+                ? "কোনো প্রশ্ন মেলেনি।"
+                : "No matching FAQ found."}
             </CardContent>
           </Card>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
             {displayedTopics.map((topic) => (
-              <Card key={topic.id}>
-                <CardHeader className="pb-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="outline">
-                      {locale === "bn" ? `পৃষ্ঠা ${topic.page}` : `Page ${topic.page}`}
+              <details key={topic.id} className="group">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3.5 text-sm font-medium text-foreground transition-colors hover:bg-muted/40">
+                  <span>{topic.question}</span>
+                  <span className="flex shrink-0 items-center gap-2">
+                    <Badge
+                      variant="secondary"
+                      className="hidden text-[10px] sm:inline-flex"
+                    >
+                      {topic.section}
                     </Badge>
-                    <Badge variant="secondary">{topic.section}</Badge>
-                    {!topic.reviewed && (
-                      <Badge variant="outline">
-                        {locale === "bn" ? "খসড়া" : "Draft"}
-                      </Badge>
-                    )}
-                  </div>
-                  <CardTitle className="pt-1 text-base">{topic.question}</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3 text-sm text-muted-foreground">
-                  <p>{topic.answer}</p>
-                  <a
-                    href={topic.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-primary underline underline-offset-2"
-                  >
-                    {locale === "bn"
-                      ? `মূল পিডিএফ দেখুন (পৃষ্ঠা ${topic.page})`
-                      : `Open source PDF (page ${topic.page})`}
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
-                </CardContent>
-              </Card>
+                    <ChevronDown
+                      className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180"
+                      aria-hidden="true"
+                    />
+                  </span>
+                </summary>
+                <div className="border-t border-border/60 bg-muted/20 px-4 py-3 text-sm leading-relaxed text-muted-foreground">
+                  {topic.answer}
+                </div>
+              </details>
             ))}
           </div>
         )}
+
+        <p className="text-right text-xs text-muted-foreground">
+          {locale === "bn" ? "সকল মূল তথ্য ও প্রমাণপত্র নিচে " : "All verified citations are organized under "}
+          <a
+            href="#sources"
+            className="font-medium text-primary underline underline-offset-2"
+          >
+            {locale === "bn" ? "তথ্যসূত্র অংশে ↓" : "Sources & References ↓"}
+          </a>
+        </p>
+      </section>
+
+      {/* Single unified, organized Sources of Truth section (same URL: /policy#sources) */}
+      <section
+        id="sources"
+        className="scroll-mt-20 space-y-6 rounded-xl border border-border bg-muted/20 p-5 sm:p-6"
+      >
+        <div className="space-y-1">
+          <h2 className="text-xl font-semibold text-foreground">
+            {locale === "bn"
+              ? "তথ্যসূত্র ও অফিশিয়াল রেফারেন্স"
+              : "Sources & Official References"}
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            {locale === "bn"
+              ? "শিক্ষা মন্ত্রণালয়, শিক্ষা বোর্ড, আইন, জাতীয় পোর্টাল ও যাচাইকৃত সংবাদ — সবকিছু এক জায়গায়।"
+              : "Government circulars, laws, national datasets, and verified news reports (checked Dec 2026)."}
+          </p>
+        </div>
+
+        <SourceGroup
+          title={
+            locale === "bn"
+              ? "সরকারি ও শিক্ষা বোর্ড"
+              : "Government & Education Boards"
+          }
+          icon={<Landmark className="h-4 w-4 text-primary" aria-hidden="true" />}
+          items={officialSources}
+          locale={locale}
+        />
+
+        <SourceGroup
+          title={
+            locale === "bn"
+              ? "আইন ও জাতীয় তথ্য"
+              : "Legal Framework & National Data"
+          }
+          icon={<Scale className="h-4 w-4 text-primary" aria-hidden="true" />}
+          items={lawDataSources}
+          locale={locale}
+        />
+
+        <SourceGroup
+          title={
+            locale === "bn"
+              ? "যাচাইকৃত সংবাদ প্রতিবেদন (ডিসেম্বর ২০২৫ – জানুয়ারি ২০২৬)"
+              : "Verified News Coverage (Dec 2025 – Jan 2026)"
+          }
+          icon={<Newspaper className="h-4 w-4 text-primary" aria-hidden="true" />}
+          items={newsSources}
+          locale={locale}
+        />
       </section>
     </div>
   );

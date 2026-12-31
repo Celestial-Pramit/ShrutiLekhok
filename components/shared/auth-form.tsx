@@ -18,6 +18,13 @@ export async function AuthForm({ register, searchParams }: {
 }) {
   const query = await searchParams;
   const error = typeof query.error === "string" && errors.get(query.error);
+  const nextPath =
+    typeof query.next === "string" &&
+    query.next.startsWith("/") &&
+    !query.next.startsWith("//") &&
+    !query.next.includes("\\")
+      ? query.next
+      : "";
   const title = register ? "Create account" : "Sign in";
   const quickRoles = register ? [] : getDemoQuickRoles();
   return (
@@ -26,6 +33,7 @@ export async function AuthForm({ register, searchParams }: {
       {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
       {query.check === "email" && <p role="status">Check your inbox for a confirmation link.</p>}
       <form action={register ? signUp : signIn} className="my-5 grid gap-4">
+        {!register && nextPath && <input type="hidden" name="next" value={nextPath} />}
         {register && <>
           <label>Display name<input className={field} name="display_name" required maxLength={80} autoComplete="nickname" /></label>
           <fieldset className="space-y-1.5">
@@ -81,6 +89,7 @@ export async function AuthForm({ register, searchParams }: {
             {quickRoles.map((role) => (
               <form key={role.key} action={signInAsDemo}>
                 <input type="hidden" name="demo_role" value={role.key} />
+                {nextPath && <input type="hidden" name="next" value={nextPath} />}
                 <button
                   type="submit"
                   className="w-full rounded-md border border-border bg-muted/50 px-3 py-2 text-left text-xs font-medium text-foreground transition-colors hover:bg-muted"
