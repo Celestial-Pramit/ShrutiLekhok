@@ -8,7 +8,6 @@ const NAV_LINKS = [
   { href: "/policy", label: "Policy" },
   { href: "/heatmap", label: "Heatmap" },
   { href: "/assistant", label: "Assistant" },
-  { href: "/docs", label: "Docs" },
   { href: "/privacy", label: "Privacy" },
 ] as const;
 
