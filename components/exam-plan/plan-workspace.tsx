@@ -69,8 +69,18 @@ export function PlanWorkspace({
   const [reasons, setReasons] = React.useState<Record<string, string>>({});
   const [saving, setBusy] = React.useState(false);
   const [confirmArchive, setConfirmArchive] = React.useState(false);
+  const [activeTab, setActiveTab] = React.useState<
+    "overview" | "schedule" | "scribes" | "application" | "checklist"
+  >("overview");
   const [refreshing, startRefresh] = React.useTransition();
   const busy = saving || refreshing;
+  const progressPct =
+    progress && progress.required > 0
+      ? Math.min(100, Math.round((progress.done / progress.required) * 100))
+      : 0;
+  const showSection = (
+    section: "schedule" | "scribes" | "application" | "checklist",
+  ) => activeTab === "overview" || activeTab === section;
   const hasActiveNominations = nominations.some(
     (n) => n.associationStatus === "CURRENT" && n.confirmationStatus !== "CANCELLED",
   );
@@ -393,6 +403,64 @@ export function PlanWorkspace({
         </p>
       )}
 
+      {progress && progress.required > 0 && (
+        <div className="space-y-2 rounded-lg border border-border bg-card p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span className="font-medium text-foreground">
+              Preparation progress
+            </span>
+            <span className="text-xs font-medium text-muted-foreground">
+              {progress.done} of {progress.required} completed ({progressPct}%)
+            </span>
+          </div>
+          <div
+            role="progressbar"
+            aria-valuenow={progressPct}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label="Preparation checklist progress"
+            className="h-2 w-full overflow-hidden rounded-full bg-muted"
+          >
+            <div
+              className="h-full rounded-full bg-primary transition-all"
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
+        </div>
+      )}
+
+      <nav
+        aria-label="Plan workspace sections"
+        className="flex flex-wrap gap-1.5 border-b border-border pb-3"
+      >
+        {(
+          [
+            ["overview", "Overview"],
+            ["schedule", `Schedule (${sessions.length})`],
+            ["scribes", `Scribes (${nominations.length})`],
+            ["application", "Application"],
+            ["checklist", `Checklist (${timeline.length})`],
+          ] as const
+        ).map(([key, label]) => {
+          const selected = activeTab === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              aria-current={selected ? "true" : undefined}
+              onClick={() => setActiveTab(key)}
+              className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                selected
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              }`}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </nav>
+
       {progress?.milestone_date && (
         <div className="flex flex-wrap items-start gap-3 rounded-lg border border-border bg-muted/30 p-4 text-sm">
           <CalendarClock
@@ -435,6 +503,7 @@ export function PlanWorkspace({
         </div>
       )}
 
+      {showSection("schedule") && (
       <section id="schedule" className="scroll-mt-24 space-y-4">
         <h2 className="text-lg font-semibold text-foreground">
           Exam Sessions ({sessions.length})
@@ -524,7 +593,9 @@ export function PlanWorkspace({
           </div>
         )}
       </section>
+      )}
 
+      {showSection("scribes") && (
       <section className="space-y-4">
         <h2 className="text-lg font-semibold text-foreground">
           Nominated Scribes ({nominations.length})
@@ -692,7 +763,10 @@ export function PlanWorkspace({
           </div>
         )}
       </section>
+      )}
 
+      {showSection("application") && (
+      <>
       <ApplicationReports plan={initialPlan} />
 
       <Card className="bg-muted/30">
@@ -726,7 +800,10 @@ export function PlanWorkspace({
           </div>
         </CardContent>
       </Card>
+      </>
+      )}
 
+      {showSection("checklist") && (
       <section className="space-y-4">
         <h2 className="text-lg font-semibold text-foreground">
           Preparation Timeline
@@ -806,6 +883,7 @@ export function PlanWorkspace({
           </div>
         )}
       </section>
+      )}
     </div>
   );
 }
