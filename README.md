@@ -4,7 +4,7 @@
 
 > **SEU CS SPARK 2026** · **Domain B** · **SDG 10 — Reduced Inequalities (Target 10.2)**  
 > **Live App:** https://shrutilekhok.vercel.app · **Public Docs:** https://shrutilekhok.vercel.app/docs · **Repository:** https://github.com/Celestial-Pramit/ShrutiLekhok  
-> **Demo Video:** *(Pending upload — see [FINAL_DEMO_SCRIPT.md](docs/FINAL_DEMO_SCRIPT.md))*
+> **Demo Video:** [Watch on YouTube (See how it works)](https://youtu.be/9q7JlPYhtys?si=gCGWI77x0QHQMUos) · [Demo Script](docs/FINAL_DEMO_SCRIPT.md)
 
 ShrutiLekhok is a policy-aware scribe coordination and examination preparation workspace built for public and class examinations in Bangladesh. It helps eligible candidates privately discover qualified scribes, coordinate primary and optional backup arrangements without exposing personal contact details prematurely, track preparation milestones, and understand official rules through a strictly grounded bilingual (Bangla/English) assistant and a privacy-preserving 64-district heatmap.
 
@@ -28,9 +28,11 @@ Students with visual impairments, permanent disabilities, or sudden writing-prev
 - **Conflict-Free Booking (`btree_gist`):** Transactional PostgreSQL exclusion constraints prevent scribe double-bookings across overlapping sessions.
 - **Primary + Optional Backup Workflow:** Independent invitation, acceptance, student confirmation, replacement, and **Student-reported** authority decision histories per scribe.
 - **Consent-Based Contact Reveal:** In-app messaging stays isolated to the pair; WhatsApp contact reveal unlocks only after mutual confirmation and active consent (with block/unblock and report controls).
-- **Preparation Timeline & Checklists:** Live persisted exam plan workspace with phase completion, reopen/reconfirm, schedule-invalidation safeguards, and seven-day milestone warnings.
-- **Grounded Bilingual Assistant (`/assistant`):** Domain-restricted Bangla/English/Banglish helper with zero-cost refusals, PII blocking, deterministic platform guides, optional DeepSeek (Token Harbor) or Gemini generation, and unified post-model citation/number grounding validation.
-- **64-District Privacy-Preserving Heatmap (`/heatmap`):** Published illustrative 14-day bands with small-cohort suppression, search/filters, and an accessible table alternative.
+- **Automatic Agreement Checkpoint Timeline:** Live DB-driven milestone tracking (6 Student checkpoints, 5 Scribe checkpoints) across active exam plans and scribe invitation cards — replacing manual checklists.
+- **In-App Notifications & Unread Indicators:** Real database-backed notification bell with unread counts, mark-as-read controls, and per-card unread badges on active Scribe invitations and Student nominated scribe cards.
+- **Universal Bilingual Experience (`EN | বাংলা`):** Single header language toggle across all pages and roles with humanized Bangla and English translations, `Plus Jakarta Sans` + `Noto Sans Bengali` typography, and a top-right **Documentation** button everywhere.
+- **Grounded Bilingual Assistant (`/assistant`):** Domain-restricted Bangla/English/Banglish helper with zero-cost refusals, PII blocking, deterministic platform guides, optional DeepSeek (Token Harbor) or Gemini generation, unified post-model citation/number grounding validation, and clean plain-text responses.
+- **Interactive 64-District Heatmap (`/heatmap`):** Local geoBoundaries ADM2 GeoJSON rendered with Leaflet & Recharts (zero external map tiles), 3 map modes (Shortage, Student Demand, Scribe Availability), privacy-safe bands with small-cohort suppression, collapsible 64-district accessible table, and an interactive hero preview map.
 - **Scribe Impact Card:** Voluntary PNG export showing only self-reported aggregate contribution counts/badges — zero student names, exam dates, or contact details.
 
 ---
@@ -66,10 +68,10 @@ flowchart TB
 ```
 
 ### Database Summary
-- **18** sequential SQL migrations (`20261230190000`–`20261230191700`) deployed to `oxhibajzfxhhxgupwzpn`.
-- **30** tables in `private` / `public`, **all 30 with RLS enabled** (`missing_rls = {}`).
+- **22** sequential SQL migrations (`20261230190000_identity.sql`–`20261231150000_notifications_and_read_state.sql`) deployed to `oxhibajzfxhhxgupwzpn` (Mumbai `ap-south-1`, matching Vercel `bom1`).
+- **30+** tables in `private` / `public`, **all with RLS enabled** (`missing_rls = {}`).
 - **3** internal views (`conversation_participants`, `invitation_summary`, `session_ranges`).
-- **57** authenticated `SECURITY DEFINER` RPCs with pinned empty `search_path`, **1** anonymous RPC (`district_bands`), **0** exposed private helpers.
+- **Authenticated `SECURITY DEFINER` RPCs** with pinned empty `search_path`, **1** anonymous RPC (`district_bands`), and **0** exposed private helpers.
 - Direct authenticated table editability restricted strictly to `profiles.display_name`.
 
 ### Authentication & Privacy Model
@@ -94,13 +96,14 @@ flowchart TB
 
 | Layer | Technologies |
 |---|---|
-| Frontend & Runtime | Next.js 16.5.3 (App Router, Turbopack), React 19, TypeScript 5.9, Node.js ≥20.9.0 |
-| Styling & Typography | Tailwind CSS v4, Lucide React, `Inter`, `Plus Jakarta Sans`, `Noto Sans Bengali` (`next/font/google`) |
+| Frontend & Runtime | Next.js 16 (App Router, Turbopack), React 19, TypeScript 5.9, Node.js ≥20.9.0 |
+| Styling & Typography | Tailwind CSS v4, Lucide React, `Plus Jakarta Sans`, `Noto Sans Bengali`, `Inter` (`next/font/google`) |
+| Mapping & Charts | Leaflet, React Leaflet, Recharts, local geoBoundaries ADM2 GeoJSON (`public/maps/bangladesh-adm2.geojson`) |
 | Forms & Validation | React Hook Form, `@hookform/resolvers`, Zod |
 | Database & Auth | Supabase Auth, PostgreSQL, `btree_gist`, `@supabase/ssr`, `@supabase/supabase-js`, Supabase CLI |
 | AI Assistant | DeepSeek via Token Harbor (`https://tokenharbor.ai/v1`), optional Google Gemini via Vercel AI SDK (`ai`, `@ai-sdk/google`) |
-| Testing & CI | ESLint, Vitest (332 tests / 12 suites), Node smoke tests, GitHub Actions |
-| Hosting | Vercel (HTTPS, security & cache headers in `vercel.json`) |
+| Testing & CI | ESLint, Vitest (391 tests / 25 suites), Node E2E smoke tests (17 checks), GitHub Actions |
+| Hosting | Vercel (`bom1` region, HTTPS, security & cache headers in `vercel.json`) |
 
 ---
 
@@ -109,7 +112,7 @@ flowchart TB
 ### Prerequisites
 - Node.js `>=20.9.0` (CI runs Node 22)
 - npm (install with `npm ci` using the committed `package-lock.json`)
-- A configured Supabase project (with migrations `001`–`018` applied)
+- A configured Supabase project (with migrations `001`–`022` applied)
 
 ### Environment Variables (`.env.example`)
 Copy `.env.example` to `.env.local` and supply your own values (**never commit `.env.local` or `test.env`**):
@@ -135,10 +138,10 @@ npm ci                                            # Install exact lockfile depen
 npm run dev                                       # Start local dev server
 npm run lint                                      # ESLint check
 npm run typecheck                                 # TypeScript strict check
-npm test                                          # Unit & scope evaluation suite (332 tests)
+npm test                                          # Unit & scope evaluation suite (391 tests / 25 suites)
 npm run test:integration                          # Live Supabase anon/RLS smoke test
-node tests/e2e/public-smoke.mjs http://127.0.0.1:3000  # Public route & header smoke check
-npm run build                                     # Production build (23 generated routes)
+node tests/e2e/public-smoke.mjs http://127.0.0.1:3000  # Public route & header smoke check (17 checks)
+npm run build                                     # Production build (28 generated routes)
 ```
 
 For Supabase setup, migrations, restricted admin provisioning, and backup/recovery procedures, see [DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md) and [DEPLOYMENT_CHECKLIST.md](docs/DEPLOYMENT_CHECKLIST.md).
@@ -157,8 +160,8 @@ Passwords are **intentionally never committed to Git**. Functional judging crede
 ## Official Policy Sources & Asset Credits
 
 - **Controlling Policy PDF:** [Ministry of Education — Public and Class Examination Scribe Service Policy 2025 (forwarded by Dhaka Education Board, 22 Dec 2025)](https://dhakaeducationboard.gov.bd/data/20251222104111802906.pdf) (8 scanned pages; Schedule 1 p. 6; Schedule 2 pp. 6–8; 9 attachments p. 8).
-- **District Names:** [Bangladesh National District Directory](https://bangladesh.gov.bd/views/district-list/) (64 district names; codes and heatmap bands are synthetic/illustrative).
-- **Fonts & Icons:** Google Fonts (`Inter`, `Plus Jakarta Sans`, `Noto Sans Bengali`) and Lucide React.
+- **District Boundaries & Names:** [geoBoundaries BGD ADM2](https://www.geoboundaries.org/) (simplified local GeoJSON stored under `public/maps/bangladesh-adm2.geojson`) and [Bangladesh National District Directory](https://bangladesh.gov.bd/views/district-list/) (64 districts; heatmap bands are synthetic/illustrative).
+- **Fonts & Icons:** Google Fonts (`Plus Jakarta Sans`, `Noto Sans Bengali`, `Inter`) and Lucide React.
 - **No external government APIs or third-party map tiles** are connected.
 
 ---
@@ -183,8 +186,8 @@ Passwords are **intentionally never committed to Git**. Functional judging crede
 
 ## Team & Verified Contributions (from Git History)
 
-- **Sifat Mazib** (`scoobydoosifat`) — 56 commits on backend integration, typed RPCs, assistant scope/privacy/grounding guards, Token Harbor DeepSeek integration, tests, and documentation.
-- **Pramit Datta** (`Celestial-Pramit`) — 17 commits across database foundation, migrations/policy integration, portal fixes, UI/hero design system, and final release integration.
+- **Sifat Mazib** (`scoobydoosifat`) — 77 non-merge commits across backend integration, typed RPCs, assistant scope/privacy/grounding guards, Token Harbor DeepSeek integration, interactive Bangladesh heatmap, UI polish, EN/BN translation, notifications, tests, demo video, and deployment.
+- **Pramit Datta** (`Celestial-Pramit`) — 33 non-merge commits across database foundation, migrations/policy integration, portal fixes, hero cobalt mosaic design system, and release integration.
 
 *(Confirm full registered team roster in the official SEU CS SPARK 2026 submission portal before final lock.)*
 
