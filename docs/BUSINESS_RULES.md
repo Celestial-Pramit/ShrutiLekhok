@@ -166,3 +166,11 @@ The following require a final check against the latest policy and authority noti
 - Interpretation of seven-day meeting and notification requirements in each exam context.
 
 Do not silently resolve these in code. Keep policy mapping configurable and document the source/date.
+
+
+## Heatmap Privacy & Statistical Rules
+- **14-day window:** Derived strictly from `private.build_snapshot()` / `public.district_bands()` (`Asia/Dhaka` upcoming 14-day window).
+- **Suppression:** Groups with 1–4 distinct contributors are suppressed server-side (`suppressed = true`, bands = `null`). Suppressed cells are always grey across all 3 map modes and never interpreted as zero scribes.
+- **Zero demand:** Handled distinctly as `NO_DEMAND` — never represented as 100% coverage.
+- **Non-reconstructive charts:** Recharts comparisons display authorized band ranges via non-reconstructive midpoints (`0`, `5-9`, `10-19`, `20+`) and hide charts completely for suppressed districts.
+- **RLS preservation:** Zero weakening of RLS or exposure of raw plans/users; `public.district_bands()` remains the only anonymous RPC.
