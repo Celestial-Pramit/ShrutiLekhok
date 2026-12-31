@@ -11,6 +11,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  formatDateTimeBd,
+  formatDistrictCode,
+  formatLevel,
+  formatVerificationStatus,
+} from "@/lib/i18n/labels";
 import type { VerificationQueueItem } from "@/lib/validation/scribe";
 
 export function VerificationQueue({
@@ -35,7 +41,7 @@ export function VerificationQueue({
       return;
     }
     setItems((prev) => prev.filter((item) => item.reviewId !== reviewId));
-    setFeedback(`Review recorded as ${outcome}.`);
+    setFeedback(`Review recorded as ${formatVerificationStatus(outcome)}.`);
   }
 
   return (
@@ -63,15 +69,19 @@ export function VerificationQueue({
               <Card key={item.reviewId}>
                 <CardHeader className="pb-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="outline">{item.educationLevel}</Badge>
-                    <Badge variant="secondary">{item.districtCode}</Badge>
+                    <Badge variant="outline">
+                      {formatLevel(item.educationLevel)}
+                    </Badge>
+                    <Badge variant="secondary">
+                      {formatDistrictCode(item.districtCode)}
+                    </Badge>
                   </div>
                   <CardTitle className="pt-1 text-base">
                     {item.displayName}
                   </CardTitle>
                   <CardDescription>
                     {item.institutionName ?? "Institution not listed"} ·
-                    Submitted {new Date(item.submittedAt).toLocaleString()}
+                    Submitted {formatDateTimeBd(item.submittedAt)}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-wrap gap-2">

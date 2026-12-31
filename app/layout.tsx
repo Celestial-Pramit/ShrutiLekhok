@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { Inter, Noto_Sans_Bengali, Plus_Jakarta_Sans } from "next/font/google";
 import Link from "next/link";
 import { MainContainer } from "@/components/shared/main-container";
+import { MobileBottomNav } from "@/components/shared/mobile-bottom-nav";
 import { SiteHeader } from "@/components/shared/site-header";
+import { getCurrentProfile } from "@/lib/auth/session";
 import "./globals.css";
 
 const inter = Inter({
@@ -31,18 +33,37 @@ export const metadata: Metadata = {
     "Policy-aware scribe coordination and exam preparation workspace for students in Bangladesh.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const profile = await getCurrentProfile();
+  const dashboardHref = profile
+    ? profile.role === "STUDENT"
+      ? "/student"
+      : profile.role === "SCRIBE"
+        ? "/scribe"
+        : "/admin/verification"
+    : null;
+  const profileHref =
+    profile?.role === "STUDENT"
+      ? "/student/profile"
+      : profile?.role === "SCRIBE"
+        ? "/scribe/profile"
+        : null;
+
   return (
     <html
       data-scroll-behavior="smooth"
       lang="en"
       className={`${inter.variable} ${plusJakarta.variable} ${notoBengali.variable}`}
     >
-      <body className="min-h-screen bg-background text-foreground antialiased">
+      <body
+        className={`min-h-screen bg-background text-foreground antialiased ${
+          profile && profile.role !== "ADMIN" ? "pb-16 md:pb-0" : ""
+        }`}
+      >
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
@@ -50,7 +71,7 @@ export default function RootLayout({
           Skip to main content
         </a>
 
-        <SiteHeader />
+        <SiteHeader key={profile?.id ?? "guest"} profile={profile} />
 
         <MainContainer>{children}</MainContainer>
 
@@ -129,22 +150,52 @@ export default function RootLayout({
                       Privacy &amp; Safeguarding
                     </Link>
                   </li>
-                  <li>
-                    <Link
-                      href="/auth/sign-in"
-                      className="hover:text-foreground"
-                    >
-                      Sign in
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/auth/sign-up"
-                      className="hover:text-foreground"
-                    >
-                      Create account
-                    </Link>
-                  </li>
+                  {profile && dashboardHref ? (
+                    <>
+                      <li>
+                        <Link
+                          href={dashboardHref}
+                          className="hover:text-foreground"
+                        >
+                          My dashboard
+                        </Link>
+                      </li>
+                      <li>
+                        <Link href="/messages" className="hover:text-foreground">
+                          Messages
+                        </Link>
+                      </li>
+                      {profileHref && (
+                        <li>
+                          <Link
+                            href={profileHref}
+                            className="hover:text-foreground"
+                          >
+                            Profile &amp; contact
+                          </Link>
+                        </li>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <li>
+                        <Link
+                          href="/auth/sign-in"
+                          className="hover:text-foreground"
+                        >
+                          Sign in
+                        </Link>
+                      </li>
+                      <li>
+                        <Link
+                          href="/auth/sign-up"
+                          className="hover:text-foreground"
+                        >
+                          Create account
+                        </Link>
+                      </li>
+                    </>
+                  )}
                 </ul>
               </div>
             </div>
@@ -158,6 +209,7 @@ export default function RootLayout({
             </div>
           </div>
         </footer>
+        <MobileBottomNav profile={profile} />
       </body>
     </html>
   );

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { DistrictHeatmap } from "@/components/heatmap/district-heatmap";
 import { Badge } from "@/components/ui/badge";
+import { getCurrentProfile } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "District Heatmap — ShrutiLekhok",
@@ -9,7 +10,23 @@ export const metadata: Metadata = {
     "Illustrative 14-day scribe demand and supply bands across all 64 districts of Bangladesh.",
 };
 
-export default function HeatmapPage() {
+function getPrimaryAction(role: string | null) {
+  switch (role) {
+    case "STUDENT":
+      return { href: "/student", label: "Find eligible scribes" };
+    case "SCRIBE":
+      return { href: "/scribe/availability", label: "Manage availability" };
+    case "ADMIN":
+      return { href: "/admin", label: "Open administration" };
+    default:
+      return { href: "/auth/sign-up?role=STUDENT", label: "Find a Scribe" };
+  }
+}
+
+export default async function HeatmapPage() {
+  const profile = await getCurrentProfile();
+  const primaryAction = getPrimaryAction(profile?.role ?? null);
+
   return (
     <div className="space-y-6">
       <header className="space-y-2.5 border-b border-border pb-5">
@@ -29,10 +46,10 @@ export default function HeatmapPage() {
         </p>
         <div className="flex flex-wrap gap-2.5 pt-1">
           <Link
-            href="/student"
+            href={primaryAction.href}
             className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
           >
-            Find a Scribe
+            {primaryAction.label}
           </Link>
           <Link
             href="/privacy"

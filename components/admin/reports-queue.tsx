@@ -11,7 +11,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { formatDateTimeBd, formatOutcome } from "@/lib/i18n/labels";
 import type { CoordinationResult } from "@/lib/supabase/coordination-contracts";
+
+function formatShortId(id: string): string {
+  return `Report #${id.replaceAll("-", "").slice(0, 8).toUpperCase()}`;
+}
 
 export function ReportsQueue({
   initialReports,
@@ -43,7 +48,7 @@ export function ReportsQueue({
       prev.map((r) => (r.id === reportId ? { ...r, status: outcome } : r)),
     );
     setFeedback(
-      `Report updated to ${outcome}${restrictAccount ? " (account restricted)" : ""}.`,
+      `Report updated to ${formatOutcome(outcome)}${restrictAccount ? " (account restricted)" : ""}.`,
     );
   }
 
@@ -68,51 +73,70 @@ export function ReportsQueue({
         <div className="grid gap-4 md:grid-cols-2">
           {reports.map((report) => {
             const busy = busyId === report.id;
+            const finalized =
+              report.status === "RESOLVED" || report.status === "DISMISSED";
             return (
               <Card key={report.id}>
                 <CardHeader className="pb-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge>{report.reason_code}</Badge>
-                    <Badge variant="outline">{report.status}</Badge>
+                    <Badge>{formatOutcome(report.reason_code)}</Badge>
+                    <Badge variant={finalized ? "secondary" : "outline"}>
+                      {formatOutcome(report.status)}
+                    </Badge>
                   </div>
-                  <CardTitle className="pt-1 text-base font-mono text-xs">
-                    {report.id}
+                  <CardTitle className="pt-1 text-base">
+                    {formatShortId(report.id)}
                   </CardTitle>
                   <CardDescription>
-                    Reported {new Date(report.created_at).toLocaleString()}
+                    Reported {formatDateTimeBd(report.created_at)} · Bangladesh
+                    time
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3 text-sm">
                   {report.note && (
                     <p className="text-muted-foreground">{report.note}</p>
                   )}
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      size="sm"
-                      disabled={busy}
-                      onClick={() => handleReview(report.id, "RESOLVED", false)}
-                    >
-                      Resolve
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={busy}
-                      onClick={() =>
-                        handleReview(report.id, "DISMISSED", false)
-                      }
-                    >
-                      Dismiss
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="destructive"
-                      disabled={busy}
-                      onClick={() => handleReview(report.id, "RESOLVED", true)}
-                    >
-                      Resolve &amp; Restrict
-                    </Button>
-                  </div>
+                  {finalized ? (
+                    <p className="text-xs text-muted-foreground">
+                      This report has already been processed
+                      {report.reviewed_at
+                        ? ` on ${formatDateTimeBd(report.reviewed_at)}`
+                        : ""}
+                      .
+                    </p>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        size="sm"
+                        disabled={busy}
+                        onClick={() =>
+                          handleReview(report.id, "RESOLVED", false)
+                        }
+                      >
+                        Resolve
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={busy}
+                        onClick={() =>
+                          handleReview(report.id, "DISMISSED", false)
+                        }
+                      >
+                        Dismiss
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        disabled={busy}
+                        onClick={() =>
+                          handleReview(report.id, "RESOLVED", true)
+                        }
+                      >
+                        Resolve &amp; Restrict
+                      </Button>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             );

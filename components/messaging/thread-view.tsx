@@ -1,27 +1,125 @@
 "use client";
 
 import * as React from "react";
-import { Flag, Send, ShieldBan } from "lucide-react";
-import { sendMessage, setThreadBlock } from "@/app/actions/messages";
+import Link from "next/link";
+import { ArrowLeft, Flag, RefreshCw, Send, ShieldBan } from "lucide-react";
+import {
+  listMessages,
+  sendMessage,
+  setThreadBlock,
+} from "@/app/actions/messages";
 import { reportMessage } from "@/app/actions/moderation";
+import { ContactRevealCard } from "@/components/messaging/contact-reveal-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  formatConfirmationStatus,
+  formatDateTimeBd,
+  formatSlot,
+} from "@/lib/i18n/labels";
+import { mergeAndSortMessages } from "@/lib/messaging/order";
 import type { CoordinationResult } from "@/lib/supabase/coordination-contracts";
+import { REPORT_REASONS } from "@/lib/validation/coordination";
+
+const REPORT_REASON_LABELS: Record<(typeof REPORT_REASONS)[number], string> = {
+  SPAM: "Spam or irrelevant content",
+  HARASSMENT: "Harassment or abusive language",
+  CONTACT_SHARING: "Premature contact detail sharing",
+  SAFETY: "Safety or safeguarding concern",
+  OTHER: "Other issue",
+};
 
 export interface ThreadViewProps {
   threadId: string;
+  nominationId: string;
   blockedByMe: boolean;
   blockedByOther: boolean;
   initialMessages: CoordinationResult<"get_messages">;
+  contextTitle?: string | null;
+  slot?: string | null;
+  confirmationStatus?: string | null;
+  counterpartName?: string | null;
 }
 
-export function ThreadView({ threadId, initialMessages, blockedByMe, blockedByOther }: ThreadViewProps) {
-  const [messages, setMessages] = React.useState(initialMessages);
+export function ThreadView({
+  threadId,
+  nominationId,
+  initialMessages,
+  blockedByMe,
+  blockedByOther,
+  contextTitle,
+  slot,
+  confirmationStatus,
+  counterpartName,
+}: ThreadViewProps) {
+  const [messages, setMessages] = React.useState(() =>
+    mergeAndSortMessages(initialMessages),
+  );
+  const scrollRef = React.useRef<HTMLDivElement>(null);
+  const pendingScrollHeightRef = React.useRef<number | null>(null);
   const [body, setBody] = React.useState("");
   const [blocked, setBlocked] = React.useState(blockedByMe);
   const [busy, setBusy] = React.useState(false);
+  const [refreshing, setRefreshing] = React.useState(false);
+  const [loadingOlder, setLoadingOlder] = React.useState(false);
+  const [hasMoreOlder, setHasMoreOlder] = React.useState(
+    initialMessages.length >= 50,
+  );
   const [feedback, setFeedback] = React.useState<string | null>(null);
+  const [reportTargetId, setReportTargetId] = React.useState<string | null>(null);
+  const [reportReason, setReportReason] =
+    React.useState<(typeof REPORT_REASONS)[number]>("SAFETY");
+  const [reportDetails, setReportDetails] = React.useState("");
+  const pendingAttemptRef = React.useRef<{
+    content: string;
+    requestKey: string;
+  } | null>(null);
+
+  React.useLayoutEffect(() => {
+    const prevHeight = pendingScrollHeightRef.current;
+    const container = scrollRef.current;
+    if (prevHeight !== null && container) {
+      container.scrollTop += container.scrollHeight - prevHeight;
+      pendingScrollHeightRef.current = null;
+    }
+  }, [messages]);
+
+  async function handleRefresh() {
+    setRefreshing(true);
+    setFeedback(null);
+    const res = await listMessages({ threadId, pageOffset: 0 });
+    setRefreshing(false);
+    if (!res.ok) {
+      setFeedback(res.error.message);
+      return;
+    }
+    setMessages((prev) => mergeAndSortMessages(prev, res.data));
+    if (messages.length < 50) {
+      setHasMoreOlder(res.data.length >= 50);
+    }
+  }
+
+  async function handleLoadOlder() {
+    setLoadingOlder(true);
+    setFeedback(null);
+    const container = scrollRef.current;
+    if (container) {
+      pendingScrollHeightRef.current = container.scrollHeight;
+    }
+    const res = await listMessages({
+      threadId,
+      pageOffset: messages.length,
+    });
+    setLoadingOlder(false);
+    if (!res.ok) {
+      pendingScrollHeightRef.current = null;
+      setFeedback(res.error.message);
+      return;
+    }
+    setHasMoreOlder(res.data.length >= 50);
+    setMessages((prev) => mergeAndSortMessages(prev, res.data));
+  }
 
   async function handleSend(e: React.FormEvent) {
     e.preventDefault();
@@ -29,22 +127,38 @@ export function ThreadView({ threadId, initialMessages, blockedByMe, blockedByOt
     if (!content) return;
     setBusy(true);
     setFeedback(null);
-    const requestKey = crypto.randomUUID();
+
+    if (
+      !pendingAttemptRef.current ||
+      pendingAttemptRef.current.content !== content
+    ) {
+      pendingAttemptRef.current = {
+        content,
+        requestKey: crypto.randomUUID(),
+      };
+    }
+
+    const { requestKey } = pendingAttemptRef.current;
     const res = await sendMessage({ threadId, content, requestKey });
     setBusy(false);
     if (!res.ok) {
-      setFeedback(res.error.message);
+      setFeedback(
+        `${res.error.message} Your draft is kept — retrying will not send a duplicate.`,
+      );
       return;
     }
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: res.data,
-        mine: true,
-        body: content,
-        created_at: new Date().toISOString(),
-      },
-    ]);
+
+    pendingAttemptRef.current = null;
+    setMessages((prev) =>
+      mergeAndSortMessages(prev, [
+        {
+          id: res.data,
+          mine: true,
+          body: content,
+          created_at: new Date().toISOString(),
+        },
+      ]),
+    );
     setBody("");
   }
 
@@ -59,45 +173,156 @@ export function ThreadView({ threadId, initialMessages, blockedByMe, blockedByOt
       return;
     }
     setBlocked(next);
-    setFeedback(next ? "Thread blocked." : "Thread unblocked.");
-  }
-
-  async function handleReport(messageId: string) {
-    setBusy(true);
-    setFeedback(null);
-    const res = await reportMessage({
-      messageId,
-      reason: "SAFETY",
-      details: "Flagged from conversation view",
-    });
-    setBusy(false);
     setFeedback(
-      res.ok ? "Message reported for admin review." : res.error.message,
+      next
+        ? "Conversation blocked. New messages and future contact reveals are disabled."
+        : blockedByOther
+          ? "Your block was removed, though another restriction still applies."
+          : "Conversation unblocked.",
     );
   }
 
+  async function handleSubmitReport(e: React.FormEvent) {
+    e.preventDefault();
+    if (!reportTargetId) return;
+    setBusy(true);
+    setFeedback(null);
+    const res = await reportMessage({
+      messageId: reportTargetId,
+      reason: reportReason,
+      ...(reportDetails.trim() ? { details: reportDetails.trim() } : {}),
+    });
+    setBusy(false);
+    if (!res.ok) {
+      setFeedback(res.error.message);
+      return;
+    }
+    setReportTargetId(null);
+    setReportDetails("");
+    setReportReason("SAFETY");
+    setFeedback("Message reported for admin review.");
+  }
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Private Coordination Thread
-          </h1>
+    <div className="mx-auto max-w-3xl space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1.5">
+          <Link
+            href="/messages"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            All messages
+          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+              {contextTitle || "Private Coordination Thread"}
+            </h1>
+            {slot && <Badge variant="outline">{formatSlot(slot)}</Badge>}
+            {confirmationStatus && (
+              <Badge variant="secondary">
+                {formatConfirmationStatus(confirmationStatus)}
+              </Badge>
+            )}
+          </div>
           <p className="text-sm text-muted-foreground">
+            {counterpartName
+              ? `Coordinating with ${counterpartName}. `
+              : ""}
             Keep coordination safe. Do not share NID scans, medical records, or
             passwords.
           </p>
         </div>
-        <Button
-          size="sm"
-          variant={blocked ? "default" : "outline"}
-          disabled={busy}
-          onClick={handleToggleBlock}
-        >
-          <ShieldBan className="h-4 w-4" />
-          {blocked ? "Unblock Thread" : "Block Thread"}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={refreshing || busy}
+            onClick={handleRefresh}
+          >
+            <RefreshCw
+              className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
+              aria-hidden="true"
+            />
+            Refresh
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant={blocked ? "default" : "outline"}
+            disabled={busy}
+            onClick={handleToggleBlock}
+          >
+            <ShieldBan className="h-4 w-4" aria-hidden="true" />
+            {blocked ? "Unblock thread" : "Block thread"}
+          </Button>
+        </div>
       </div>
+
+      {!blocked && !blockedByOther && (
+        <ContactRevealCard nominationId={nominationId} />
+      )}
+
+      {reportTargetId && (
+        <form
+          onSubmit={handleSubmitReport}
+          className="space-y-3 rounded-lg border border-destructive/30 bg-destructive/[0.04] p-4 text-sm"
+        >
+          <div className="space-y-0.5">
+            <p className="font-semibold text-foreground">Report message</p>
+            <p className="text-xs text-muted-foreground">
+              Choose a reason so administrators can review this safely.
+            </p>
+          </div>
+          <label className="block space-y-1 text-xs font-medium text-foreground">
+            Reason
+            <select
+              value={reportReason}
+              onChange={(e) =>
+                setReportReason(
+                  e.target.value as (typeof REPORT_REASONS)[number],
+                )
+              }
+              className="h-9 w-full rounded-md border border-border bg-card px-2.5 text-sm"
+            >
+              {REPORT_REASONS.map((reason) => (
+                <option key={reason} value={reason}>
+                  {REPORT_REASON_LABELS[reason]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block space-y-1 text-xs font-medium text-foreground">
+            Additional details (optional)
+            <textarea
+              rows={2}
+              maxLength={500}
+              value={reportDetails}
+              onChange={(e) => setReportDetails(e.target.value)}
+              placeholder="Briefly describe what happened..."
+              className="w-full rounded-md border border-border bg-card px-2.5 py-2 text-sm"
+            />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" size="sm" variant="destructive" disabled={busy}>
+              Submit report
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={busy}
+              onClick={() => {
+                setReportTargetId(null);
+                setReportDetails("");
+              }}
+            >
+              Cancel
+            </Button>
+          </div>
+        </form>
+      )}
 
       {feedback && (
         <p
@@ -115,14 +340,27 @@ export function ThreadView({ threadId, initialMessages, blockedByMe, blockedByOt
               No messages yet. Start coordinating below.
             </p>
           ) : (
-            <div className="space-y-3">
+            <div ref={scrollRef} className="max-h-[60vh] space-y-3 overflow-y-auto pr-1">
+              {hasMoreOlder && (
+                <div className="flex justify-center pb-1">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={loadingOlder || busy}
+                    onClick={handleLoadOlder}
+                  >
+                    {loadingOlder ? "Loading..." : "Load older messages"}
+                  </Button>
+                </div>
+              )}
               {messages.map((m) => (
                 <div
                   key={m.id}
                   className={`flex ${m.mine ? "justify-end" : "justify-start"}`}
                 >
                   <div
-                    className={`max-w-[80%] space-y-1 rounded-lg border px-3.5 py-2.5 text-sm ${
+                    className={`max-w-[82%] space-y-1 rounded-lg border px-3.5 py-2.5 text-sm ${
                       m.mine
                         ? "border-primary/20 bg-primary/10 text-foreground"
                         : "border-border bg-muted/60 text-foreground"
@@ -130,19 +368,22 @@ export function ThreadView({ threadId, initialMessages, blockedByMe, blockedByOt
                   >
                     <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
                       <Badge variant="outline">
-                        {m.mine ? "You" : "Participant"}
+                        {m.mine ? "You" : counterpartName || "Participant"}
                       </Badge>
-                      <span>{new Date(m.created_at).toLocaleString()}</span>
+                      <span>{formatDateTimeBd(m.created_at)}</span>
                     </div>
                     <p className="whitespace-pre-wrap break-words">{m.body}</p>
                     {!m.mine && (
                       <button
                         type="button"
                         disabled={busy}
-                        onClick={() => handleReport(m.id)}
+                        onClick={() => {
+                          setReportTargetId(m.id);
+                          setFeedback(null);
+                        }}
                         className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive"
                       >
-                        <Flag className="h-3 w-3" />
+                        <Flag className="h-3 w-3" aria-hidden="true" />
                         Report
                       </button>
                     )}
@@ -162,18 +403,31 @@ export function ThreadView({ threadId, initialMessages, blockedByMe, blockedByOt
             <input
               id="message-body"
               value={body}
-              onChange={(e) => setBody(e.target.value)}
+              onChange={(e) => {
+                setBody(e.target.value);
+                if (
+                  pendingAttemptRef.current &&
+                  pendingAttemptRef.current.content !== e.target.value.trim()
+                ) {
+                  pendingAttemptRef.current = null;
+                }
+              }}
               disabled={busy || blocked || blockedByOther}
               placeholder={
-                blockedByOther ? "Messaging unavailable" : blocked
-                  ? "Unblock thread to send messages"
-                  : "Write a message..."
+                blockedByOther
+                  ? "Messaging unavailable"
+                  : blocked
+                    ? "Unblock thread to send messages"
+                    : "Write a message..."
               }
               className="h-10 min-w-0 flex-1 rounded-md border border-border bg-card px-3 text-sm"
             />
-            <Button type="submit" disabled={busy || blocked || blockedByOther || !body.trim()}>
-              <Send className="h-4 w-4" />
-              Send
+            <Button
+              type="submit"
+              disabled={busy || blocked || blockedByOther || !body.trim()}
+            >
+              <Send className="h-4 w-4" aria-hidden="true" />
+              {busy ? "Sending..." : "Send"}
             </Button>
           </form>
         </CardContent>

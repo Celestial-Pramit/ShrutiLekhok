@@ -12,7 +12,7 @@ import {
 export const home = {
   STUDENT: "/student",
   SCRIBE: "/scribe",
-  ADMIN: "/admin/verification",
+  ADMIN: "/admin",
 } satisfies Record<UserRole, string>;
 
 export interface ProfileSummary {

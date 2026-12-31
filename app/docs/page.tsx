@@ -80,7 +80,7 @@ const TECH_STACK = [
   {
     layer: "Hosting & Verification",
     items:
-      "Vercel, GitHub Actions, ESLint, TypeScript strict check, Vitest (332 tests / 12 suites), Supabase RLS smoke tests",
+      "Vercel, GitHub Actions, ESLint, TypeScript strict check, Vitest unit & evaluation suites, Supabase RLS smoke tests",
   },
 ];
 
@@ -347,8 +347,9 @@ npm run dev`}
             </pre>
             <p>
               Verification commands: <code>npm run lint</code>,{" "}
-              <code>npm run typecheck</code>, <code>npm test</code> (332 unit
-              &amp; evaluation tests), <code>npm run test:integration</code>{" "}
+              <code>npm run typecheck</code>, <code>npm test</code> (unit
+              &amp; evaluation suites — see <code>docs/TEST_RESULTS.md</code>),{" "}
+              <code>npm run test:integration</code>{" "}
               (Supabase auth/RLS smoke test), and{" "}
               <code>node tests/e2e/public-smoke.mjs</code>.
             </p>
