@@ -121,6 +121,7 @@ export function SiteHeader({
   const [openPath, setOpenPath] = React.useState<string | null>(null);
   const [menuPath, setMenuPath] = React.useState<string | null>(null);
   const [unreadMessages, setUnreadMessages] = React.useState(0);
+  const [unreadNotifications, setUnreadNotifications] = React.useState(0);
   const menuRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
@@ -129,7 +130,10 @@ export function SiteHeader({
     const poll = async () => {
       if (!active || document.hidden) return;
       const res = await getMyUnreadCounts();
-      if (active && res.ok) setUnreadMessages(res.data.messages);
+      if (active && res.ok) {
+        setUnreadMessages(res.data.messages);
+        setUnreadNotifications(res.data.notifications);
+      }
     };
     void poll();
     const timer = window.setInterval(() => {
@@ -142,6 +146,7 @@ export function SiteHeader({
   }, [profile]);
 
   const effectiveUnreadMessages = profile ? unreadMessages : 0;
+  const effectiveUnreadNotifications = profile ? unreadNotifications : 0;
   const msgBadge = formatUnreadBadge(effectiveUnreadMessages);
 
   const open = openPath === pathname;
@@ -237,7 +242,10 @@ export function SiteHeader({
 
         {profile ? (
           <div className="relative hidden items-center gap-2 md:flex" ref={menuRef}>
-            <NotificationBell />
+            <NotificationBell
+              unreadCount={effectiveUnreadNotifications}
+              onCountChange={setUnreadNotifications}
+            />
             <button
               type="button"
               onClick={() => setMenuOpen((v) => !v)}
@@ -360,7 +368,10 @@ export function SiteHeader({
         <div className="flex items-center gap-2 md:hidden">
           {profile ? (
             <>
-              <NotificationBell />
+              <NotificationBell
+              unreadCount={effectiveUnreadNotifications}
+              onCountChange={setUnreadNotifications}
+            />
               <Link
                 href={profileHref ?? dashboardHref}
                 aria-label={`${profile.displayName} (${roleLabel})`}

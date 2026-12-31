@@ -4,7 +4,6 @@ import * as React from "react";
 import Link from "next/link";
 import { Bell, CheckCheck } from "lucide-react";
 import {
-  getMyUnreadCounts,
   listMyNotifications,
   markAllNotificationsRead,
   markNotificationRead,
@@ -14,21 +13,20 @@ import {
   type NotificationItem,
 } from "@/lib/supabase/notifications-rpc";
 
-const POLL_INTERVAL_MS = 30_000;
+export interface NotificationBellProps {
+  unreadCount: number;
+  onCountChange: (nextCount: number) => void;
+}
 
-export function NotificationBell() {
+export function NotificationBell({
+  unreadCount,
+  onCountChange,
+}: NotificationBellProps) {
   const [open, setOpen] = React.useState(false);
-  const [unread, setUnread] = React.useState(0);
   const [items, setItems] = React.useState<NotificationItem[]>([]);
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const containerRef = React.useRef<HTMLDivElement>(null);
-
-  const refreshCounts = React.useCallback(async () => {
-    if (typeof document !== "undefined" && document.hidden) return;
-    const res = await getMyUnreadCounts();
-    if (res.ok) setUnread(res.data.notifications);
-  }, []);
 
   const loadList = React.useCallback(async () => {
     setLoading(true);
@@ -40,25 +38,8 @@ export function NotificationBell() {
       return;
     }
     setItems(res.data);
-    setUnread(res.data.filter((n) => !n.read_at).length);
-  }, []);
-
-  React.useEffect(() => {
-    let active = true;
-    const run = async () => {
-      if (!active || document.hidden) return;
-      const res = await getMyUnreadCounts();
-      if (active && res.ok) setUnread(res.data.notifications);
-    };
-    void run();
-    const timer = window.setInterval(() => {
-      void run();
-    }, POLL_INTERVAL_MS);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-    };
-  }, []);
+    onCountChange(res.data.filter((n) => !n.read_at).length);
+  }, [onCountChange]);
 
   React.useEffect(() => {
     if (!open) return;
@@ -95,7 +76,7 @@ export function NotificationBell() {
         n.id === id ? { ...n, read_at: n.read_at ?? new Date().toISOString() } : n,
       ),
     );
-    setUnread((prev) => Math.max(0, prev - 1));
+    onCountChange(Math.max(0, unreadCount - 1));
   }
 
   async function handleReadAll() {
@@ -103,11 +84,10 @@ export function NotificationBell() {
     if (!res.ok) return;
     const now = new Date().toISOString();
     setItems((prev) => prev.map((n) => ({ ...n, read_at: n.read_at ?? now })));
-    setUnread(0);
-    void refreshCounts();
+    onCountChange(0);
   }
 
-  const badge = formatUnreadBadge(unread);
+  const badge = formatUnreadBadge(unreadCount);
 
   return (
     <div ref={containerRef} className="relative">
@@ -117,7 +97,9 @@ export function NotificationBell() {
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label={
-          unread > 0 ? `Notifications (${unread} unread)` : "Notifications"
+          unreadCount > 0
+            ? `Notifications (${unreadCount} unread)`
+            : "Notifications"
         }
         className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-white text-foreground transition-colors hover:bg-[#f4f4f6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1875ee]"
       >
@@ -142,7 +124,7 @@ export function NotificationBell() {
             <span className="text-sm font-semibold text-foreground">
               Notifications
             </span>
-            {unread > 0 && (
+            {unreadCount > 0 && (
               <button
                 type="button"
                 onClick={handleReadAll}
