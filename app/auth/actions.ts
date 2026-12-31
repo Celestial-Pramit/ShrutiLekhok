@@ -32,7 +32,12 @@ export async function signIn(form: FormData) {
   if (!input.success) redirect("/auth/sign-in?error=credentials");
   const db = await createClient();
   const { error } = await db.auth.signInWithPassword(input.data);
-  if (error) redirect("/auth/sign-in?error=credentials");
+  if (error) {
+    if (error.code === "email_not_confirmed") {
+      redirect("/auth/sign-in?error=email_unconfirmed");
+    }
+    redirect("/auth/sign-in?error=credentials");
+  }
   const roleHome = home[(await requireProfile()).role];
   redirect(safeNextPath(form.get("next"), roleHome));
 }
@@ -61,7 +66,13 @@ export async function signUp(form: FormData) {
     },
   });
   if (error) redirect("/auth/sign-up?error=registration");
-  if (!data.session) redirect("/auth/sign-in?check=email");
+  if (!data.session) {
+    const { error: signInError } = await db.auth.signInWithPassword({
+      email,
+      password,
+    });
+    if (signInError) redirect("/auth/sign-in?check=email");
+  }
   const roleHome = home[(await requireProfile()).role];
   redirect(safeNextPath(form.get("next"), roleHome));
 }
