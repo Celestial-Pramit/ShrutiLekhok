@@ -4,7 +4,13 @@ import { listMyConversations } from "@/app/actions/messages";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { requireProfile } from "@/lib/auth/session";
-import { formatDateTimeBd } from "@/lib/i18n/labels";
+import {
+  formatConfirmationStatus,
+  formatDateTimeBd,
+  formatDistrictCode,
+  formatLevel,
+  formatSlot,
+} from "@/lib/i18n/labels";
 
 export default async function MessagesInboxPage() {
   const [profile, inboxRes] = await Promise.all([
@@ -76,37 +82,70 @@ export default async function MessagesInboxPage() {
         </Card>
       ) : (
         <div className="space-y-3">
-          {conversations.map((conv, index) => (
-            <Link
-              key={conv.thread}
-              href={`/messages/${conv.thread}`}
-              className="group block rounded-lg border border-border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-muted/30"
-            >
-              <div className="flex items-center justify-between gap-4">
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-foreground group-hover:text-primary">
-                      Coordination Thread #{conversations.length - index}
-                    </span>
-                    {conv.blocked && (
-                      <Badge variant="outline" className="gap-1 text-xs">
-                        <ShieldBan className="h-3 w-3" aria-hidden="true" />
-                        {conv.blocked_by_me ? "Blocked by you" : "Blocked"}
-                      </Badge>
+          {conversations.map((conv, index) => {
+            const hasContext = Boolean(conv.candidate_level && conv.district_code);
+            const title = hasContext
+              ? `${formatLevel(conv.candidate_level!)} · ${formatDistrictCode(conv.district_code!)}`
+              : `Coordination Thread #${conversations.length - index}`;
+            const timestamp = conv.last_message_at ?? conv.created_at;
+
+            return (
+              <Link
+                key={conv.thread}
+                href={`/messages/${conv.thread}`}
+                className="group block rounded-lg border border-border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-muted/30"
+              >
+                <div className="flex items-center justify-between gap-4">
+                  <div className="min-w-0 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold text-foreground group-hover:text-primary">
+                        {title}
+                      </span>
+                      {conv.slot && (
+                        <Badge variant="outline">{formatSlot(conv.slot)}</Badge>
+                      )}
+                      {conv.confirmation_status && (
+                        <Badge variant="secondary">
+                          {formatConfirmationStatus(conv.confirmation_status)}
+                        </Badge>
+                      )}
+                      {conv.blocked && (
+                        <Badge variant="outline" className="gap-1 text-xs">
+                          <ShieldBan className="h-3 w-3" aria-hidden="true" />
+                          {conv.blocked_by_me ? "Blocked by you" : "Blocked"}
+                        </Badge>
+                      )}
+                    </div>
+
+                    {conv.counterpart_name && (
+                      <p className="text-xs font-medium text-foreground">
+                        With {conv.counterpart_name}
+                      </p>
                     )}
+
+                    {conv.last_message_preview ? (
+                      <p className="truncate text-xs text-muted-foreground">
+                        {conv.last_message_preview}
+                      </p>
+                    ) : null}
+
+                    <p className="text-xs text-muted-foreground">
+                      {conv.last_message_at ? "Updated" : "Started"}{" "}
+                      {formatDateTimeBd(timestamp)}
+                      {conv.message_count !== undefined
+                        ? ` · ${conv.message_count} message${conv.message_count === 1 ? "" : "s"}`
+                        : ""}{" "}
+                      · Bangladesh time
+                    </p>
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                    Started {formatDateTimeBd(conv.created_at)} · Bangladesh
-                    time
-                  </p>
+                  <ArrowRight
+                    className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+                    aria-hidden="true"
+                  />
                 </div>
-                <ArrowRight
-                  className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
-                  aria-hidden="true"
-                />
-              </div>
-            </Link>
-          ))}
+              </Link>
+            );
+          })}
         </div>
       )}
     </div>

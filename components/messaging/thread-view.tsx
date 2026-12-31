@@ -2,15 +2,32 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowLeft, Flag, Send, ShieldBan } from "lucide-react";
-import { sendMessage, setThreadBlock } from "@/app/actions/messages";
+import { ArrowLeft, Flag, RefreshCw, Send, ShieldBan } from "lucide-react";
+import {
+  listMessages,
+  sendMessage,
+  setThreadBlock,
+} from "@/app/actions/messages";
 import { reportMessage } from "@/app/actions/moderation";
 import { ContactRevealCard } from "@/components/messaging/contact-reveal-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { formatDateTimeBd } from "@/lib/i18n/labels";
+import {
+  formatConfirmationStatus,
+  formatDateTimeBd,
+  formatSlot,
+} from "@/lib/i18n/labels";
 import type { CoordinationResult } from "@/lib/supabase/coordination-contracts";
+import { REPORT_REASONS } from "@/lib/validation/coordination";
+
+const REPORT_REASON_LABELS: Record<(typeof REPORT_REASONS)[number], string> = {
+  SPAM: "Spam or irrelevant content",
+  HARASSMENT: "Harassment or abusive language",
+  CONTACT_SHARING: "Premature contact detail sharing",
+  SAFETY: "Safety or safeguarding concern",
+  OTHER: "Other issue",
+};
 
 export interface ThreadViewProps {
   threadId: string;
@@ -18,6 +35,10 @@ export interface ThreadViewProps {
   blockedByMe: boolean;
   blockedByOther: boolean;
   initialMessages: CoordinationResult<"get_messages">;
+  contextTitle?: string | null;
+  slot?: string | null;
+  confirmationStatus?: string | null;
+  counterpartName?: string | null;
 }
 
 export function ThreadView({
@@ -26,16 +47,37 @@ export function ThreadView({
   initialMessages,
   blockedByMe,
   blockedByOther,
+  contextTitle,
+  slot,
+  confirmationStatus,
+  counterpartName,
 }: ThreadViewProps) {
   const [messages, setMessages] = React.useState(initialMessages);
   const [body, setBody] = React.useState("");
   const [blocked, setBlocked] = React.useState(blockedByMe);
   const [busy, setBusy] = React.useState(false);
+  const [refreshing, setRefreshing] = React.useState(false);
   const [feedback, setFeedback] = React.useState<string | null>(null);
+  const [reportTargetId, setReportTargetId] = React.useState<string | null>(null);
+  const [reportReason, setReportReason] =
+    React.useState<(typeof REPORT_REASONS)[number]>("SAFETY");
+  const [reportDetails, setReportDetails] = React.useState("");
   const pendingAttemptRef = React.useRef<{
     content: string;
     requestKey: string;
   } | null>(null);
+
+  async function handleRefresh() {
+    setRefreshing(true);
+    setFeedback(null);
+    const res = await listMessages({ threadId, pageOffset: 0 });
+    setRefreshing(false);
+    if (!res.ok) {
+      setFeedback(res.error.message);
+      return;
+    }
+    setMessages(res.data);
+  }
 
   async function handleSend(e: React.FormEvent) {
     e.preventDefault();
@@ -101,24 +143,31 @@ export function ThreadView({
     );
   }
 
-  async function handleReport(messageId: string) {
+  async function handleSubmitReport(e: React.FormEvent) {
+    e.preventDefault();
+    if (!reportTargetId) return;
     setBusy(true);
     setFeedback(null);
     const res = await reportMessage({
-      messageId,
-      reason: "SAFETY",
-      details: "Flagged from conversation view",
+      messageId: reportTargetId,
+      reason: reportReason,
+      ...(reportDetails.trim() ? { details: reportDetails.trim() } : {}),
     });
     setBusy(false);
-    setFeedback(
-      res.ok ? "Message reported for admin review." : res.error.message,
-    );
+    if (!res.ok) {
+      setFeedback(res.error.message);
+      return;
+    }
+    setReportTargetId(null);
+    setReportDetails("");
+    setReportReason("SAFETY");
+    setFeedback("Message reported for admin review.");
   }
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <Link
             href="/messages"
             className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
@@ -126,27 +175,114 @@ export function ThreadView({
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             All messages
           </Link>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Private Coordination Thread
-          </h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+              {contextTitle || "Private Coordination Thread"}
+            </h1>
+            {slot && <Badge variant="outline">{formatSlot(slot)}</Badge>}
+            {confirmationStatus && (
+              <Badge variant="secondary">
+                {formatConfirmationStatus(confirmationStatus)}
+              </Badge>
+            )}
+          </div>
           <p className="text-sm text-muted-foreground">
+            {counterpartName
+              ? `Coordinating with ${counterpartName}. `
+              : ""}
             Keep coordination safe. Do not share NID scans, medical records, or
             passwords.
           </p>
         </div>
-        <Button
-          size="sm"
-          variant={blocked ? "default" : "outline"}
-          disabled={busy}
-          onClick={handleToggleBlock}
-        >
-          <ShieldBan className="h-4 w-4" aria-hidden="true" />
-          {blocked ? "Unblock thread" : "Block thread"}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={refreshing || busy}
+            onClick={handleRefresh}
+          >
+            <RefreshCw
+              className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
+              aria-hidden="true"
+            />
+            Refresh
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant={blocked ? "default" : "outline"}
+            disabled={busy}
+            onClick={handleToggleBlock}
+          >
+            <ShieldBan className="h-4 w-4" aria-hidden="true" />
+            {blocked ? "Unblock thread" : "Block thread"}
+          </Button>
+        </div>
       </div>
 
       {!blocked && !blockedByOther && (
         <ContactRevealCard nominationId={nominationId} />
+      )}
+
+      {reportTargetId && (
+        <form
+          onSubmit={handleSubmitReport}
+          className="space-y-3 rounded-lg border border-destructive/30 bg-destructive/[0.04] p-4 text-sm"
+        >
+          <div className="space-y-0.5">
+            <p className="font-semibold text-foreground">Report message</p>
+            <p className="text-xs text-muted-foreground">
+              Choose a reason so administrators can review this safely.
+            </p>
+          </div>
+          <label className="block space-y-1 text-xs font-medium text-foreground">
+            Reason
+            <select
+              value={reportReason}
+              onChange={(e) =>
+                setReportReason(
+                  e.target.value as (typeof REPORT_REASONS)[number],
+                )
+              }
+              className="h-9 w-full rounded-md border border-border bg-card px-2.5 text-sm"
+            >
+              {REPORT_REASONS.map((reason) => (
+                <option key={reason} value={reason}>
+                  {REPORT_REASON_LABELS[reason]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block space-y-1 text-xs font-medium text-foreground">
+            Additional details (optional)
+            <textarea
+              rows={2}
+              maxLength={500}
+              value={reportDetails}
+              onChange={(e) => setReportDetails(e.target.value)}
+              placeholder="Briefly describe what happened..."
+              className="w-full rounded-md border border-border bg-card px-2.5 py-2 text-sm"
+            />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" size="sm" variant="destructive" disabled={busy}>
+              Submit report
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={busy}
+              onClick={() => {
+                setReportTargetId(null);
+                setReportDetails("");
+              }}
+            >
+              Cancel
+            </Button>
+          </div>
+        </form>
       )}
 
       {feedback && (
@@ -180,7 +316,7 @@ export function ThreadView({
                   >
                     <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
                       <Badge variant="outline">
-                        {m.mine ? "You" : "Participant"}
+                        {m.mine ? "You" : counterpartName || "Participant"}
                       </Badge>
                       <span>{formatDateTimeBd(m.created_at)}</span>
                     </div>
@@ -189,7 +325,10 @@ export function ThreadView({
                       <button
                         type="button"
                         disabled={busy}
-                        onClick={() => handleReport(m.id)}
+                        onClick={() => {
+                          setReportTargetId(m.id);
+                          setFeedback(null);
+                        }}
                         className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive"
                       >
                         <Flag className="h-3 w-3" aria-hidden="true" />

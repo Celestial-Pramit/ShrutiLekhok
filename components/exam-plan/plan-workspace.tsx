@@ -3,12 +3,12 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, CalendarClock, CheckCircle2, ExternalLink } from "lucide-react";
+import { AlertTriangle, Archive, CalendarClock, CheckCircle2, ExternalLink } from "lucide-react";
 import { ApplicationReports } from "./application-reports";
 import { DecisionHistory } from "./decision-history";
 import { replaceNominatedScribe } from "@/app/actions/inbox";
 import { findEligibleScribes, performNominationAction } from "@/app/actions/nominations";
-import { removeExamSession, updateExamPlan, upsertExamSession } from "@/app/actions/plans";
+import { archiveExamPlan, removeExamSession, updateExamPlan, upsertExamSession } from "@/app/actions/plans";
 import { reportAuthorityDecision, reportScribeHelp } from "@/app/actions/reporting";
 import { setChecklistItem, setPhaseComplete } from "@/app/actions/timeline";
 import { ContactRevealCard } from "@/components/messaging/contact-reveal-card";
@@ -68,8 +68,12 @@ export function PlanWorkspace({
   const [feedback, setFeedback] = React.useState<string | null>(null);
   const [reasons, setReasons] = React.useState<Record<string, string>>({});
   const [saving, setBusy] = React.useState(false);
+  const [confirmArchive, setConfirmArchive] = React.useState(false);
   const [refreshing, startRefresh] = React.useTransition();
   const busy = saving || refreshing;
+  const hasActiveNominations = nominations.some(
+    (n) => n.associationStatus === "CURRENT" && n.confirmationStatus !== "CANCELLED",
+  );
   const [replacement, setReplacement] = React.useState<{
     nominationId: string;
     options: { scribe_id: string; display_name: string }[];
@@ -237,6 +241,19 @@ export function PlanWorkspace({
     startRefresh(() => router.refresh());
   }
 
+  async function handleArchivePlan() {
+    setBusy(true);
+    setFeedback(null);
+    const res = await archiveExamPlan(initialPlan.id);
+    setBusy(false);
+    if (!res.ok) {
+      setFeedback(res.error.message);
+      return;
+    }
+    router.push("/student");
+    router.refresh();
+  }
+
   async function handleTogglePhase(phaseId: string, done: boolean) {
     setBusy(true);
     setFeedback(null);
@@ -296,8 +313,76 @@ export function PlanWorkspace({
           >
             All Plans
           </Link>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            disabled={busy}
+            onClick={() => setConfirmArchive((v) => !v)}
+          >
+            <Archive className="h-4 w-4" aria-hidden="true" />
+            Archive
+          </Button>
         </div>
       </header>
+
+      {confirmArchive && (
+        <div
+          role="region"
+          aria-label="Archive examination plan"
+          className="space-y-3 rounded-lg border border-border bg-muted/40 p-4 text-sm"
+        >
+          {hasActiveNominations ? (
+            <>
+              <p className="font-semibold text-foreground">
+                Active nominations must be cancelled first
+              </p>
+              <p className="text-muted-foreground">
+                This plan still has active scribe nominations. Review and cancel
+                them before archiving so commitments are never dropped silently.
+              </p>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setConfirmArchive(false)}
+              >
+                Close
+              </Button>
+            </>
+          ) : (
+            <>
+              <p className="font-semibold text-foreground">
+                Archive this examination plan?
+              </p>
+              <p className="text-muted-foreground">
+                This plan will be removed from your active list. Its preparation
+                history will be retained.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="destructive"
+                  disabled={busy}
+                  onClick={handleArchivePlan}
+                >
+                  {busy ? "Archiving..." : "Archive plan"}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => setConfirmArchive(false)}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
 
       {feedback && (
         <p

@@ -16,7 +16,15 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { EDUCATION_LEVELS } from "@/config/policy-2025";
+import { formatLevel, formatVerificationStatus } from "@/lib/i18n/labels";
 import type { ScribeProfileRecord } from "@/lib/validation/scribe";
+
+const SKILL_OPTIONS = [
+  "Clear pronunciation",
+  "Legible handwriting",
+  "Accurate spelling",
+  "Fast writing",
+] as const;
 
 interface DistrictOption {
   code: string;
@@ -50,6 +58,9 @@ export function ScribeProfileForm({
   );
   const [subjects, setSubjects] = React.useState(
     (initialProfile?.subjects ?? []).join(", "),
+  );
+  const [skills, setSkills] = React.useState<string[]>(
+    initialProfile?.skills ?? [],
   );
   const [backupWilling, setBackupWilling] = React.useState(
     initialProfile?.backupWilling ?? true,
@@ -87,7 +98,7 @@ export function ScribeProfileForm({
       institutionName: institutionName || null,
       languages: parseTags(languages),
       subjects: parseTags(subjects),
-      skills: [],
+      skills,
       backupWilling,
       aggregateOptIn,
       discoverable,
@@ -129,7 +140,9 @@ export function ScribeProfileForm({
             Do not include phone numbers or links in public profile fields.
           </p>
         </div>
-        <Badge variant="outline">Verification: {status}</Badge>
+        <Badge variant={status === "VERIFIED" ? "secondary" : "outline"}>
+          {formatVerificationStatus(status)}
+        </Badge>
       </div>
 
       {message && (
@@ -166,7 +179,7 @@ export function ScribeProfileForm({
                 >
                   {EDUCATION_LEVELS.map((lvl) => (
                     <option key={lvl} value={lvl}>
-                      {lvl}
+                      {formatLevel(lvl)}
                     </option>
                   ))}
                 </select>
@@ -181,7 +194,7 @@ export function ScribeProfileForm({
                 >
                   {districts.map((d) => (
                     <option key={d.code} value={d.code}>
-                      {d.name_en} ({d.code})
+                      {d.name_en}
                     </option>
                   ))}
                 </select>
@@ -222,6 +235,36 @@ export function ScribeProfileForm({
                 />
               </label>
             </div>
+
+            <fieldset className="space-y-2 text-sm">
+              <legend className="font-medium text-foreground">
+                Scribe skills (self-declared)
+              </legend>
+              <div className="flex flex-wrap gap-3">
+                {SKILL_OPTIONS.map((skill) => {
+                  const checked = skills.includes(skill);
+                  return (
+                    <label
+                      key={skill}
+                      className="flex cursor-pointer items-center gap-2 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/60"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(e) => {
+                          setSkills((prev) =>
+                            e.target.checked
+                              ? [...prev, skill]
+                              : prev.filter((item) => item !== skill),
+                          );
+                        }}
+                      />
+                      {skill}
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
 
             <div className="flex flex-wrap gap-5 text-sm">
               <label className="flex items-center gap-2">

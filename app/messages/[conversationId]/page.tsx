@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { listMessages, listMyConversations } from "@/app/actions/messages";
 import { ThreadView } from "@/components/messaging/thread-view";
+import { formatDistrictCode, formatLevel } from "@/lib/i18n/labels";
 
 export default async function MessageThreadPage({
   params,
@@ -33,6 +34,11 @@ export default async function MessageThreadPage({
     );
   }
 
+  const contextTitle =
+    thread.candidate_level && thread.district_code
+      ? `${formatLevel(thread.candidate_level)} · ${formatDistrictCode(thread.district_code)}`
+      : null;
+
   return (
     <ThreadView
       threadId={conversationId}
@@ -41,6 +47,10 @@ export default async function MessageThreadPage({
       initialMessages={res.data}
       blockedByMe={thread.blocked_by_me}
       blockedByOther={thread.blocked && !thread.blocked_by_me}
+      contextTitle={contextTitle}
+      slot={thread.slot ?? null}
+      confirmationStatus={thread.confirmation_status ?? null}
+      counterpartName={thread.counterpart_name ?? null}
     />
   );
 }
