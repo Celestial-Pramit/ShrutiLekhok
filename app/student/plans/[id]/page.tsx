@@ -2,7 +2,6 @@ import Link from "next/link";
 import { listPlanNominations } from "@/app/actions/inbox";
 import { getExamPlanById } from "@/app/actions/plans";
 import { getPlanProgress } from "@/app/actions/reporting";
-import { getTimeline } from "@/app/actions/timeline";
 import { PlanWorkspace } from "@/components/exam-plan/plan-workspace";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -13,10 +12,9 @@ export default async function StudentPlanDetailPage({
 }) {
   const { id } = await params;
 
-  const [planRes, nomsRes, timelineRes, progressRes] = await Promise.all([
+  const [planRes, nomsRes, progressRes] = await Promise.all([
     getExamPlanById(id),
     listPlanNominations({ planId: id, includeHistory: false }),
-    getTimeline(id),
     getPlanProgress({ planId: id }),
   ]);
 
@@ -29,7 +27,7 @@ export default async function StudentPlanDetailPage({
           </p>
           <Link
             href="/student"
-            className="inline-flex h-9 items-center justify-center rounded-md border border-border bg-card px-3 text-sm font-medium text-foreground hover:bg-muted"
+            className="cw-btn-secondary inline-flex h-9 items-center justify-center rounded-lg px-3 text-sm"
           >
             Back to Plans
           </Link>
@@ -42,7 +40,6 @@ export default async function StudentPlanDetailPage({
     <PlanWorkspace
       initialPlan={planRes.data}
       initialNominations={nomsRes.ok ? nomsRes.data : []}
-      initialTimeline={timelineRes.ok ? timelineRes.data : []}
       progress={progressRes.ok ? progressRes.data : null}
     />
   );

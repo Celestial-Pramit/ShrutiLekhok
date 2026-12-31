@@ -15,6 +15,7 @@ import {
 import { performNominationAction } from "@/app/actions/nominations";
 import { ContactRevealCard } from "@/components/messaging/contact-reveal-card";
 import { ScribeImpactCard } from "@/components/scribe/impact-card";
+import { AgreementTimeline } from "@/components/shared/agreement-timeline";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -40,6 +41,7 @@ import {
   isInvitationFinished,
   type ScribeInvitationGroup,
 } from "@/lib/scribe/invitation-groups";
+import { buildScribeCheckpoints } from "@/lib/timeline/checkpoints";
 import type { ScribeInvitationItem } from "@/lib/validation/inbox";
 
 export interface ScribeInboxProps {
@@ -163,13 +165,13 @@ export function ScribeInbox({
         <div className="flex flex-wrap gap-2">
           <Link
             href="/scribe/profile"
-            className="inline-flex h-10 items-center justify-center rounded-md border border-border bg-card px-3.5 text-sm font-medium text-foreground hover:bg-muted"
+            className="cw-btn-secondary inline-flex h-10 items-center justify-center rounded-lg px-3.5 text-sm"
           >
             Profile &amp; Contact
           </Link>
           <Link
             href="/scribe/availability"
-            className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+            className="cw-btn-primary inline-flex h-10 items-center justify-center rounded-lg px-4 text-sm"
           >
             Manage availability
           </Link>
@@ -468,6 +470,12 @@ export function ScribeInbox({
                         </div>
                       ) : null}
 
+                      <AgreementTimeline
+                        checkpoints={buildScribeCheckpoints(inv, finished)}
+                        title="Agreement Progress"
+                        compact
+                      />
+
                       <div className="flex flex-wrap gap-2">
                         {pending && (
                           <>
@@ -507,7 +515,7 @@ export function ScribeInbox({
                         {inv.conversationId && (
                           <Link
                             href={`/messages/${inv.conversationId}`}
-                            className="inline-flex h-9 items-center justify-center rounded-md border border-border bg-card px-3 text-sm font-medium text-foreground hover:bg-muted"
+                            className="cw-btn-secondary inline-flex h-9 items-center justify-center rounded-lg px-3 text-sm"
                           >
                             Open Messages
                           </Link>

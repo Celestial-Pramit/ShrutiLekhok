@@ -10,8 +10,8 @@ import { replaceNominatedScribe } from "@/app/actions/inbox";
 import { findEligibleScribes, performNominationAction } from "@/app/actions/nominations";
 import { archiveExamPlan, removeExamSession, updateExamPlan, upsertExamSession } from "@/app/actions/plans";
 import { reportAuthorityDecision, reportScribeHelp } from "@/app/actions/reporting";
-import { setChecklistItem, setPhaseComplete } from "@/app/actions/timeline";
 import { ContactRevealCard } from "@/components/messaging/contact-reveal-card";
+import { AgreementTimeline } from "@/components/shared/agreement-timeline";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -31,19 +31,19 @@ import {
   formatDistrictCode,
   formatInvitationStatus,
   formatLevel,
-  formatPhaseKey,
-  formatPhaseStatus,
   formatSlot,
 } from "@/lib/i18n/labels";
 import { parseBangladeshLocalToIso } from "@/lib/time/bangladesh";
-import type { CoordinationResult } from "@/lib/supabase/coordination-contracts";
+import {
+  buildStudentCheckpoints,
+  countCompletedCheckpoints,
+} from "@/lib/timeline/checkpoints";
 import type { ExamPlanDetail } from "@/lib/validation/exam-plan";
 import type { StudentNominationItem } from "@/lib/validation/inbox";
 
 export interface PlanWorkspaceProps {
   initialPlan: ExamPlanDetail;
   initialNominations: StudentNominationItem[];
-  initialTimeline: CoordinationResult<"get_timeline">;
   progress: {
     done: number;
     required: number;
@@ -55,14 +55,26 @@ export interface PlanWorkspaceProps {
 export function PlanWorkspace({
   initialPlan,
   initialNominations,
-  initialTimeline,
   progress,
 }: PlanWorkspaceProps) {
   const router = useRouter();
   const [complete, setComplete] = React.useState(initialPlan.scheduleComplete);
   const [sessions, setSessions] = React.useState(initialPlan.sessions);
   const nominations = initialNominations;
-  const timeline = initialTimeline;
+  const checkpoints = React.useMemo(
+    () =>
+      buildStudentCheckpoints({
+        scheduleComplete: complete,
+        sessionCount: sessions.length,
+        submissionDate: initialPlan.submissionDate ?? null,
+        nominations,
+      }),
+    [complete, initialPlan.submissionDate, nominations, sessions.length],
+  );
+  const checkpointSummary = React.useMemo(
+    () => countCompletedCheckpoints(checkpoints),
+    [checkpoints],
+  );
   const [startLocal, setStartLocal] = React.useState("");
   const [endLocal, setEndLocal] = React.useState("");
   const [extraMins, setExtraMins] = React.useState(30);
@@ -71,7 +83,7 @@ export function PlanWorkspace({
   const [saving, setBusy] = React.useState(false);
   const [confirmArchive, setConfirmArchive] = React.useState(false);
   const [activeTab, setActiveTab] = React.useState<
-    "overview" | "schedule" | "scribes" | "application" | "checklist"
+    "overview" | "schedule" | "scribes" | "application" | "timeline"
   >("overview");
   const [refreshing, startRefresh] = React.useTransition();
   const busy = saving || refreshing;
@@ -82,18 +94,19 @@ export function PlanWorkspace({
       "schedule",
       "scribes",
       "application",
-      "checklist",
+      "timeline",
     ]);
     function syncFromHash() {
       const hash = window.location.hash.replace(/^#/, "");
-      if (validTabs.has(hash)) {
+      const normalized = hash === "checklist" ? "timeline" : hash;
+      if (validTabs.has(normalized)) {
         setActiveTab(
-          hash as
+          normalized as
             | "overview"
             | "schedule"
             | "scribes"
             | "application"
-            | "checklist",
+            | "timeline",
         );
       }
     }
@@ -103,7 +116,7 @@ export function PlanWorkspace({
   }, []);
 
   function selectTab(
-    tab: "overview" | "schedule" | "scribes" | "application" | "checklist",
+    tab: "overview" | "schedule" | "scribes" | "application" | "timeline",
   ) {
     setActiveTab(tab);
     if (typeof window !== "undefined") {
@@ -115,12 +128,8 @@ export function PlanWorkspace({
       );
     }
   }
-  const progressPct =
-    progress && progress.required > 0
-      ? Math.min(100, Math.round((progress.done / progress.required) * 100))
-      : 0;
   const showSection = (
-    section: "schedule" | "scribes" | "application" | "checklist",
+    section: "schedule" | "scribes" | "application" | "timeline",
   ) => activeTab === "overview" || activeTab === section;
   const hasActiveNominations = nominations.some(
     (n) => n.associationStatus === "CURRENT" && n.confirmationStatus !== "CANCELLED",
@@ -286,22 +295,6 @@ export function PlanWorkspace({
     );
   }
 
-  async function handleToggleChecklist(itemId: string, done: boolean) {
-    setBusy(true);
-    setFeedback(null);
-    const res = await setChecklistItem({
-      planId: initialPlan.id,
-      itemId,
-      done,
-    });
-    setBusy(false);
-    if (!res.ok) {
-      setFeedback(res.error.message);
-      return;
-    }
-    startRefresh(() => router.refresh());
-  }
-
   async function handleArchivePlan() {
     setBusy(true);
     setFeedback(null);
@@ -315,22 +308,6 @@ export function PlanWorkspace({
     router.refresh();
   }
 
-  async function handleTogglePhase(phaseId: string, done: boolean) {
-    setBusy(true);
-    setFeedback(null);
-    const res = await setPhaseComplete({
-      planId: initialPlan.id,
-      phaseId,
-      done,
-    });
-    setBusy(false);
-    if (!res.ok) {
-      setFeedback(res.error.message);
-      return;
-    }
-    startRefresh(() => router.refresh());
-  }
-
   return (
     <div className="space-y-8">
       <header className="flex flex-wrap items-start justify-between gap-4">
@@ -340,11 +317,9 @@ export function PlanWorkspace({
             <Badge variant="outline">
               {formatDistrictCode(initialPlan.districtCode)}
             </Badge>
-            {progress && (
-              <Badge variant="secondary">
-                Checklist: {progress.done}/{progress.required}
-              </Badge>
-            )}
+            <Badge variant="secondary">
+              Agreement: {checkpointSummary.done}/{checkpointSummary.total}
+            </Badge>
             {progress?.reported_ready && (
               <Badge variant="secondary" className="gap-1 text-xs">
                 <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
@@ -464,43 +439,17 @@ export function PlanWorkspace({
         </p>
       )}
 
-      {progress && progress.required > 0 && (
-        <div className="space-y-2 rounded-lg border border-border bg-card p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <span className="font-medium text-foreground">
-              Preparation progress
-            </span>
-            <span className="text-xs font-medium text-muted-foreground">
-              {progress.done} of {progress.required} completed ({progressPct}%)
-            </span>
-          </div>
-          <div
-            role="progressbar"
-            aria-valuenow={progressPct}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label="Preparation checklist progress"
-            className="h-2 w-full overflow-hidden rounded-full bg-muted"
-          >
-            <div
-              className="h-full rounded-full bg-primary transition-all"
-              style={{ width: `${progressPct}%` }}
-            />
-          </div>
-        </div>
-      )}
-
       <nav
         aria-label="Plan workspace sections"
-        className="flex flex-wrap gap-1.5 border-b border-border pb-3"
+        className="flex flex-wrap gap-2 border-b-2 border-[#0f1113]/15 pb-3"
       >
         {(
           [
             ["overview", "Overview"],
+            ["timeline", `Timeline (${checkpointSummary.done}/${checkpointSummary.total})`],
             ["schedule", `Schedule (${sessions.length})`],
             ["scribes", `Scribes (${nominations.length})`],
             ["application", "Application"],
-            ["checklist", `Checklist (${timeline.length})`],
           ] as const
         ).map(([key, label]) => {
           const selected = activeTab === key;
@@ -510,10 +459,10 @@ export function PlanWorkspace({
               type="button"
               aria-current={selected ? "true" : undefined}
               onClick={() => selectTab(key)}
-              className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+              className={`rounded-lg px-3.5 py-1.5 text-sm font-bold transition-colors ${
                 selected
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  ? "border-2 border-[#0f1113] bg-[#1875ee] text-white shadow-[2px_2px_0_#0f1113]"
+                  : "border-2 border-transparent text-[#4b5563] hover:border-[#0f1113]/20 hover:bg-[#f4f6fa] hover:text-[#0f1113]"
               }`}
             >
               {label}
@@ -521,6 +470,14 @@ export function PlanWorkspace({
           );
         })}
       </nav>
+
+      {showSection("timeline") && (
+        <AgreementTimeline
+          checkpoints={checkpoints}
+          title="Scribe Agreement Timeline"
+          subtitle="Key milestones update automatically as you add sessions, invite scribes, confirm an agreement, and record decisions."
+        />
+      )}
 
       {progress?.milestone_date && (
         <div className="flex flex-wrap items-start gap-3 rounded-lg border border-border bg-muted/30 p-4 text-sm">
@@ -878,87 +835,6 @@ export function PlanWorkspace({
       </>
       )}
 
-      {showSection("checklist") && (
-      <section className="space-y-4">
-        <h2 className="text-lg font-semibold text-foreground">
-          Preparation Timeline
-        </h2>
-        {timeline.length === 0 ? (
-          <Card>
-            <CardContent className="p-6 text-sm text-muted-foreground">
-              Timeline phases will appear once initialized for this plan.
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="space-y-4">
-            {timeline.map((phase) => (
-              <Card key={phase.id}>
-                <CardHeader className="pb-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <CardTitle className="text-base">
-                        {phase.position}. {formatPhaseKey(phase.phase_key)}
-                      </CardTitle>
-                      <CardDescription>
-                        Status: {formatPhaseStatus(phase.status)}
-                      </CardDescription>
-                    </div>
-                    <Button
-                      size="sm"
-                      variant={
-                        phase.status === "COMPLETED" ? "outline" : "secondary"
-                      }
-                      disabled={busy || (phase.status !== "COMPLETED" && phase.items.some(
-                        item => item.is_required && item.is_applicable && (!item.completed_at || item.needs_review)
-                      ))}
-                      onClick={() =>
-                        handleTogglePhase(
-                          phase.id,
-                          phase.status !== "COMPLETED",
-                        )
-                      }
-                    >
-                      {phase.status === "COMPLETED"
-                        ? "Reopen Phase"
-                        : "Mark Complete"}
-                    </Button>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  {phase.items.map((item) => {
-                    const checked = Boolean(item.completed_at) && !item.needs_review;
-                    return (
-                      <label
-                        key={item.id}
-                        className="flex items-start gap-2.5 text-sm"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          disabled={busy}
-                          onChange={(e) =>
-                            handleToggleChecklist(item.id, e.target.checked)
-                          }
-                          className="mt-1"
-                        />
-                        <span className="text-foreground">
-                          {item.label_snapshot}
-                          {item.needs_review && (
-                            <Badge variant="outline" className="ml-2">
-                              Needs review
-                            </Badge>
-                          )}
-                        </span>
-                      </label>
-                    );
-                  })}
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
-      </section>
-      )}
     </div>
   );
 }
