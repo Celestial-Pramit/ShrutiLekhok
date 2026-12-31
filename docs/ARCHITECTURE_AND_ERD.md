@@ -510,3 +510,11 @@ Use server actions for domain mutations (createPlan/updatePlan/sendInvite/respon
 ## 15. Operational guardrails
 
 Use Supabase migrations and explicit table grants, separate dev/demo environments where feasible, protected env vars, CI lint/typecheck/unit/integration/E2E. Avoid shared service keys and public storage buckets. Set server-only secrets and verify provider model/free-tier quota/terms on setup; free-tier capacity is not guaranteed. Use local licensed boundary asset, rate-limited assistant, static deterministic fallback, accessible no-data heatmap. Do not cache private plan/contact/message responses. Use synthetic demo seed script and no real phone/medical/NID evidence. Verify current policy before public launch; record reviewed_at only after verification.
+
+
+## Heatmap Module Architecture
+- **Static GeoJSON:** `public/maps/bangladesh-adm2.geojson` + `public/maps/ATTRIBUTION.md`.
+- **Metadata & Aliases:** `lib/heatmap/districts.ts` maps all 64 canonical `private.districts.code` identifiers (including alternate spellings such as `Bogra`→`BOGURA`, `Chittagong`→`CHATTOGRAM`, `Comilla`→`CUMILLA`, `Jessore`→`JASHORE`, `Brahamanbaria`→`BRAHMANBARIA`, `Nawabganj`→`CHAPAINAWABGANJ`).
+- **Classification Engine:** `lib/heatmap/classification.ts` computes shortage tiers (`<40%` Critical, `40–<70%` High, `70–<100%` Moderate, `100–<120%` Balanced, `≥120%` Surplus, `NO_DEMAND` for zero demand, `SUPPRESSED` for hidden cells) and nationwide summaries strictly from authorized `public.district_bands()` rows.
+- **API:** `GET /api/heatmap` returns `{ ok: true, data: DistrictBandRow[], meta: { windowStart, windowEnd, calculatedAt, sourceMode, suppressionRule, summary } }` with `Cache-Control: public, s-maxage=300, stale-while-revalidate=600`.
+- **UI Components:** `components/heatmap/bangladesh-leaflet-map.tsx` (dynamic `ssr: false`), `components/heatmap/district-comparison-chart.tsx` (Recharts), and `components/heatmap/district-heatmap.tsx`.

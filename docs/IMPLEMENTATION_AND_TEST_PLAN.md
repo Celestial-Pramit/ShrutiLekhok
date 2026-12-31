@@ -293,3 +293,12 @@ Clearly mark demo data and any simulated external actions. Do not benchmark impa
 - Public three-minute video matching the same live build.
 - Synthetic test data; no secrets, hidden evaluator manipulation or real personal information.
 - Submit before deadline using portal server clock; keep all deliverables available until official results.
+
+
+## Heatmap Testing Coverage
+- `tests/unit/heatmap.test.ts` validates:
+  - `public/maps/bangladesh-adm2.geojson` contains 64 unique districts and maps 64/64 to `private.districts.code`.
+  - Alternate spelling normalization (`Bogra`, `Chittagong`, `Comilla`, `Jessore`, `Brahamanbaria`, `Nawabganj`, `Jhalokati`, `Cox's Bazar`).
+  - Ratio threshold classifications (`<40%`, `40–<70%`, `70–<100%`, `100–<120%`, `≥120%`), zero demand (`NO_DEMAND`), zero supply (`CRITICAL`), and suppression (`SUPPRESSED`).
+  - Consistent privacy suppression across `SHORTAGE`, `DEMAND`, and `AVAILABILITY` map modes.
+  - Nationwide summary aggregation without reconstructing suppressed counts.
