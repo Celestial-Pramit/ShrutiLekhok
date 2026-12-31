@@ -24,13 +24,13 @@ export default function HomePage() {
       >
         <HeroCobaltCanvas />
 
-        <div className="cw-frame pb-[clamp(40px,5vw,64px)]">
+        <div data-hero-col="" className="cw-frame pb-[clamp(40px,5vw,64px)]">
           <div className="relative px-4 pb-12 pt-[clamp(44px,5.4vw,76px)] sm:px-6 sm:pb-[clamp(36px,4vw,56px)]">
             <div
               className="pointer-events-none absolute inset-0 -z-0 bg-gradient-to-b from-white/90 via-white/80 to-white/40 sm:hidden"
               aria-hidden="true"
             />
-            <div className="relative z-10">
+            <div data-hero-content="" className="relative z-10">
             <Link
               href="/policy"
               className="group -ms-2 mb-5 inline-flex items-center gap-2.5 rounded-full py-1.5 pe-3 ps-2 text-[15px] font-medium tracking-[-0.01em] text-[#1c2024] transition-colors hover:bg-[#f2f3f5]"
@@ -52,9 +52,11 @@ export default function HomePage() {
             </h1>
 
             <p className="mt-3 max-w-[820px] text-[clamp(17px,1.55vw,20px)] leading-normal text-[#1c2024] [text-wrap:pretty]">
-              Private scribe coordination, bilingual policy guidance, and
-              conflict-free exam timelines. Easy to set up, and built around
-              students across Bangladesh.
+              <span>
+                Private scribe coordination, bilingual policy guidance, and
+                conflict-free exam timelines. Easy to set up, and built around
+                students across Bangladesh.
+              </span>
             </p>
 
             <div className="mt-7 flex flex-wrap gap-4">
