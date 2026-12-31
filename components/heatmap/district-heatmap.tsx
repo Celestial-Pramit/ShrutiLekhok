@@ -236,26 +236,43 @@ export function DistrictHeatmap() {
         <div className="flex flex-wrap items-start gap-2.5 rounded-lg border border-border bg-muted/60 p-4 text-sm text-muted-foreground">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
           <p>
-            <strong className="text-foreground">14-day window:</strong>{" "}
-            {sampleMeta.window_start} to {sampleMeta.window_end} ·{" "}
-            <strong className="text-foreground">Source mode:</strong>{" "}
-            <Badge variant="outline" className="ml-1 align-middle">
-              {sampleMeta.source_mode}
-            </Badge>{" "}
-            {sampleMeta.source_mode.toUpperCase().includes("SYNTHETIC") &&
-              "— Illustrative demonstration data only (not official national statistics). "}
-            Small nonzero groups (1–4 distinct contributors) are suppressed
-            server-side. Suppressed never implies zero scribes.
+            {locale === "bn" ? (
+              <>
+                <strong className="text-foreground">১৪ দিনের সময়কাল:</strong>{" "}
+                {sampleMeta.window_start} থেকে {sampleMeta.window_end} ·{" "}
+                <strong className="text-foreground">উৎস:</strong>{" "}
+                <Badge variant="outline" className="ml-1 align-middle">
+                  {sampleMeta.source_mode}
+                </Badge>{" "}
+                {sampleMeta.source_mode.toUpperCase().includes("SYNTHETIC") &&
+                  "— শুধুমাত্র প্রদর্শনমূলক সিন্থেটিক ডেটা (সরকারি জাতীয় পরিসংখ্যান নয়)। "}
+                ছোট শূন্য-নয় এমন গোষ্ঠী (১–৪ জন স্বতন্ত্র অবদানকারী) গোপনীয়তার
+                জন্য সার্ভার থেকে লুকানো থাকে। লুকানো মানে শূন্য শ্রুতিলেখক নয়।
+              </>
+            ) : (
+              <>
+                <strong className="text-foreground">14-day window:</strong>{" "}
+                {sampleMeta.window_start} to {sampleMeta.window_end} ·{" "}
+                <strong className="text-foreground">Source mode:</strong>{" "}
+                <Badge variant="outline" className="ml-1 align-middle">
+                  {sampleMeta.source_mode}
+                </Badge>{" "}
+                {sampleMeta.source_mode.toUpperCase().includes("SYNTHETIC") &&
+                  "— Illustrative demonstration data only (not official national statistics). "}
+                Small nonzero groups (1–4 distinct contributors) are suppressed
+                server-side. Suppressed never implies zero scribes.
+              </>
+            )}
           </p>
         </div>
       )}
 
       {/* Nationwide Aggregate Statistics */}
-      <section aria-label="Nationwide aggregate statistics" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <section aria-label={locale === "bn" ? "সারাদেশের সারসংক্ষেপ" : "Nationwide aggregate statistics"} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Card>
           <CardContent className="p-4">
             <p className="text-xs font-medium text-muted-foreground">
-              Total districts
+              {locale === "bn" ? "মোট জেলা" : "Total districts"}
             </p>
             <p className="mt-1 text-2xl font-bold text-foreground">
               {summary.totalDistricts}
@@ -265,7 +282,7 @@ export function DistrictHeatmap() {
         <Card>
           <CardContent className="p-4">
             <p className="text-xs font-medium text-muted-foreground">
-              Published bands
+              {locale === "bn" ? "প্রকাশিত ব্যান্ড" : "Published bands"}
             </p>
             <p className="mt-1 text-2xl font-bold text-[#1875ee]">
               {summary.publishedDistricts}
@@ -275,7 +292,7 @@ export function DistrictHeatmap() {
         <Card>
           <CardContent className="p-4">
             <p className="text-xs font-medium text-muted-foreground">
-              Shortage districts
+              {locale === "bn" ? "ঘাটতিপূর্ণ জেলা" : "Shortage districts"}
             </p>
             <p className="mt-1 text-2xl font-bold text-red-700">
               {summary.shortageDistricts}
@@ -285,7 +302,7 @@ export function DistrictHeatmap() {
         <Card>
           <CardContent className="p-4">
             <p className="text-xs font-medium text-muted-foreground">
-              Balanced / Surplus
+              {locale === "bn" ? "ভারসাম্যপূর্ণ / উদ্বৃত্ত" : "Balanced / Surplus"}
             </p>
             <p className="mt-1 text-2xl font-bold text-emerald-700">
               {summary.balancedOrSurplusDistricts}
@@ -295,7 +312,7 @@ export function DistrictHeatmap() {
         <Card>
           <CardContent className="p-4">
             <p className="text-xs font-medium text-muted-foreground">
-              Suppressed (privacy)
+              {locale === "bn" ? "গোপনীয়তার জন্য লুকানো" : "Suppressed (privacy)"}
             </p>
             <p className="mt-1 text-2xl font-bold text-slate-700">
               {summary.suppressedDistricts}
