@@ -82,3 +82,15 @@ The proposed per-account limits per calendar minute are 5 contact opt-ins, 10 in
 - Later phases still need narrow operations for plan/session and profile editing, schedule history, availability, review submission, inbox, expired invite retirement, atomic replacement, timeline writes, messaging, moderation, notification reads and assistant tools. These tables stay inaccessible until their operations are added. Never open broad table grants to unblock the UI.
 - For later writes, lock the plan before changing commitments, invalidate affected checklists and availability on relevant edits, and reset verification on education changes. Enforce participant checks and pre-confirmation contact filtering in message writes. Review display names and discovery fields for contact leaks. A free-text filter cannot guarantee secrecy.
 - Before enabling the public demo, implement request throttling including direct RPC access, input validation, session checks, secure secrets, synthetic seed/reset, restricted admin access and deployment logging without sensitive values. The SQL alone does not implement these application and operational controls. Validate the access matrix, overlapping confirmations, correction history and suppression against the acceptance plan before release.
+
+
+## Migration 022 — In-App Notifications & Read State (Branch `feat/judge-ready-finalization`)
+- Reuses existing `private.notifications` (adds `title`, `body`, `href`, `dedupe_key`) and `private.messages.read_at`.
+- Transactional triggers: `trg_notify_invitation`, `trg_notify_nomination`, `trg_notify_message`, `trg_notify_verification`, `trg_notify_schedule`.
+- Owner-scoped `SECURITY DEFINER` RPCs (`search_path=''`, `authenticated`-only):
+  - `public.get_notifications(page_limit, page_offset)`
+  - `public.get_unread_counts()` → `{ notifications, messages, by_thread }`
+  - `public.mark_notification_read(notification_id)`
+  - `public.mark_all_notifications_read()`
+  - `public.mark_thread_read(thread_id)`
+- Note: **Unapplied to shared Supabase** until reviewed and pushed via `supabase db push`.
