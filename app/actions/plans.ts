@@ -3,6 +3,10 @@
 import { requireActionProfile } from "@/lib/auth/session";
 import type { Json } from "@/lib/supabase/database.types";
 import {
+  rpcGetMyArchivedPlans,
+  type ArchivedPlanSummary,
+} from "@/lib/supabase/extras-rpc";
+import {
   rpcArchiveExamPlan,
   rpcCreateExamPlan,
   rpcGetExamPlan,
@@ -44,6 +48,16 @@ export async function listMyExamPlans(): Promise<
       createdAt: p.created_at,
     })),
   };
+}
+
+export async function listMyArchivedPlans(): Promise<
+  ActionResult<ArchivedPlanSummary[]>
+> {
+  const auth = await requireActionProfile("STUDENT");
+  if (!auth.ok) return auth;
+
+  const db = await createClient();
+  return rpcGetMyArchivedPlans(db);
 }
 
 export async function getExamPlanById(

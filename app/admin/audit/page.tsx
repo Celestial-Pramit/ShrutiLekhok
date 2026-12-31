@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { listAuditLog } from "@/app/actions/moderation";
+import { listFilteredAuditLog } from "@/app/actions/moderation";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatDateTimeBd } from "@/lib/i18n/labels";
@@ -38,28 +38,25 @@ export default async function AdminAuditPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const query = await searchParams;
-  const page = Math.max(0, Number(query.page ?? 0) || 0);
+  // Intuitive 1-based page numbers in the URL (?page=1, ?page=2, ...).
+  const parsedPage = Number(query.page ?? 1);
+  const page = Number.isFinite(parsedPage) && parsedPage >= 1 ? Math.floor(parsedPage) : 1;
   const actionFilter =
-    typeof query.action === "string" ? query.action.trim().toUpperCase() : "";
+    typeof query.action === "string" ? query.action.trim() : "";
   const entityFilter =
-    typeof query.entity === "string" ? query.entity.trim().toLowerCase() : "";
-  const offset = page * 50;
+    typeof query.entity === "string" ? query.entity.trim() : "";
+  const offset = (page - 1) * 50;
 
-  const res = await listAuditLog({ pageOffset: offset });
-  const rawEvents = res.ok ? res.data : [];
-  const events = rawEvents.filter((event) => {
-    if (actionFilter && !event.action.toUpperCase().includes(actionFilter)) {
-      return false;
-    }
-    if (entityFilter && !event.entity.toLowerCase().includes(entityFilter)) {
-      return false;
-    }
-    return true;
+  const res = await listFilteredAuditLog({
+    actionFilter: actionFilter || null,
+    entityFilter: entityFilter || null,
+    pageOffset: offset,
   });
+  const events = res.ok ? res.data : [];
 
   const buildPageHref = (targetPage: number) => {
     const params = new URLSearchParams();
-    if (targetPage > 0) params.set("page", String(targetPage));
+    if (targetPage > 1) params.set("page", String(targetPage));
     if (actionFilter) params.set("action", actionFilter);
     if (entityFilter) params.set("entity", entityFilter);
     const qs = params.toString();
@@ -74,8 +71,8 @@ export default async function AdminAuditPage({
             Audit Log
           </h1>
           <p className="text-sm text-muted-foreground">
-            Immutable record of security-sensitive platform actions (Bangladesh
-            time).
+            Full-history search over immutable security-sensitive platform
+            actions (Bangladesh time).
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -152,7 +149,7 @@ export default async function AdminAuditPage({
         <Card>
           <CardContent className="p-6 text-sm text-muted-foreground">
             {actionFilter || entityFilter
-              ? "No audit events match your current filters on this page."
+              ? "No audit events match your filters across history."
               : "No audit events returned."}
           </CardContent>
         </Card>
@@ -203,9 +200,9 @@ export default async function AdminAuditPage({
       )}
 
       <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span>Page {page + 1}</span>
+        <span>Page {page}</span>
         <div className="flex gap-2">
-          {page > 0 && (
+          {page > 1 && (
             <Link
               href={buildPageHref(page - 1)}
               className="inline-flex h-8 items-center justify-center rounded-md border border-border bg-card px-3 font-medium text-foreground hover:bg-muted"
@@ -213,7 +210,7 @@ export default async function AdminAuditPage({
               Previous
             </Link>
           )}
-          {rawEvents.length >= 50 && (
+          {events.length >= 50 && (
             <Link
               href={buildPageHref(page + 1)}
               className="inline-flex h-8 items-center justify-center rounded-md border border-border bg-card px-3 font-medium text-foreground hover:bg-muted"

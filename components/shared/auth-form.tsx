@@ -123,8 +123,8 @@ export async function AuthForm({ register, searchParams }: {
                   {nextPath && <input type="hidden" name="next" value={nextPath} />}
                   <button
                     type="submit"
-                    className={`w-full rounded-md border border-border bg-muted/50 px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted ${
-                      spanLast ? "text-center" : "text-left"
+                    className={`flex h-full w-full flex-col justify-center rounded-md border border-border bg-muted/50 px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted ${
+                      spanLast ? "items-center text-center" : "items-start text-left"
                     }`}
                   >
                     <span className="block font-semibold">{role.label}</span>

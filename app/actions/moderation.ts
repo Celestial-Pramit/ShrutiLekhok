@@ -3,6 +3,10 @@
 import { unstable_noStore as noStore } from "next/cache";
 import { requireActionProfile } from "@/lib/auth/session";
 import { callCoordinationRpc } from "@/lib/supabase/coordination-rpc";
+import {
+  rpcGetAdminOverview,
+  rpcGetAuditLogFiltered,
+} from "@/lib/supabase/extras-rpc";
 import { createClient } from "@/lib/supabase/server";
 import {
   pageOffsetSchema,
@@ -109,5 +113,35 @@ export async function listAuditLog(rawInput: unknown = {}) {
   const db = await createClient();
   return callCoordinationRpc(db, "get_audit_log", {
     page_offset: parsed.data.pageOffset,
+  });
+}
+
+export async function getAdminOverview() {
+  noStore();
+  const auth = await requireActionProfile("ADMIN");
+  if (!auth.ok) return auth;
+
+  const db = await createClient();
+  return rpcGetAdminOverview(db);
+}
+
+export async function listFilteredAuditLog(rawInput: {
+  actionFilter?: string | null;
+  entityFilter?: string | null;
+  pageOffset?: number;
+} = {}) {
+  noStore();
+  const auth = await requireActionProfile("ADMIN");
+  if (!auth.ok) return auth;
+
+  const offset = Math.max(0, Number(rawInput.pageOffset ?? 0) || 0);
+  const actionFilter = rawInput.actionFilter?.trim().slice(0, 80) || null;
+  const entityFilter = rawInput.entityFilter?.trim().slice(0, 80) || null;
+
+  const db = await createClient();
+  return rpcGetAuditLogFiltered(db, {
+    actionFilter,
+    entityFilter,
+    pageOffset: offset,
   });
 }

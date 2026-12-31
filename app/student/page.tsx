@@ -209,13 +209,21 @@ export default async function StudentHomePage() {
             <h2 className="text-lg font-semibold text-foreground">
               Your exam plans
             </h2>
-            <Link
-              href="/policy"
-              className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
-            >
-              Policy guide
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
+            <div className="flex items-center gap-4">
+              <Link
+                href="/student/plans/archived"
+                className="text-xs font-medium text-muted-foreground hover:text-foreground"
+              >
+                Archived plans
+              </Link>
+              <Link
+                href="/policy"
+                className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+              >
+                Policy guide
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
