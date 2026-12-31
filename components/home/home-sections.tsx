@@ -8,6 +8,7 @@ import {
   Lock,
   MapPin,
   MessageSquareText,
+  PlayCircle,
   ShieldCheck,
   Sparkles,
   Users,
@@ -31,6 +32,7 @@ const HOME_COPY = {
     ctaAdmin2: "View Reports",
     ctaGuest1: "Find a Scribe",
     ctaGuest2: "Volunteer as a Scribe",
+    ctaDemo: "See how it works",
     trustStrip: [
       "64 Districts Covered",
       "Private by Design",
@@ -106,6 +108,7 @@ const HOME_COPY = {
     ctaAdmin2: "রিপোর্ট দেখুন",
     ctaGuest1: "শ্রুতিলেখক খুঁজুন",
     ctaGuest2: "স্বেচ্ছাসেবক হোন",
+    ctaDemo: "কীভাবে কাজ করে দেখুন",
     trustStrip: [
       "৬৪টি জেলা অন্তর্ভুক্ত",
       "সম্পূর্ণ ব্যক্তিগত সুরক্ষা",
@@ -279,6 +282,15 @@ export function HomeSections({
                     </Link>
                   </>
                 )}
+                <a
+                  href="https://youtu.be/9q7JlPYhtys?si=gCGWI77x0QHQMUos"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-lg border-2 border-[#0f1113] bg-[#ffcb47] px-5 text-[16px] font-bold text-[#0f1113] shadow-[2px_2px_0_#0f1113] transition-colors hover:bg-[#ffd86e] active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0_#0f1113]"
+                >
+                  <PlayCircle className="h-5 w-5" aria-hidden="true" />
+                  <span>{t.ctaDemo}</span>
+                </a>
               </div>
             </div>
           </div>

@@ -129,9 +129,17 @@ export default function DocsPage() {
             href="https://github.com/Celestial-Pramit/ShrutiLekhok"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-9 items-center justify-center rounded-md border border-border bg-card px-3.5 text-sm font-medium text-foreground hover:bg-muted"
+            className="cw-btn-secondary inline-flex h-9 items-center justify-center rounded-lg px-3.5 text-sm"
           >
             GitHub Repository ↗
+          </a>
+          <a
+            href="https://youtu.be/9q7JlPYhtys?si=gCGWI77x0QHQMUos"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border-2 border-[#0f1113] bg-[#ffcb47] px-3.5 text-sm font-bold text-[#0f1113] shadow-[2px_2px_0_#0f1113] transition-colors hover:bg-[#ffd86e] active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0_#0f1113]"
+          >
+            See how it works ↗
           </a>
           <a
             href={OFFICIAL_RESOURCES.officialPdfUrl}
