@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, MessageSquareText, ShieldBan } from "lucide-react";
 import { listMyConversations } from "@/app/actions/messages";
@@ -13,6 +14,10 @@ import {
   formatSlot,
 } from "@/lib/i18n/labels";
 import { formatUnreadBadge } from "@/lib/supabase/notifications-rpc";
+
+export const metadata: Metadata = {
+  title: "Messages — ShrutiLekhok",
+};
 
 export default async function MessagesInboxPage() {
   const [profile, inboxRes, unreadRes] = await Promise.all([

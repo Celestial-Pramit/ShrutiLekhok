@@ -287,3 +287,34 @@ export function computeNationwideSummary(
     demandHigherDistricts,
   };
 }
+
+/**
+ * Maps database gap_band enum strings (e.g. DEMAND_HIGHER) into plain
+ * user-facing labels for English and Bangla UIs.
+ */
+export function formatGapBand(
+  gapBand: string | null | undefined,
+  locale: "en" | "bn",
+): string {
+  if (!gapBand) {
+    return locale === "bn" ? "তথ্য অনুপলব্ধ" : "Unavailable";
+  }
+  switch (gapBand.toUpperCase()) {
+    case "DEMAND_HIGHER":
+      return locale === "bn" ? "চাহিদা সরবরাহের চেয়ে বেশি" : "Demand exceeds supply";
+    case "SUPPLY_HIGHER":
+      return locale === "bn" ? "সরবরাহ চাহিদার চেয়ে বেশি" : "Supply exceeds demand";
+    case "BALANCED":
+    case "ROUGHLY_EQUAL":
+      return locale === "bn" ? "প্রায় সমান" : "Approximately balanced";
+    case "NO_DEMAND":
+      return locale === "bn" ? "কোনো সক্রিয় চাহিদা নেই" : "No active demand";
+    case "SUPPRESSED":
+      return locale === "bn" ? "গোপনীয়তার জন্য লুকানো" : "Suppressed";
+    default:
+      return gapBand
+        .toLowerCase()
+        .replace(/_/g, " ")
+        .replace(/^\w/, (c) => c.toUpperCase());
+  }
+}

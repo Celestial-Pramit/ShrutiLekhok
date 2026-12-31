@@ -29,6 +29,7 @@ import {
   SHORTAGE_META_BY_TIER,
   classifyDistrictBand,
   computeNationwideSummary,
+  formatGapBand,
   getMapStyleForMode,
   type DistrictBandRow,
   type MapMode,
@@ -116,12 +117,8 @@ export function DistrictHeatmap() {
 
   const summary = React.useMemo(() => computeNationwideSummary(rows), [rows]);
 
-  const shortageDistricts = React.useMemo(() => {
-    return rows.filter((row) => {
-      if (row.suppressed) return false;
-      const { tier } = classifyDistrictBand(row);
-      return tier === "CRITICAL" || tier === "HIGH" || tier === "MODERATE";
-    });
+  const publishedDistricts = React.useMemo(() => {
+    return rows.filter((row) => !row.suppressed);
   }, [rows]);
 
   const filteredAndSorted = React.useMemo(() => {
@@ -268,7 +265,7 @@ export function DistrictHeatmap() {
       )}
 
       {/* Nationwide Aggregate Statistics */}
-      <section aria-label={locale === "bn" ? "সারাদেশের সারসংক্ষেপ" : "Nationwide aggregate statistics"} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <section aria-label={locale === "bn" ? "সারাদেশের সারসংক্ষেপ" : "Nationwide aggregate statistics"} className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Card>
           <CardContent className="p-4">
             <p className="text-xs font-medium text-muted-foreground">
@@ -402,23 +399,31 @@ export function DistrictHeatmap() {
             onSelectDistrict={setSelectedCode}
           />
 
-          {/* Shortage quick-jump pills */}
-          {shortageDistricts.length > 0 && (
+          {/* Published / active sample quick-jump pills */}
+          {publishedDistricts.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-3 text-xs">
               <span className="font-semibold text-foreground">
-                {locale === "bn" ? "ঘাটতিপূর্ণ জেলা:" : "Shortage districts:"}
+                {locale === "bn"
+                  ? "সক্রিয় নমুনা জেলা:"
+                  : "Active sample districts:"}
               </span>
-              {shortageDistricts.map((row) => {
+              {publishedDistricts.map((row) => {
                 const meta = getDistrictMeta(row.district_code);
+                const { tier } = classifyDistrictBand(row);
+                const isShortage =
+                  tier === "CRITICAL" || tier === "HIGH" || tier === "MODERATE";
+                const isSelected = row.district_code === selectedCode;
                 return (
                   <button
                     key={row.district_code}
                     type="button"
                     onClick={() => setSelectedCode(row.district_code)}
                     className={`rounded-full border px-2.5 py-0.5 font-medium transition-colors ${
-                      row.district_code === selectedCode
-                        ? "border-red-500 bg-red-600 text-white"
-                        : "border-red-200 bg-red-50 text-red-900 hover:bg-red-100"
+                      isSelected
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : isShortage
+                          ? "border-red-200 bg-red-50 text-red-900 hover:bg-red-100"
+                          : "border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100"
                     }`}
                   >
                     {locale === "bn"
@@ -506,8 +511,10 @@ export function DistrictHeatmap() {
                     <dt className="text-muted-foreground">Gap classification</dt>
                     <dd className="font-medium text-foreground">
                       {selected.suppressed
-                        ? "Suppressed"
-                        : (selected.gap_band ?? "Unavailable")}
+                        ? locale === "bn"
+                          ? "গোপনীয়তার জন্য লুকানো"
+                          : "Suppressed"
+                        : formatGapBand(selected.gap_band, locale)}
                     </dd>
                   </div>
                   <div className="flex items-center justify-between px-3 py-2">

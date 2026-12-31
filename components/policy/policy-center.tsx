@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
   BookOpen,
@@ -25,6 +26,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
+  OFFICIAL_RESOURCES,
   VERIFIED_SOURCES,
   type VerifiedSource,
 } from "@/config/official-resources";
@@ -143,6 +145,27 @@ function SourceGroup({
   );
 }
 
+const BN_DIGITS = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
+
+function formatNumber(value: number | string, locale: PolicyLocale): string {
+  const str = String(value);
+  if (locale !== "bn") return str;
+  return str.replace(/\d/g, (d) => BN_DIGITS[Number(d)] ?? d);
+}
+
+function formatCitation(section: string, locale: PolicyLocale): string {
+  if (locale !== "bn") return section;
+  return formatNumber(
+    section
+      .replace(/\bSchedule\b/gi, "তফসিল")
+      .replace(/\bSection\b/gi, "ধারা")
+      .replace(/§\s*/g, "ধারা ")
+      .replace(/\bpp\.\s*/gi, "পৃ. ")
+      .replace(/\bp\.\s*/gi, "পৃ. "),
+    "bn",
+  );
+}
+
 export function PolicyCenter() {
   const [locale, setLocale] = React.useState<PolicyLocale>("en");
   const [query, setQuery] = React.useState("");
@@ -180,7 +203,69 @@ export function PolicyCenter() {
   const newsSources = VERIFIED_SOURCES.filter((s) => s.category === "news");
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
+      <header className="space-y-3 border-b border-border pb-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge>
+            {locale === "bn" ? "নীতিমালা কেন্দ্র" : "Policy Center"}
+          </Badge>
+          <Badge variant="outline">
+            {locale === "bn"
+              ? `বাংলাদেশ ২০২৫ · ${formatNumber(OFFICIAL_RESOURCES.policyDate, "bn")}`
+              : `BD 2025 · ${OFFICIAL_RESOURCES.policyDate}`}
+          </Badge>
+        </div>
+        <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+          {locale === "bn" ? "শ্রুতিলেখক নীতিমালা গাইড" : "Scribe Policy Guide"}
+        </h1>
+        <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
+          {locale === "bn" ? (
+            <>
+              শিক্ষাগত যোগ্যতার সীমা, অতিরিক্ত সময় এবং মূল নিয়মাবলী —{" "}
+              <span className="font-medium text-foreground">
+                পাবলিক ও শ্রেণি পরীক্ষায় শ্রুতিলেখক-এর সেবা গ্রহণ সংক্রান্ত নীতিমালা ২০২৫
+              </span>
+              । নিচে{" "}
+              <a
+                href="#sources"
+                className="font-medium text-primary underline underline-offset-2"
+              >
+                অফিশিয়াল তথ্যসূত্র দেখুন ↓
+              </a>
+            </>
+          ) : (
+            <>
+              Eligibility ceilings, extra time, and key rules —{" "}
+              <span className="font-medium text-foreground">
+                শ্রুতিলেখক নীতিমালা ২০২৫
+              </span>
+              . Check{" "}
+              <a
+                href="#sources"
+                className="font-medium text-primary underline underline-offset-2"
+              >
+                official sources ↓
+              </a>
+            </>
+          )}
+        </p>
+        <div className="flex flex-wrap gap-2.5 pt-1">
+          <a
+            href="#sources"
+            className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          >
+            {locale === "bn" ? "তথ্যসূত্র ও পিডিএফ ↓" : "Sources & PDF ↓"}
+          </a>
+          <Link
+            href="/assistant"
+            className="inline-flex h-9 items-center justify-center rounded-md border border-border bg-card px-3.5 text-sm font-medium text-foreground hover:bg-muted"
+          >
+            {locale === "bn" ? "এআই সহকারীকে জিজ্ঞাসা করুন" : "Ask AI Assistant"}
+          </Link>
+        </div>
+      </header>
+
+      <div className="space-y-10">
       {/* Compact language + draft status bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex items-center gap-2 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-950">
@@ -236,8 +321,8 @@ export function PolicyCenter() {
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="space-y-1 text-xs font-medium text-foreground">
-                <span>
+              <label className="block text-xs font-medium text-foreground">
+                <span className="mb-1.5 block">
                   {locale === "bn" ? "পরীক্ষার্থীর স্তর" : "Exam level"}
                 </span>
                 <select
@@ -255,8 +340,8 @@ export function PolicyCenter() {
                 </select>
               </label>
 
-              <label className="space-y-1 text-xs font-medium text-foreground">
-                <span>
+              <label className="block text-xs font-medium text-foreground">
+                <span className="mb-1.5 block">
                   {locale === "bn" ? "শ্রুতিলেখকের যোগ্যতা" : "Scribe level"}
                 </span>
                 <select
@@ -333,8 +418,8 @@ export function PolicyCenter() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            <label className="block space-y-1 text-xs font-medium text-foreground">
-              <span>
+            <label className="block text-xs font-medium text-foreground">
+              <span className="mb-1.5 block">
                 {locale === "bn"
                   ? "পরীক্ষার সময় (মিনিট)"
                   : "Exam duration (minutes)"}
@@ -358,11 +443,12 @@ export function PolicyCenter() {
             <div className="flex items-baseline justify-between rounded-md border border-border bg-muted/50 px-3.5 py-2.5">
               <span className="text-xs text-muted-foreground">
                 {locale === "bn"
-                  ? `মোট: ${durationMinutes + extraMinutes} মি.`
+                  ? `মোট: ${formatNumber(durationMinutes + extraMinutes, "bn")} মি.`
                   : `Total: ${durationMinutes + extraMinutes} min`}
               </span>
               <span className="text-lg font-bold text-primary">
-                +{extraMinutes} {locale === "bn" ? "মিনিট" : "min"}
+                +{formatNumber(extraMinutes, locale)}{" "}
+                {locale === "bn" ? "মিনিট" : "min"}
               </span>
             </div>
           </CardContent>
@@ -376,7 +462,7 @@ export function PolicyCenter() {
             <BookOpen className="h-5 w-5 text-primary" aria-hidden="true" />
             <h2 className="text-xl font-semibold text-foreground">
               {locale === "bn"
-                ? `প্রশ্নোত্তর (${displayedTopics.length})`
+                ? `প্রশ্নোত্তর (${formatNumber(displayedTopics.length, "bn")})`
                 : `Quick FAQ (${displayedTopics.length})`}
             </h2>
           </div>
@@ -419,7 +505,7 @@ export function PolicyCenter() {
                       variant="secondary"
                       className="hidden text-[10px] sm:inline-flex"
                     >
-                      {topic.section}
+                      {formatCitation(topic.section, locale)}
                     </Badge>
                     <ChevronDown
                       className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180"
@@ -497,6 +583,7 @@ export function PolicyCenter() {
           locale={locale}
         />
       </section>
+      </div>
     </div>
   );
 }

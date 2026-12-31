@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -21,6 +22,10 @@ import {
 import { requireProfile } from "@/lib/auth/session";
 import { formatDateEn, formatDistrictCode, formatLevel } from "@/lib/i18n/labels";
 import { getStudentPlanNextStep } from "@/lib/student/next-step";
+
+export const metadata: Metadata = {
+  title: "Student Dashboard — ShrutiLekhok",
+};
 
 export default async function StudentHomePage() {
   const [profile, plansRes] = await Promise.all([

@@ -69,7 +69,7 @@ export function HeroShowcase() {
 
       {/* Closed 4-sided rounded white tour frame matching Chatwoot's exact card */}
       <div className="flex flex-col gap-3 rounded-lg bg-white p-3 shadow-[inset_0_0_0_1px_#E4E5E9,0_12px_36px_-18px_rgba(15,36,89,0.16)]">
-        <div className="flex items-center justify-between px-1 pt-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6e7279]">
+        <div className="flex flex-col gap-1 px-1 pt-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6e7279] sm:flex-row sm:items-center sm:justify-between">
           <span>Interactive sample preview</span>
           <span className="font-medium normal-case tracking-normal">
             Fictional sample data — not from your account
@@ -86,9 +86,11 @@ export function HeroShowcase() {
             return (
               <button
                 key={key}
+                id={`showcase-tab-${key}`}
                 type="button"
                 role="tab"
                 aria-selected={isActive}
+                aria-controls={`showcase-panel-${key}`}
                 onClick={() => setActive(key)}
                 className={`flex h-14 items-center gap-2.5 px-4 text-left text-sm font-medium transition-colors ${
                   isActive
@@ -112,7 +114,12 @@ export function HeroShowcase() {
         </div>
 
         {/* Substantial workspace viewport */}
-        <div className="min-h-[380px] rounded-md border border-[#ededf0] bg-white p-5 sm:min-h-[430px] sm:p-7">
+        <div
+          id={`showcase-panel-${active}`}
+          role="tabpanel"
+          aria-labelledby={`showcase-tab-${active}`}
+          className="min-h-[380px] rounded-md border border-[#ededf0] bg-white p-5 sm:min-h-[430px] sm:p-7"
+        >
           {active === "plan" && (
             <div className="grid h-full gap-6 md:grid-cols-[210px_1fr_250px]">
               <div className="space-y-2 border-b border-[#ededf0] pb-4 text-xs md:border-b-0 md:border-r md:pb-0 md:pr-5">
@@ -291,8 +298,8 @@ export function HeroShowcase() {
                   Celebrate volunteer scribes privately
                 </h3>
                 <p className="text-sm leading-relaxed text-[#60646c]">
-                  Shareable English &amp; Bangla PNG impact cards powered by{" "}
-                  <code>public.my_impact()</code>—no public leaderboard, no
+                  Shareable English &amp; Bangla PNG impact cards verified from
+                  completed examination sessions—no public leaderboard, no
                   student names, dates, or identifiers.
                 </p>
                 <Link
