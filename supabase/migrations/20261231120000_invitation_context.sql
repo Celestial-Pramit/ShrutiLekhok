@@ -1,6 +1,12 @@
 -- 019. Extend public.get_my_invitations with privacy-safe examination timing summary.
 -- Preserves all privacy boundaries: omits student identity, plan ID, custom exam name, and location.
--- Only attaches session timing when association_status='CURRENT' and invitation_status<>'EXPIRED'.
+-- Only attaches active (removed_at is null) session timing when association_status='CURRENT'
+-- and invitation_status<>'EXPIRED'.
+--
+-- Timing semantics:
+--   last_session_end = max(end_at + planned_extra_minutes) across active sessions
+--                      (effective final commitment time, matching private.session_ranges).
+--   total_extra_minutes = sum(planned_extra_minutes) across active sessions.
 --
 -- Rollback:
 --   Restore the 20261230191000_inbox.sql definition of public.get_my_invitations(integer).
@@ -45,10 +51,11 @@ begin
   select
    count(*)::integer as session_count,
    min(es.start_at) as first_session_start,
-   max(es.end_at) as last_session_end,
+   max(es.end_at + make_interval(mins => es.planned_extra_minutes)) as last_session_end,
    coalesce(sum(es.planned_extra_minutes),0)::integer as total_extra_minutes
   from private.exam_sessions es
   where es.exam_plan_id=q.plan_id
+    and es.removed_at is null
  ) s on true),'[]');
 end $$;
 

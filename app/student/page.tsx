@@ -1,6 +1,15 @@
 import Link from "next/link";
-import { ArrowRight, BookOpen, CalendarClock, CheckCircle2, ClipboardList } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  BookOpen,
+  CalendarClock,
+  CheckCircle2,
+  ClipboardList,
+} from "lucide-react";
+import { listPlanNominations } from "@/app/actions/inbox";
 import { listMyExamPlans } from "@/app/actions/plans";
+import { getPlanProgress } from "@/app/actions/reporting";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -11,16 +20,48 @@ import {
 } from "@/components/ui/card";
 import { requireProfile } from "@/lib/auth/session";
 import { formatDateEn, formatDistrictCode, formatLevel } from "@/lib/i18n/labels";
+import { getStudentPlanNextStep } from "@/lib/student/next-step";
 
 export default async function StudentHomePage() {
   const [profile, plansRes] = await Promise.all([
     requireProfile("STUDENT"),
     listMyExamPlans(),
   ]);
+
+  const firstName =
+    profile.displayName.trim().split(/\s+/)[0] || profile.displayName;
   const plans = plansRes.ok ? plansRes.data : [];
-  const firstName = profile.displayName.trim().split(/\s+/)[0] || profile.displayName;
-  const readyCount = plans.filter((p) => p.scheduleComplete).length;
-  const needsScheduleCount = plans.length - readyCount;
+
+  const enriched = await Promise.all(
+    plans.slice(0, 12).map(async (plan) => {
+      const [nomsRes, progRes] = await Promise.all([
+        listPlanNominations({ planId: plan.id, includeHistory: false }),
+        getPlanProgress({ planId: plan.id }),
+      ]);
+      const nominations = nomsRes.ok ? nomsRes.data : null;
+      const progress = progRes.ok ? progRes.data : null;
+      const nextStep = getStudentPlanNextStep({
+        id: plan.id,
+        scheduleComplete: plan.scheduleComplete,
+        nominations,
+        progress,
+      });
+      return { plan, nominations, progress, nextStep };
+    }),
+  );
+
+  const confirmedCount = enriched.filter((e) =>
+    e.nominations?.some(
+      (n) =>
+        n.associationStatus === "CURRENT" &&
+        n.confirmationStatus === "CONFIRMED" &&
+        n.authorityStatus !== "REJECTED",
+    ),
+  ).length;
+  const needsAttentionCount = enriched.filter(
+    (e) => e.nextStep.tone === "attention",
+  ).length;
+  const hasAnyNominationData = enriched.some((e) => e.nominations !== null);
 
   return (
     <div className="space-y-8">
@@ -51,15 +92,21 @@ export default async function StudentHomePage() {
       </header>
 
       {!plansRes.ok && (
-        <p
+        <div
           role="alert"
-          className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive"
         >
-          {plansRes.error.message}
-        </p>
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <div>
+            <p className="font-medium">
+              We could not load your examination plans.
+            </p>
+            <p className="text-xs">{plansRes.error.message}</p>
+          </div>
+        </div>
       )}
 
-      {plans.length > 0 && (
+      {plansRes.ok && plans.length > 0 && (
         <section
           aria-label="Examination summary"
           className="grid gap-3 sm:grid-cols-3"
@@ -87,10 +134,12 @@ export default async function StudentHomePage() {
               </span>
               <div>
                 <p className="text-xs font-medium text-muted-foreground">
-                  Schedule ready
+                  {hasAnyNominationData ? "Confirmed scribes" : "Schedule ready"}
                 </p>
                 <p className="font-display text-2xl font-bold text-foreground">
-                  {readyCount}
+                  {hasAnyNominationData
+                    ? confirmedCount
+                    : plans.filter((p) => p.scheduleComplete).length}
                 </p>
               </div>
             </CardContent>
@@ -103,10 +152,10 @@ export default async function StudentHomePage() {
               </span>
               <div>
                 <p className="text-xs font-medium text-muted-foreground">
-                  Needs schedule
+                  Needs attention
                 </p>
                 <p className="font-display text-2xl font-bold text-foreground">
-                  {needsScheduleCount}
+                  {needsAttentionCount}
                 </p>
               </div>
             </CardContent>
@@ -114,7 +163,7 @@ export default async function StudentHomePage() {
         </section>
       )}
 
-      {plans.length === 0 ? (
+      {plansRes.ok && plans.length === 0 ? (
         <Card>
           <CardContent className="mx-auto max-w-lg space-y-5 p-8 text-center">
             <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#e8f2fe] text-[#1875ee]">
@@ -145,13 +194,16 @@ export default async function StudentHomePage() {
             </div>
             <p className="text-xs text-muted-foreground">
               Need help with eligibility rules?{" "}
-              <Link href="/policy" className="text-primary underline underline-offset-2">
+              <Link
+                href="/policy"
+                className="text-primary underline underline-offset-2"
+              >
                 Explore the policy guide
               </Link>
             </p>
           </CardContent>
         </Card>
-      ) : (
+      ) : plansRes.ok ? (
         <section className="space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-lg font-semibold text-foreground">
@@ -167,7 +219,7 @@ export default async function StudentHomePage() {
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
-            {plans.map((plan) => (
+            {enriched.map(({ plan, progress, nextStep }) => (
               <Card key={plan.id} className="flex flex-col">
                 <CardHeader className="pb-3">
                   <div className="flex flex-wrap items-center gap-2">
@@ -175,13 +227,11 @@ export default async function StudentHomePage() {
                     <Badge variant="outline">
                       {formatDistrictCode(plan.districtCode)}
                     </Badge>
-                    <Badge
-                      variant={plan.scheduleComplete ? "secondary" : "outline"}
-                    >
-                      {plan.scheduleComplete
-                        ? "Schedule ready"
-                        : "Schedule incomplete"}
-                    </Badge>
+                    {progress && (
+                      <Badge variant="secondary">
+                        Checklist: {progress.done}/{progress.required}
+                      </Badge>
+                    )}
                   </div>
                   <CardTitle className="pt-1 text-base">
                     {plan.examName}
@@ -191,28 +241,30 @@ export default async function StudentHomePage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="mt-auto space-y-4">
-                  <p className="rounded-md bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
-                    <strong className="font-medium text-foreground">
-                      Next step:
-                    </strong>{" "}
-                    {plan.scheduleComplete
-                      ? "Find eligible scribes or review your preparation checklist."
-                      : "Add your examination sessions and confirm the schedule."}
+                  <p
+                    className={`rounded-md px-3 py-2 text-xs ${
+                      nextStep.tone === "attention"
+                        ? "border border-amber-200 bg-amber-50 text-amber-950"
+                        : nextStep.tone === "ready"
+                          ? "border border-emerald-200 bg-emerald-50 text-emerald-950"
+                          : "bg-muted/50 text-muted-foreground"
+                    }`}
+                  >
+                    <strong className="font-medium">Next step:</strong>{" "}
+                    {nextStep.message}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <Link
-                      href={`/student/plans/${plan.id}`}
+                      href={nextStep.primaryHref}
                       className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90"
                     >
-                      {plan.scheduleComplete
-                        ? "Continue preparation"
-                        : "Add exam sessions"}
+                      {nextStep.primaryLabel}
                     </Link>
                     <Link
-                      href={`/student/plans/${plan.id}${plan.scheduleComplete ? "/matches" : "#schedule"}`}
+                      href={nextStep.secondaryHref}
                       className="inline-flex h-9 items-center justify-center rounded-md border border-border bg-card px-3 text-sm font-medium text-foreground hover:bg-muted"
                     >
-                      {plan.scheduleComplete ? "Find scribes" : "Review schedule"}
+                      {nextStep.secondaryLabel}
                     </Link>
                   </div>
                 </CardContent>
@@ -220,7 +272,7 @@ export default async function StudentHomePage() {
             ))}
           </div>
         </section>
-      )}
+      ) : null}
     </div>
   );
 }

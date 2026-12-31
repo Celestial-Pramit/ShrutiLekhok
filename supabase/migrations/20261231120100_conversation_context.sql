@@ -1,7 +1,11 @@
 -- 020. Extend public.get_my_conversations with safe exam, slot, and latest message context.
--- Preserves membership enforcement and pre-confirmation privacy:
---   counterpart_name is exposed ONLY when confirmation_status='CONFIRMED'.
---   Never exposes phone numbers, emails, custom exam names, or precise exam locations.
+-- Privacy guarantees:
+--   - Membership is strictly enforced via private.conversation_participants.
+--   - counterpart_name is returned ONLY when confirmation_status='CONFIRMED'.
+--   - Custom exam names, precise exam locations, emails, and direct phone fields are not queried.
+--   - last_message_preview is suppressed (null) when the thread is blocked, when
+--     association_status<>'CURRENT', or when the message text matches obvious email,
+--     URL, or 7+ digit (Latin or Bangla) contact patterns.
 --
 -- Rollback:
 --   Restore the 20261230191200_messages.sql definition of public.get_my_conversations().
@@ -35,8 +39,12 @@ begin
   end,
   'last_message_at', lm.created_at,
   'last_message_preview', case
-   when lm.body is not null then left(lm.body,120)
-   else null
+   when lm.body is null then null
+   when a.association_status<>'CURRENT' then null
+   when exists(select from private.thread_blocks where thread_id=c.id) then null
+   when lm.body ~* '(@|https?:|www[.]|[[:alnum:]]+[.](com|org|net|me|io|bd|app|ly|link|co|gg)\M)' then null
+   when length(regexp_replace(lm.body,'[^0-9০-৯]','','g'))>=7 then null
+   else left(lm.body,120)
   end,
   'message_count', coalesce(mc.total,0)
  ) order by coalesce(lm.created_at, c.created_at) desc)

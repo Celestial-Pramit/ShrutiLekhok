@@ -21,20 +21,26 @@ export default async function ScribeHomePage() {
 
   const scribeProfile = scribeProfileRes.ok ? scribeProfileRes.data : null;
   const verificationStatus = verifyRes.ok
-    ? (verifyRes.data?.status ?? scribeProfile?.verificationStatus ?? "UNVERIFIED")
-    : (scribeProfile?.verificationStatus ?? "UNVERIFIED");
-  const availabilityCount = availRes.ok ? availRes.data.length : 0;
+    ? (verifyRes.data?.status ??
+      scribeProfile?.verificationStatus ??
+      (scribeProfileRes.ok ? "NOT_SUBMITTED" : null))
+    : (scribeProfile?.verificationStatus ?? null);
 
   return (
     <ScribeInbox
       displayName={profile.displayName}
       verificationStatus={verificationStatus}
-      hasProfile={Boolean(scribeProfile)}
-      availabilityCount={availabilityCount}
-      initialInvitations={invRes.ok ? invRes.data : []}
-      impact={
-        impactRes.ok ? impactRes.data : { students_helped: 0, badge: "" }
-      }
+      hasProfile={scribeProfileRes.ok ? Boolean(scribeProfile) : null}
+      availabilityCount={availRes.ok ? availRes.data.length : null}
+      initialInvitations={invRes.ok ? invRes.data : null}
+      impact={impactRes.ok ? impactRes.data : null}
+      errors={{
+        invitations: invRes.ok ? null : invRes.error.message,
+        impact: impactRes.ok ? null : impactRes.error.message,
+        profile: scribeProfileRes.ok ? null : scribeProfileRes.error.message,
+        verification: verifyRes.ok ? null : verifyRes.error.message,
+        availability: availRes.ok ? null : availRes.error.message,
+      }}
     />
   );
 }
