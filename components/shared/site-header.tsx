@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useFormStatus } from "react-dom";
-import { ChevronDown, LogOut, Menu, PenTool, X } from "lucide-react";
+import { BookOpen, ChevronDown, LogOut, Menu, PenTool, X } from "lucide-react";
 import { getMyUnreadCounts } from "@/app/actions/notifications";
 import { signOut } from "@/app/auth/actions";
 import { NotificationBell } from "@/components/shared/notification-bell";
@@ -271,6 +271,18 @@ export function SiteHeader({
 
         {profile ? (
           <div className="relative hidden items-center gap-2 md:flex" ref={menuRef}>
+            <Link
+              href="/docs"
+              aria-current={pathname === "/docs" ? "page" : undefined}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-xl border-2 border-[#0f1113] px-2.5 text-xs font-bold shadow-[2px_2px_0_#0f1113] transition-colors ${
+                pathname === "/docs"
+                  ? "bg-[#dbeafe] text-[#0f2459]"
+                  : "bg-white text-[#0f1113] hover:bg-[#fef3c7]"
+              }`}
+            >
+              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{locale === "bn" ? "নির্দেশিকা" : "Documentation"}</span>
+            </Link>
             <div
               role="group"
               aria-label="Language"
@@ -409,6 +421,18 @@ export function SiteHeader({
           </div>
         ) : (
           <div className="hidden items-center gap-2.5 md:flex">
+            <Link
+              href="/docs"
+              aria-current={pathname === "/docs" ? "page" : undefined}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-xl border-2 border-[#0f1113] px-2.5 text-xs font-bold shadow-[2px_2px_0_#0f1113] transition-colors ${
+                pathname === "/docs"
+                  ? "bg-[#dbeafe] text-[#0f2459]"
+                  : "bg-white text-[#0f1113] hover:bg-[#fef3c7]"
+              }`}
+            >
+              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{locale === "bn" ? "নির্দেশিকা" : "Documentation"}</span>
+            </Link>
             <div
               role="group"
               aria-label="Language"
@@ -547,9 +571,17 @@ export function SiteHeader({
                 onClick={() => setOpen(false)}
                 className="rounded-md px-3 py-2.5 text-sm font-medium text-foreground hover:bg-[#f6f6f8]"
               >
-                Profile &amp; contact
+                {t.menu.profile}
               </Link>
             )}
+            <Link
+              href="/docs"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-2 rounded-md px-3 py-2.5 text-sm font-bold text-[#0f1113] hover:bg-[#fef3c7]"
+            >
+              <BookOpen className="h-4 w-4" aria-hidden="true" />
+              {locale === "bn" ? "নির্দেশিকা" : "Documentation"}
+            </Link>
           </nav>
 
           <div className="mt-4 flex flex-col gap-2 border-t border-border pt-4">
