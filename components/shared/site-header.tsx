@@ -183,7 +183,15 @@ export function SiteHeader({
     return { ...link, label: labelMap[link.href] ?? link.label };
   });
   const initials = profile ? getInitials(profile.displayName) : "";
-  const roleLabel = profile ? formatRole(profile.role) : "";
+  const roleLabel = profile
+    ? locale === "bn"
+      ? profile.role === "STUDENT"
+        ? "শিক্ষার্থী"
+        : profile.role === "SCRIBE"
+          ? "শ্রুতিলেখক"
+          : "প্রশাসক"
+      : formatRole(profile.role)
+    : "";
   const dashboardHref = profile ? getDashboardHref(profile) : "/";
   const profileHref = profile ? getProfileHref(profile) : null;
 
@@ -340,55 +348,55 @@ export function SiteHeader({
                   <Link
                     role="menuitem"
                     href={dashboardHref}
-                    className="block px-3.5 py-2 text-sm text-foreground hover:bg-[#f4f4f6]"
+                    className="block px-3.5 py-2 text-sm font-medium text-foreground hover:bg-[#f4f4f6]"
                   >
-                    My dashboard
+                    {t.menu.dashboard}
                   </Link>
                   {profileHref && (
                     <Link
                       role="menuitem"
                       href={profileHref}
-                      className="block px-3.5 py-2 text-sm text-foreground hover:bg-[#f4f4f6]"
+                      className="block px-3.5 py-2 text-sm font-medium text-foreground hover:bg-[#f4f4f6]"
                     >
-                      Profile &amp; contact
+                      {t.menu.profile}
                     </Link>
                   )}
                   <Link
                     role="menuitem"
                     href="/messages"
-                    className="block px-3.5 py-2 text-sm text-foreground hover:bg-[#f4f4f6]"
+                    className="block px-3.5 py-2 text-sm font-medium text-foreground hover:bg-[#f4f4f6]"
                   >
-                    Messages
+                    {t.menu.messages}
                   </Link>
                   <Link
                     role="menuitem"
                     href="/account"
-                    className="block px-3.5 py-2 text-sm text-foreground hover:bg-[#f4f4f6]"
+                    className="block px-3.5 py-2 text-sm font-medium text-foreground hover:bg-[#f4f4f6]"
                   >
-                    Account settings
+                    {t.menu.settings}
                   </Link>
                   <Link
                     role="menuitem"
                     href="/account/reports"
-                    className="block px-3.5 py-2 text-sm text-foreground hover:bg-[#f4f4f6]"
+                    className="block px-3.5 py-2 text-sm font-medium text-foreground hover:bg-[#f4f4f6]"
                   >
-                    My reports
+                    {t.menu.myReports}
                   </Link>
                 </div>
                 <div className="border-t border-border py-1">
                   <Link
                     role="menuitem"
                     href="/policy"
-                    className="block px-3.5 py-2 text-sm text-muted-foreground hover:bg-[#f4f4f6] hover:text-foreground"
+                    className="block px-3.5 py-2 text-sm font-medium text-muted-foreground hover:bg-[#f4f4f6] hover:text-foreground"
                   >
-                    Policy center
+                    {t.menu.policyCenter}
                   </Link>
                   <Link
                     role="menuitem"
                     href="/docs"
-                    className="block px-3.5 py-2 text-sm text-muted-foreground hover:bg-[#f4f4f6] hover:text-foreground"
+                    className="block px-3.5 py-2 text-sm font-medium text-muted-foreground hover:bg-[#f4f4f6] hover:text-foreground"
                   >
-                    Help &amp; documentation
+                    {t.menu.docs}
                   </Link>
                 </div>
                 <div className="border-t border-border pt-1">

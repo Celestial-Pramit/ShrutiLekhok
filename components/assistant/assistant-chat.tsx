@@ -132,7 +132,7 @@ export function AssistantChat({
   role: UserRole;
   plans: PlanOption[];
 }) {
-  const { locale, setLocale } = useLocale();
+  const { locale } = useLocale();
   const [selectedPlanId, setSelectedPlanId] = React.useState<string>("");
   const [candidateLevel, setCandidateLevel] = React.useState<string>("");
   const [scribeEducationLevel, setScribeEducationLevel] =
@@ -292,39 +292,8 @@ export function AssistantChat({
           </p>
         </div>
 
-        {/* Language & compact action controls */}
+        {/* Compact action controls */}
         <div className="flex flex-wrap items-center gap-2">
-          <div
-            role="group"
-            aria-label="Language"
-            className="inline-flex rounded-md border border-[#ededf0] bg-[#fcfcfd] p-0.5"
-          >
-            <button
-              type="button"
-              onClick={() => setLocale("en")}
-              aria-pressed={locale === "en"}
-              className={`rounded px-3 py-1.5 text-xs font-semibold transition-colors ${
-                locale === "en"
-                  ? "bg-[#2c1d52] text-white"
-                  : "text-[#60646c] hover:text-[#1c2024]"
-              }`}
-            >
-              EN
-            </button>
-            <button
-              type="button"
-              onClick={() => setLocale("bn")}
-              aria-pressed={locale === "bn"}
-              className={`rounded px-3 py-1.5 text-xs font-semibold transition-colors ${
-                locale === "bn"
-                  ? "bg-[#2c1d52] text-white"
-                  : "text-[#60646c] hover:text-[#1c2024]"
-              }`}
-            >
-              বাংলা
-            </button>
-          </div>
-
           <button
             type="button"
             onClick={() => setShowChecker((v) => !v)}

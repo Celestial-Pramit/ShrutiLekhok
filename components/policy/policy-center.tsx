@@ -17,7 +17,6 @@ import {
   XCircle,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { StyledSelect } from "@/components/ui/styled-select";
 import {
@@ -150,7 +149,7 @@ function formatNumber(value: number | string, locale: PolicyLocale): string {
 }
 
 export function PolicyCenter() {
-  const { locale, setLocale } = useLocale();
+  const { locale } = useLocale();
   const [query, setQuery] = React.useState("");
   const [candidateLevel, setCandidateLevel] =
     React.useState<CandidateLevel>("SSC");
@@ -249,7 +248,7 @@ export function PolicyCenter() {
       </header>
 
       <div className="space-y-10">
-      {/* Compact language + draft status bar */}
+      {/* Draft status bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex items-center gap-2 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-950">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-700" />
@@ -258,31 +257,6 @@ export function PolicyCenter() {
               ? "খসড়া সারসংক্ষেপ · মানব পর্যালোচনা বাকি (০/৪০)"
               : "Draft summary · Human review pending (0/40)"}
           </span>
-        </div>
-
-        <div
-          className="inline-flex rounded-md border border-border bg-card p-0.5"
-          role="group"
-          aria-label="Policy language"
-        >
-          <Button
-            size="sm"
-            variant={locale === "en" ? "default" : "ghost"}
-            onClick={() => setLocale("en")}
-            aria-pressed={locale === "en"}
-            className="h-8 px-3 text-xs"
-          >
-            English
-          </Button>
-          <Button
-            size="sm"
-            variant={locale === "bn" ? "default" : "ghost"}
-            onClick={() => setLocale("bn")}
-            aria-pressed={locale === "bn"}
-            className="h-8 px-3 text-xs"
-          >
-            বাংলা
-          </Button>
         </div>
       </div>
 

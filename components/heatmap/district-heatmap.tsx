@@ -61,7 +61,7 @@ export function DistrictHeatmap() {
   const [rows, setRows] = React.useState<DistrictBandRow[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
-  const { locale, setLocale } = useLocale();
+  const { locale } = useLocale();
   const [mode, setMode] = React.useState<MapMode>("SHORTAGE");
   const [query, setQuery] = React.useState("");
   const [selectedCode, setSelectedCode] = React.useState<string | null>(null);
@@ -330,31 +330,6 @@ export function DistrictHeatmap() {
               </Button>
             ))}
           </div>
-
-          <div
-            className="inline-flex rounded-md border border-border bg-card p-0.5"
-            role="group"
-            aria-label="District label language"
-          >
-            <Button
-              size="sm"
-              className="h-7 px-2.5 text-xs"
-              variant={locale === "en" ? "secondary" : "ghost"}
-              onClick={() => setLocale("en")}
-              aria-pressed={locale === "en"}
-            >
-              EN
-            </Button>
-            <Button
-              size="sm"
-              className="h-7 px-2.5 text-xs"
-              variant={locale === "bn" ? "secondary" : "ghost"}
-              onClick={() => setLocale("bn")}
-              aria-pressed={locale === "bn"}
-            >
-              বাংলা
-            </Button>
-          </div>
         </div>
 
         <label className="relative block w-full lg:max-w-xs">
@@ -472,29 +447,43 @@ export function DistrictHeatmap() {
 
                 <dl className="divide-y divide-border rounded-md border border-border">
                   <div className="flex items-center justify-between px-3 py-2">
-                    <dt className="text-muted-foreground">District code</dt>
+                    <dt className="text-muted-foreground">
+                      {locale === "bn" ? "জেলা কোড" : "District code"}
+                    </dt>
                     <dd className="font-mono text-xs font-medium text-foreground">
                       {selected.district_code}
                     </dd>
                   </div>
                   <div className="flex items-center justify-between px-3 py-2">
-                    <dt className="text-muted-foreground">Demand band</dt>
+                    <dt className="text-muted-foreground">
+                      {locale === "bn" ? "চাহিদার ব্যান্ড" : "Demand band"}
+                    </dt>
                     <dd className="font-semibold text-foreground">
                       {selected.suppressed
-                        ? "Suppressed"
-                        : (selected.demand_band ?? "Unavailable")}
+                        ? locale === "bn"
+                          ? "গোপনীয়তার জন্য লুকানো"
+                          : "Suppressed"
+                        : (selected.demand_band ??
+                          (locale === "bn" ? "তথ্য নেই" : "Unavailable"))}
                     </dd>
                   </div>
                   <div className="flex items-center justify-between px-3 py-2">
-                    <dt className="text-muted-foreground">Supply band</dt>
+                    <dt className="text-muted-foreground">
+                      {locale === "bn" ? "সরবরাহের ব্যান্ড" : "Supply band"}
+                    </dt>
                     <dd className="font-semibold text-foreground">
                       {selected.suppressed
-                        ? "Suppressed"
-                        : (selected.supply_band ?? "Unavailable")}
+                        ? locale === "bn"
+                          ? "গোপনীয়তার জন্য লুকানো"
+                          : "Suppressed"
+                        : (selected.supply_band ??
+                          (locale === "bn" ? "তথ্য নেই" : "Unavailable"))}
                     </dd>
                   </div>
                   <div className="flex items-center justify-between px-3 py-2">
-                    <dt className="text-muted-foreground">Gap classification</dt>
+                    <dt className="text-muted-foreground">
+                      {locale === "bn" ? "ঘাটতির ধরন" : "Gap classification"}
+                    </dt>
                     <dd className="font-medium text-foreground">
                       {selected.suppressed
                         ? locale === "bn"
@@ -504,9 +493,13 @@ export function DistrictHeatmap() {
                     </dd>
                   </div>
                   <div className="flex items-center justify-between px-3 py-2">
-                    <dt className="text-muted-foreground">Last updated</dt>
+                    <dt className="text-muted-foreground">
+                      {locale === "bn" ? "সর্বশেষ হালনাগাদ" : "Last updated"}
+                    </dt>
                     <dd className="text-xs text-foreground">
-                      {new Date(selected.calculated_at).toLocaleDateString()}
+                      {new Date(selected.calculated_at).toLocaleDateString(
+                        locale === "bn" ? "bn-BD" : "en-GB",
+                      )}
                     </dd>
                   </div>
                 </dl>
@@ -538,16 +531,18 @@ export function DistrictHeatmap() {
                 <div className="flex flex-wrap gap-2 pt-1">
                   <Link
                     href="/student"
-                    className="cw-btn-primary inline-flex h-9 items-center justify-center rounded-md px-3.5 text-xs"
+                    className="cw-btn-primary inline-flex h-9 items-center justify-center rounded-lg px-3.5 text-xs"
                   >
-                    Find a Scribe
+                    {locale === "bn" ? "শ্রুতিলেখক খুঁজুন" : "Find a Scribe"}
                   </Link>
                   <Link
                     href="/scribe"
-                    className="cw-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 rounded-md px-3.5 text-xs"
+                    className="cw-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3.5 text-xs"
                   >
                     <Users className="h-3.5 w-3.5" />
-                    Volunteer / Update Availability
+                    {locale === "bn"
+                      ? "স্বেচ্ছাসেবক হোন / সময়সূচি দিন"
+                      : "Volunteer / Update Availability"}
                   </Link>
                 </div>
               </>
@@ -567,11 +562,17 @@ export function DistrictHeatmap() {
         className="sl-card p-4"
       >
         <h2 className="text-sm font-semibold text-foreground">
-          {mode === "SHORTAGE"
-            ? "Shortage Map Legend (Supply-to-Demand Ratio)"
-            : mode === "DEMAND"
-              ? "Student Demand Map Legend"
-              : "Scribe Availability Map Legend"}
+          {locale === "bn"
+            ? mode === "SHORTAGE"
+              ? "ঘাটতি মানচিত্রের নির্দেশিকা"
+              : mode === "DEMAND"
+                ? "শিক্ষার্থীর চাহিদার নির্দেশিকা"
+                : "শ্রুতিলেখক উপলব্ধতার নির্দেশিকা"
+            : mode === "SHORTAGE"
+              ? "Shortage Map Legend (Supply-to-Demand Ratio)"
+              : mode === "DEMAND"
+                ? "Student Demand Map Legend"
+                : "Scribe Availability Map Legend"}
         </h2>
         <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
           {activeLegend.map((item) => (
@@ -632,13 +633,21 @@ export function DistrictHeatmap() {
             <thead className="border-b border-border bg-muted/60 text-foreground">
               <tr>
                 {(
-                  [
-                    ["name", "District"],
-                    ["division", "Division"],
-                    ["demand", "Demand band"],
-                    ["supply", "Supply band"],
-                    ["status", "Status"],
-                  ] as const
+                  locale === "bn"
+                    ? ([
+                        ["name", "জেলা"],
+                        ["division", "বিভাগ"],
+                        ["demand", "চাহিদা"],
+                        ["supply", "উপলব্ধতা"],
+                        ["status", "অবস্থা"],
+                      ] as const)
+                    : ([
+                        ["name", "District"],
+                        ["division", "Division"],
+                        ["demand", "Demand band"],
+                        ["supply", "Supply band"],
+                        ["status", "Status"],
+                      ] as const)
                 ).map(([key, label]) => (
                   <th key={key} scope="col" className="px-4 py-3 font-medium">
                     <button
