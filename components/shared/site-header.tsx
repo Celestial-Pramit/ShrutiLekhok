@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useFormStatus } from "react-dom";
 import { ChevronDown, LogOut, Menu, PenTool, X } from "lucide-react";
 import { signOut } from "@/app/auth/actions";
+import { NotificationBell } from "@/components/shared/notification-bell";
 import type { ProfileSummary } from "@/lib/auth/session";
 import { formatRole, getInitials } from "@/lib/i18n/labels";
 
@@ -203,7 +204,8 @@ export function SiteHeader({
         </div>
 
         {profile ? (
-          <div className="relative hidden items-center md:flex" ref={menuRef}>
+          <div className="relative hidden items-center gap-2 md:flex" ref={menuRef}>
+            <NotificationBell />
             <button
               type="button"
               onClick={() => setMenuOpen((v) => !v)}
