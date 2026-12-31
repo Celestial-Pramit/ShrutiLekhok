@@ -12,6 +12,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { CANDIDATE_LEVELS } from "@/config/policy-2025";
+import { formatLevel } from "@/lib/i18n/labels";
 
 interface DistrictOption {
   code: string;
@@ -102,7 +103,7 @@ export function NewPlanForm({ districts }: { districts: DistrictOption[] }) {
               >
                 {CANDIDATE_LEVELS.map((lvl) => (
                   <option key={lvl} value={lvl}>
-                    {lvl}
+                    {formatLevel(lvl)}
                   </option>
                 ))}
               </select>
@@ -116,7 +117,7 @@ export function NewPlanForm({ districts }: { districts: DistrictOption[] }) {
               >
                 {districts.map((d) => (
                   <option key={d.code} value={d.code}>
-                    {d.name_en} ({d.code})
+                    {d.name_en}
                   </option>
                 ))}
               </select>

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { CheckCircle2, RefreshCw } from "lucide-react";
 import { expirePlanInvitations } from "@/app/actions/inbox";
 import { findEligibleScribes, inviteScribe } from "@/app/actions/nominations";
@@ -18,12 +19,14 @@ import { formatLevel, formatSlot } from "@/lib/i18n/labels";
 import type { FoundScribe } from "@/lib/supabase/rpc";
 
 export function MatchesBrowser({ planId }: { planId: string }) {
+  const router = useRouter();
   const [slot, setSlot] = React.useState<"PRIMARY" | "BACKUP">("PRIMARY");
   const [scribes, setScribes] = React.useState<FoundScribe[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [expiring, setExpiring] = React.useState(false);
   const [invitedIds, setInvitedIds] = React.useState<Record<string, boolean>>({});
   const [feedback, setFeedback] = React.useState<string | null>(null);
+  const [refreshTick, setRefreshTick] = React.useState(0);
 
   React.useEffect(() => {
     let active = true;
@@ -36,14 +39,13 @@ export function MatchesBrowser({ planId }: { planId: string }) {
         setScribes([]);
         return;
       }
-      setFeedback(null);
       setScribes(res.data);
     }
     void run();
     return () => {
       active = false;
     };
-  }, [planId, slot]);
+  }, [planId, slot, refreshTick]);
 
   function handleSlotChange(next: "PRIMARY" | "BACKUP") {
     if (next === slot) return;
@@ -65,6 +67,7 @@ export function MatchesBrowser({ planId }: { planId: string }) {
     }
     setInvitedIds((prev) => ({ ...prev, [scribeId]: true }));
     setFeedback(`Private ${formatSlot(slot).toLowerCase()} invitation sent.`);
+    router.refresh();
   }
 
   async function handleExpireStale() {
@@ -76,11 +79,14 @@ export function MatchesBrowser({ planId }: { planId: string }) {
       setFeedback(res.error.message);
       return;
     }
+    setLoading(true);
+    setRefreshTick((t) => t + 1);
     setFeedback(
       res.data.expiredCount > 0
-        ? `Cleared ${res.data.expiredCount} expired invitation${res.data.expiredCount === 1 ? "" : "s"}.`
-        : "No expired invitations found.",
+        ? `Cleared ${res.data.expiredCount} expired invitation${res.data.expiredCount === 1 ? "" : "s"}. Matches refreshed.`
+        : "No expired invitations found. Matches refreshed.",
     );
+    router.refresh();
   }
 
   return (
@@ -156,7 +162,8 @@ export function MatchesBrowser({ planId }: { planId: string }) {
           <CardContent className="space-y-4 p-6 text-sm">
             <div className="space-y-1">
               <p className="font-semibold text-foreground">
-                No eligible scribes found for the {formatSlot(slot).toLowerCase()} slot yet
+                No eligible scribes found for the{" "}
+                {formatSlot(slot).toLowerCase()} slot yet
               </p>
               <p className="text-muted-foreground">
                 Available volunteers may not match your current district,
@@ -212,20 +219,32 @@ export function MatchesBrowser({ planId }: { planId: string }) {
                 <CardContent className="mt-auto space-y-4">
                   <ul className="space-y-1 rounded-md bg-muted/40 p-3 text-xs text-muted-foreground">
                     <li className="flex items-center gap-1.5">
-                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#12946a]" aria-hidden="true" />
+                      <CheckCircle2
+                        className="h-3.5 w-3.5 shrink-0 text-[#12946a]"
+                        aria-hidden="true"
+                      />
                       Education within applicable qualification limit
                     </li>
                     <li className="flex items-center gap-1.5">
-                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#12946a]" aria-hidden="true" />
+                      <CheckCircle2
+                        className="h-3.5 w-3.5 shrink-0 text-[#12946a]"
+                        aria-hidden="true"
+                      />
                       Verified volunteer profile in your district
                     </li>
                     <li className="flex items-center gap-1.5">
-                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#12946a]" aria-hidden="true" />
+                      <CheckCircle2
+                        className="h-3.5 w-3.5 shrink-0 text-[#12946a]"
+                        aria-hidden="true"
+                      />
                       Available for required examination sessions
                     </li>
                     {slot === "BACKUP" && (
                       <li className="flex items-center gap-1.5">
-                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#12946a]" aria-hidden="true" />
+                        <CheckCircle2
+                          className="h-3.5 w-3.5 shrink-0 text-[#12946a]"
+                          aria-hidden="true"
+                        />
                         Willing to serve as backup scribe
                       </li>
                     )}

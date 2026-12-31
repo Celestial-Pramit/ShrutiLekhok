@@ -35,6 +35,7 @@ import {
   formatPhaseStatus,
   formatSlot,
 } from "@/lib/i18n/labels";
+import { parseBangladeshLocalToIso } from "@/lib/time/bangladesh";
 import type { CoordinationResult } from "@/lib/supabase/coordination-contracts";
 import type { ExamPlanDetail } from "@/lib/validation/exam-plan";
 import type { StudentNominationItem } from "@/lib/validation/inbox";
@@ -74,6 +75,46 @@ export function PlanWorkspace({
   >("overview");
   const [refreshing, startRefresh] = React.useTransition();
   const busy = saving || refreshing;
+
+  React.useEffect(() => {
+    const validTabs = new Set([
+      "overview",
+      "schedule",
+      "scribes",
+      "application",
+      "checklist",
+    ]);
+    function syncFromHash() {
+      const hash = window.location.hash.replace(/^#/, "");
+      if (validTabs.has(hash)) {
+        setActiveTab(
+          hash as
+            | "overview"
+            | "schedule"
+            | "scribes"
+            | "application"
+            | "checklist",
+        );
+      }
+    }
+    syncFromHash();
+    window.addEventListener("hashchange", syncFromHash);
+    return () => window.removeEventListener("hashchange", syncFromHash);
+  }, []);
+
+  function selectTab(
+    tab: "overview" | "schedule" | "scribes" | "application" | "checklist",
+  ) {
+    setActiveTab(tab);
+    if (typeof window !== "undefined") {
+      const nextHash = tab === "overview" ? "" : `#${tab}`;
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${window.location.search}${nextHash}`,
+      );
+    }
+  }
   const progressPct =
     progress && progress.required > 0
       ? Math.min(100, Math.round((progress.done / progress.required) * 100))
@@ -132,10 +173,20 @@ export function PlanWorkspace({
   async function handleAddSession(e: React.FormEvent) {
     e.preventDefault();
     if (!startLocal || !endLocal) return;
+    const startAt = parseBangladeshLocalToIso(startLocal);
+    const endAt = parseBangladeshLocalToIso(endLocal);
+    if (!startAt || !endAt) {
+      setFeedback(
+        "Enter valid start and end times in Bangladesh time (Asia/Dhaka).",
+      );
+      return;
+    }
+    if (Date.parse(endAt) <= Date.parse(startAt)) {
+      setFeedback("End time must be after start time.");
+      return;
+    }
     setBusy(true);
     setFeedback(null);
-    const startAt = new Date(startLocal).toISOString();
-    const endAt = new Date(endLocal).toISOString();
     const res = await upsertExamSession({
       planId: initialPlan.id,
       startAt,
@@ -311,12 +362,22 @@ export function PlanWorkspace({
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <Link
-            href={complete ? matches : "#schedule"}
-            className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-          >
-            {complete ? "Find & Invite Scribes" : "Review schedule"}
-          </Link>
+          {complete ? (
+            <Link
+              href={matches}
+              className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+            >
+              Find &amp; Invite Scribes
+            </Link>
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => selectTab("schedule")}
+            >
+              Review schedule
+            </Button>
+          )}
           <Link
             href="/student"
             className="inline-flex h-9 items-center justify-center rounded-md border border-border bg-card px-3.5 text-sm font-medium text-foreground hover:bg-muted"
@@ -448,7 +509,7 @@ export function PlanWorkspace({
               key={key}
               type="button"
               aria-current={selected ? "true" : undefined}
-              onClick={() => setActiveTab(key)}
+              onClick={() => selectTab(key)}
               className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
                 selected
                   ? "bg-primary text-primary-foreground"
@@ -515,7 +576,9 @@ export function PlanWorkspace({
               className="grid gap-3 sm:grid-cols-4"
             >
               <label className="space-y-1 text-xs">
-                <span className="font-medium text-foreground">Start</span>
+                <span className="font-medium text-foreground">
+                  Start (BD time)
+                </span>
                 <input
                   type="datetime-local"
                   required
@@ -525,7 +588,9 @@ export function PlanWorkspace({
                 />
               </label>
               <label className="space-y-1 text-xs">
-                <span className="font-medium text-foreground">End</span>
+                <span className="font-medium text-foreground">
+                  End (BD time)
+                </span>
                 <input
                   type="datetime-local"
                   required
@@ -604,12 +669,22 @@ export function PlanWorkspace({
           <Card>
             <CardContent className="p-6 text-sm text-muted-foreground">
               No scribes invited yet.{" "}
-              <Link
-                href={complete ? matches : "#schedule"}
-                className="font-medium text-primary underline underline-offset-2"
-              >
-                {complete ? "Search eligible scribes" : "Complete your schedule"}
-              </Link>{" "}
+              {complete ? (
+                <Link
+                  href={matches}
+                  className="font-medium text-primary underline underline-offset-2"
+                >
+                  Search eligible scribes
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => selectTab("schedule")}
+                  className="font-medium text-primary underline underline-offset-2"
+                >
+                  Complete your schedule
+                </button>
+              )}{" "}
               to send private invitations.
             </CardContent>
           </Card>

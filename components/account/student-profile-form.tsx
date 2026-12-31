@@ -27,11 +27,27 @@ export function StudentProfileForm({
   const [allowReveal, setAllowReveal] = React.useState(
     initialContact?.consent ?? false,
   );
+  const [savedPhone, setSavedPhone] = React.useState(initialContact?.phone ?? "");
+  const [savedAllowReveal, setSavedAllowReveal] = React.useState(
+    initialContact?.consent ?? false,
+  );
   const [busy, setBusy] = React.useState(false);
   const [feedback, setFeedback] = React.useState<{
     kind: "ok" | "error";
     text: string;
   } | null>(null);
+
+  const isDirty = phone !== savedPhone || allowReveal !== savedAllowReveal;
+
+  React.useEffect(() => {
+    if (!isDirty) return;
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [isDirty]);
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
@@ -43,6 +59,8 @@ export function StudentProfileForm({
       setFeedback({ kind: "error", text: res.error.message });
       return;
     }
+    setSavedPhone(phone);
+    setSavedAllowReveal(allowReveal);
     setFeedback({
       kind: "ok",
       text: allowReveal
@@ -150,9 +168,16 @@ export function StudentProfileForm({
               </span>
             </label>
 
-            <Button type="submit" disabled={busy}>
-              {busy ? "Saving..." : "Save contact preferences"}
-            </Button>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button type="submit" disabled={busy}>
+                {busy ? "Saving..." : "Save contact preferences"}
+              </Button>
+              {isDirty && (
+                <span className="text-xs font-medium text-amber-700">
+                  Unsaved changes
+                </span>
+              )}
+            </div>
           </form>
         </CardContent>
       </Card>

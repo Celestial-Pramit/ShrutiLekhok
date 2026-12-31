@@ -57,6 +57,10 @@ export function ThreadView({
   const [blocked, setBlocked] = React.useState(blockedByMe);
   const [busy, setBusy] = React.useState(false);
   const [refreshing, setRefreshing] = React.useState(false);
+  const [loadingOlder, setLoadingOlder] = React.useState(false);
+  const [hasMoreOlder, setHasMoreOlder] = React.useState(
+    initialMessages.length >= 50,
+  );
   const [feedback, setFeedback] = React.useState<string | null>(null);
   const [reportTargetId, setReportTargetId] = React.useState<string | null>(null);
   const [reportReason, setReportReason] =
@@ -77,6 +81,27 @@ export function ThreadView({
       return;
     }
     setMessages(res.data);
+    setHasMoreOlder(res.data.length >= 50);
+  }
+
+  async function handleLoadOlder() {
+    setLoadingOlder(true);
+    setFeedback(null);
+    const res = await listMessages({
+      threadId,
+      pageOffset: messages.length,
+    });
+    setLoadingOlder(false);
+    if (!res.ok) {
+      setFeedback(res.error.message);
+      return;
+    }
+    setHasMoreOlder(res.data.length >= 50);
+    setMessages((prev) => {
+      const seen = new Set(prev.map((m) => m.id));
+      const additions = res.data.filter((m) => !seen.has(m.id));
+      return [...additions, ...prev];
+    });
   }
 
   async function handleSend(e: React.FormEvent) {
@@ -302,6 +327,19 @@ export function ThreadView({
             </p>
           ) : (
             <div className="space-y-3">
+              {hasMoreOlder && (
+                <div className="flex justify-center pb-1">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={loadingOlder || busy}
+                    onClick={handleLoadOlder}
+                  >
+                    {loadingOlder ? "Loading..." : "Load older messages"}
+                  </Button>
+                </div>
+              )}
               {messages.map((m) => (
                 <div
                   key={m.id}

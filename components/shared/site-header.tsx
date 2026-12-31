@@ -69,7 +69,7 @@ function getDashboardHref(profile: ProfileSummary): string {
     case "SCRIBE":
       return "/scribe";
     case "ADMIN":
-      return "/admin/verification";
+      return "/admin";
   }
 }
 
@@ -266,6 +266,20 @@ export function SiteHeader({
                     className="block px-3.5 py-2 text-sm text-foreground hover:bg-[#f4f4f6]"
                   >
                     Messages
+                  </Link>
+                  <Link
+                    role="menuitem"
+                    href="/account"
+                    className="block px-3.5 py-2 text-sm text-foreground hover:bg-[#f4f4f6]"
+                  >
+                    Account settings
+                  </Link>
+                  <Link
+                    role="menuitem"
+                    href="/account/reports"
+                    className="block px-3.5 py-2 text-sm text-foreground hover:bg-[#f4f4f6]"
+                  >
+                    My reports
                   </Link>
                 </div>
                 <div className="border-t border-border py-1">

@@ -33,27 +33,64 @@ interface ChatMessage {
   meta?: AssistantResponsePayload;
 }
 
-const COMMON_QUESTIONS: Record<"en" | "bn", readonly string[]> = {
-  en: [
-    "Who can be a scribe for SSC?",
-    "How much extra time for a 50-minute exam?",
-    "My wrist is injured before the exam — what should I do?",
-    "Do I need both a primary and backup scribe?",
-    "Is my phone number shown before confirmation?",
-    "Are scribes available in Chattogram?",
-    "What documents are needed for Schedule 2?",
-    "What is left on my exam plan?",
-  ],
-  bn: [
-    "এসএসসি পরীক্ষায় শ্রুতিলেখকের যোগ্যতা কী?",
-    "৫০ মিনিটের পরীক্ষায় কত অতিরিক্ত সময় পাওয়া যায়?",
-    "হঠাৎ হাত ভেঙে গেলে শ্রুতিলেখক পাব কীভাবে?",
-    "প্রাথমিক ও বিকল্প দুইজন শ্রুতিলেখক কি লাগবে?",
-    "কনফার্ম করার আগে কি আমার নম্বর দেখা যায়?",
-    "চট্টগ্রাম জেলায় শ্রুতিলেখক পাওয়া যায় কি?",
-    "আবেদনের সাথে কী কী কাগজ লাগে?",
-    "আমার পরীক্ষার প্ল্যানে কী বাকি আছে?",
-  ],
+const ROLE_SUGGESTIONS: Record<
+  UserRole,
+  Record<"en" | "bn", readonly string[]>
+> = {
+  STUDENT: {
+    en: [
+      "Who can be a scribe for SSC?",
+      "How much extra time for a 50-minute exam?",
+      "My wrist is injured before the exam — what should I do?",
+      "Do I need both a primary and backup scribe?",
+      "Is my phone number shown before confirmation?",
+      "Are scribes available in Chattogram?",
+      "What documents are needed for Schedule 2?",
+      "What is left on my exam plan?",
+    ],
+    bn: [
+      "এসএসসি পরীক্ষায় শ্রুতিলেখকের যোগ্যতা কী?",
+      "৫০ মিনিটের পরীক্ষায় কত অতিরিক্ত সময় পাওয়া যায়?",
+      "হঠাৎ হাত ভেঙে গেলে শ্রুতিলেখক পাব কীভাবে?",
+      "প্রাথমিক ও বিকল্প দুইজন শ্রুতিলেখক কি লাগবে?",
+      "কনফার্ম করার আগে কি আমার নম্বর দেখা যায়?",
+      "চট্টগ্রাম জেলায় শ্রুতিলেখক পাওয়া যায় কি?",
+      "আবেদনের সাথে কী কী কাগজ লাগে?",
+      "আমার পরীক্ষার প্ল্যানে কী বাকি আছে?",
+    ],
+  },
+  SCRIBE: {
+    en: [
+      "Who can be a scribe for HSC?",
+      "Is my phone number shown before confirmation?",
+      "Do I need both a primary and backup scribe?",
+      "How much extra time for a 50-minute exam?",
+      "Are scribes available in Dhaka?",
+      "What documents are needed for Schedule 2?",
+    ],
+    bn: [
+      "এইচএসসি পরীক্ষায় শ্রুতিলেখকের যোগ্যতা কী?",
+      "কনফার্ম করার আগে কি আমার নম্বর দেখা যায়?",
+      "প্রাথমিক ও বিকল্প দুইজন শ্রুতিলেখক কি লাগবে?",
+      "৫০ মিনিটের পরীক্ষায় কত অতিরিক্ত সময় পাওয়া যায়?",
+      "ঢাকা জেলায় শ্রুতিলেখক পাওয়া যায় কি?",
+      "আবেদনের সাথে কী কী কাগজ লাগে?",
+    ],
+  },
+  ADMIN: {
+    en: [
+      "Who can be a scribe for SSC?",
+      "What documents are needed for Schedule 2?",
+      "Is my phone number shown before confirmation?",
+      "How much extra time for a 50-minute exam?",
+    ],
+    bn: [
+      "এসএসসি পরীক্ষায় শ্রুতিলেখকের যোগ্যতা কী?",
+      "আবেদনের সাথে কী কী কাগজ লাগে?",
+      "কনফার্ম করার আগে কি আমার নম্বর দেখা যায়?",
+      "৫০ মিনিটের পরীক্ষায় কত অতিরিক্ত সময় পাওয়া যায়?",
+    ],
+  },
 };
 
 /** Safely renders **bold** segments without dangerouslySetInnerHTML. */
@@ -253,7 +290,7 @@ export function AssistantChat({
     setScribeEducationLevel("");
   }
 
-  const prompts = COMMON_QUESTIONS[locale];
+  const prompts = ROLE_SUGGESTIONS[role][locale];
 
   return (
     <section

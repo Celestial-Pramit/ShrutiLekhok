@@ -80,6 +80,25 @@ export function ScribeProfileForm({
   const [status, setStatus] = React.useState(verificationStatus);
   const [message, setMessage] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
+  const [contactSaved, setContactSaved] = React.useState({
+    phone: initialContact?.phone ?? "",
+    allowReveal: initialContact?.consent ?? false,
+  });
+  const [profileDirty, setProfileDirty] = React.useState(false);
+
+  const contactDirty =
+    phone !== contactSaved.phone || allowReveal !== contactSaved.allowReveal;
+  const hasUnsavedChanges = profileDirty || contactDirty;
+
+  React.useEffect(() => {
+    if (!hasUnsavedChanges) return;
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [hasUnsavedChanges]);
 
   const parseTags = (raw: string) =>
     raw
@@ -104,6 +123,7 @@ export function ScribeProfileForm({
       discoverable,
     });
     setBusy(false);
+    if (res.ok) setProfileDirty(false);
     setMessage(res.ok ? "Scribe profile saved." : res.error.message);
   }
 
@@ -126,6 +146,7 @@ export function ScribeProfileForm({
     setMessage(null);
     const res = await setMyContact({ phone, allowReveal });
     setBusy(false);
+    if (res.ok) setContactSaved({ phone, allowReveal });
     setMessage(res.ok ? "Private contact saved." : res.error.message);
   }
 
@@ -162,7 +183,11 @@ export function ScribeProfileForm({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSaveProfile} className="space-y-4">
+          <form
+            onSubmit={handleSaveProfile}
+            onChange={() => setProfileDirty(true)}
+            className="space-y-4"
+          >
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="space-y-1.5 text-sm">
                 <span className="font-medium text-foreground">
@@ -339,9 +364,16 @@ export function ScribeProfileForm({
               />
               Allow contact reveal only after confirmed match
             </label>
-            <Button type="submit" variant="secondary" disabled={busy}>
-              Save Contact
-            </Button>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button type="submit" variant="secondary" disabled={busy}>
+                Save Contact
+              </Button>
+              {contactDirty && (
+                <span className="text-xs font-medium text-amber-700">
+                  Unsaved contact changes
+                </span>
+              )}
+            </div>
           </form>
         </CardContent>
       </Card>
