@@ -59,6 +59,9 @@ describe("Migration 022 security invariants", () => {
     expect(sql).toMatch(/revoke all on function public\.get_unread_counts/i);
     expect(sql).toMatch(/grant execute on function public\.mark_thread_read.*to authenticated/i);
     expect(sql).toMatch(/notifications_dedupe_key_uidx/i);
+    expect(sql).toContain("private.thread_blocks");
+    expect(sql).not.toContain("private.conversation_blocks");
+    expect(sql).not.toContain("confirmation_status in ('PENDING'");
   });
 });
 

@@ -171,10 +171,10 @@ declare
   v_recipient uuid;
   v_blocked boolean;
 begin
-  select coalesce(bool_or(b.id is not null), false)
-    into v_blocked
-  from private.conversation_blocks b
-  where b.conversation_id = new.conversation_id and b.active;
+  select exists (
+    select 1 from private.thread_blocks b
+    where b.thread_id = new.conversation_id
+  ) into v_blocked;
 
   if v_blocked then return new; end if;
 
@@ -239,7 +239,7 @@ begin
     from private.exam_plan_scribes a
     where a.exam_plan_id = v_plan
       and a.association_status = 'CURRENT'
-      and a.confirmation_status in ('PENDING', 'CONFIRMED')
+      and a.confirmation_status in ('NOT_CONFIRMED', 'CONFIRMED')
   loop
     perform private.emit_notification(
       v_rec.scribe_user_id,
