@@ -6,6 +6,7 @@ import Link from "next/link";
 import {
   AlertCircle,
   ArrowUpDown,
+  ChevronDown,
   Info,
   MapPin,
   Search,
@@ -35,6 +36,7 @@ import {
   type MapMode,
 } from "@/lib/heatmap/classification";
 import { getDistrictMeta, normalizeDistrictCode } from "@/lib/heatmap/districts";
+import { useLocale } from "@/lib/i18n/locale-context";
 
 const BangladeshLeafletMap = dynamic(
   () =>
@@ -59,12 +61,13 @@ export function DistrictHeatmap() {
   const [rows, setRows] = React.useState<DistrictBandRow[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
-  const [locale, setLocale] = React.useState<"en" | "bn">("en");
+  const { locale, setLocale } = useLocale();
   const [mode, setMode] = React.useState<MapMode>("SHORTAGE");
   const [query, setQuery] = React.useState("");
   const [selectedCode, setSelectedCode] = React.useState<string | null>(null);
   const [sortKey, setSortKey] = React.useState<SortKey>("name");
   const [sortAsc, setSortAsc] = React.useState(true);
+  const [tableOpen, setTableOpen] = React.useState(false);
 
   React.useEffect(() => {
     let active = true;
@@ -589,20 +592,38 @@ export function DistrictHeatmap() {
         </div>
       </section>
 
-      {/* Sortable & Accessible District Comparison Table */}
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xl font-semibold text-foreground">
-            {locale === "bn"
-              ? `সকল জেলার তুলনামূলক তালিকা (${filteredAndSorted.length})`
-              : `Accessible District Comparison Table (${filteredAndSorted.length})`}
-          </h2>
-          <p className="text-xs text-muted-foreground">
-            Click any column heading to sort or select a district row to inspect.
-          </p>
-        </div>
+      {/* Collapsible 64-District Comparison Dropdown */}
+      <section className="sl-card overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setTableOpen((v) => !v)}
+          aria-expanded={tableOpen}
+          className="flex w-full items-center justify-between gap-3 bg-white px-5 py-4 text-left transition-colors hover:bg-[#f4f6fa]"
+        >
+          <div>
+            <h2 className="text-base font-extrabold text-[#0f1113] sm:text-lg">
+              {locale === "bn"
+                ? `সকল জেলার তালিকা (${filteredAndSorted.length})`
+                : `Browse All Districts (${filteredAndSorted.length})`}
+            </h2>
+            <p className="text-xs font-medium text-muted-foreground">
+              {locale === "bn"
+                ? "খুলে সব ৬৪ জেলার তুলনা দেখুন বা যেকোনো জেলা নির্বাচন করুন।"
+                : "Expand to compare, sort, or select any of the 64 districts."}
+            </p>
+          </div>
+          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-2 border-[#0f1113] bg-[#dbeafe] text-[#0f2459] shadow-[2px_2px_0_#0f1113]">
+            <ChevronDown
+              className={`h-4 w-4 transition-transform ${
+                tableOpen ? "rotate-180" : ""
+              }`}
+              aria-hidden="true"
+            />
+          </span>
+        </button>
 
-        <div className="sl-card overflow-x-auto">
+        {tableOpen && (
+          <div className="overflow-x-auto border-t-2 border-[#0f1113]">
           <table className="w-full text-left text-sm">
             <caption className="sr-only">
               Published 14-day district scribe availability and demand bands
@@ -685,7 +706,8 @@ export function DistrictHeatmap() {
               })}
             </tbody>
           </table>
-        </div>
+          </div>
+        )}
       </section>
     </div>
   );

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { HeroBangladeshMap } from "@/components/home/hero-bangladesh-map";
 import {
   Award,
   BookOpen,
@@ -240,41 +241,20 @@ export function HeroShowcase() {
           )}
 
           {active === "heatmap" && (
-            <div className="grid h-full items-center gap-6 md:grid-cols-[1.25fr_1fr]">
-              <div className="space-y-3">
-                <p className="cw-eyebrow">14-Day Aggregate Snapshot</p>
-                <div className="grid grid-cols-4 gap-2.5 text-center text-xs font-medium">
-                  {[
-                    ["Dhaka", "bg-amber-100 text-amber-950 border-amber-200"],
-                    ["Chattogram", "bg-teal-100 text-teal-950 border-teal-200"],
-                    ["Sylhet", "bg-emerald-100 text-emerald-950 border-emerald-200"],
-                    ["Khulna", "bg-slate-100 text-slate-700 border-slate-200"],
-                    ["Rajshahi", "bg-amber-100 text-amber-950 border-amber-200"],
-                    ["Barishal", "bg-slate-100 text-slate-700 border-slate-200"],
-                    ["Rangpur", "bg-teal-100 text-teal-950 border-teal-200"],
-                    ["Mymensingh", "bg-slate-100 text-slate-700 border-slate-200"],
-                  ].map(([name, cls]) => (
-                    <div
-                      key={name}
-                      className={`rounded-xl border-2 border-[#0f1113] px-2 py-6 font-bold shadow-[2px_2px_0_#0f1113] ${cls}`}
-                    >
-                      {name}
-                    </div>
-                  ))}
-                </div>
-              </div>
+            <div className="grid h-full items-center gap-6 md:grid-cols-[1.1fr_1fr]">
+              <HeroBangladeshMap />
               <div className="space-y-4">
-                <h3 className="font-display text-xl font-bold text-[#1c2024]">
+                <h3 className="font-display text-xl font-extrabold text-[#0f1113]">
                   Privacy-suppressed district bands
                 </h3>
-                <p className="text-sm leading-relaxed text-[#60646c]">
-                  Inspect demand and supply bands across all 64 districts with
-                  full keyboard and screen-reader table support. Suppressed
+                <p className="text-sm font-medium leading-relaxed text-[#4b5563]">
+                  Explore 64-district demand and supply balance across
+                  Bangladesh. Small counts stay protected automatically—suppressed
                   never implies zero scribes.
                 </p>
                 <Link
                   href="/heatmap"
-                  className="cw-btn-secondary inline-flex h-10 items-center justify-center rounded-md px-4 text-sm"
+                  className="cw-btn-primary inline-flex h-10 items-center justify-center rounded-lg px-4 text-sm"
                 >
                   Open 64-District Heatmap
                 </Link>

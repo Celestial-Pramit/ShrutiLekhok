@@ -94,7 +94,6 @@ export default function DocsPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Badge>Public Documentation</Badge>
           <Badge variant="outline">SEU CS SPARK 2026 · Domain B</Badge>
-          <Badge variant="outline">SDG 10 · Target 10.2</Badge>
         </div>
         <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
           ShrutiLekhok Documentation

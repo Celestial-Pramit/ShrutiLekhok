@@ -82,6 +82,25 @@ export function PlanWorkspace({
   const [endLocal, setEndLocal] = React.useState("");
   const [extraMins, setExtraMins] = React.useState(30);
   const [feedback, setFeedback] = React.useState<string | null>(null);
+  const startIsoPreview = startLocal ? parseBangladeshLocalToIso(startLocal) : null;
+  const endIsoPreview = endLocal ? parseBangladeshLocalToIso(endLocal) : null;
+  const sessionDateError = React.useMemo(() => {
+    if (!startLocal && !endLocal) return null;
+    if (startLocal && !startIsoPreview) {
+      return "Start date/time is invalid. Pick a valid Bangladesh time.";
+    }
+    if (endLocal && !endIsoPreview) {
+      return "End date/time is invalid. Pick a valid Bangladesh time.";
+    }
+    if (
+      startIsoPreview &&
+      endIsoPreview &&
+      Date.parse(endIsoPreview) <= Date.parse(startIsoPreview)
+    ) {
+      return "End time must be after the start time.";
+    }
+    return null;
+  }, [endIsoPreview, endLocal, startIsoPreview, startLocal]);
   const [reasons, setReasons] = React.useState<Record<string, string>>({});
   const [saving, setBusy] = React.useState(false);
   const [confirmArchive, setConfirmArchive] = React.useState(false);
@@ -191,6 +210,10 @@ export function PlanWorkspace({
       setFeedback(
         "Enter valid start and end times in Bangladesh time (Asia/Dhaka).",
       );
+      return;
+    }
+    if (Date.parse(startAt) < Date.now() - 60_000) {
+      setFeedback("Start time cannot be in the past. Please choose an upcoming date.");
       return;
     }
     if (Date.parse(endAt) <= Date.parse(startAt)) {
@@ -530,13 +553,13 @@ export function PlanWorkspace({
           Exam Sessions ({sessions.length})
         </h2>
         <Card>
-          <CardContent className="p-4">
+          <CardContent className="p-4 pt-4">
             <form
               onSubmit={handleAddSession}
               className="grid gap-3 sm:grid-cols-4"
             >
-              <label className="space-y-1 text-xs">
-                <span className="font-medium text-foreground">
+              <label className="space-y-1.5 text-xs">
+                <span className="font-bold text-[#0f1113]">
                   Start (BD time)
                 </span>
                 <input
@@ -544,11 +567,14 @@ export function PlanWorkspace({
                   required
                   value={startLocal}
                   onChange={(e) => setStartLocal(e.target.value)}
-                  className="h-9 w-full rounded-md border border-border bg-card px-2 text-sm"
+                  aria-invalid={Boolean(sessionDateError)}
+                  className={`h-10 w-full rounded-lg border-2 bg-white px-2.5 text-sm font-semibold text-[#0f1113] shadow-[2px_2px_0_#0f1113] focus:outline-none ${
+                    sessionDateError ? "border-destructive" : "border-[#0f1113] focus:border-[#1875ee]"
+                  }`}
                 />
               </label>
-              <label className="space-y-1 text-xs">
-                <span className="font-medium text-foreground">
+              <label className="space-y-1.5 text-xs">
+                <span className="font-bold text-[#0f1113]">
                   End (BD time)
                 </span>
                 <input
@@ -556,11 +582,14 @@ export function PlanWorkspace({
                   required
                   value={endLocal}
                   onChange={(e) => setEndLocal(e.target.value)}
-                  className="h-9 w-full rounded-md border border-border bg-card px-2 text-sm"
+                  aria-invalid={Boolean(sessionDateError)}
+                  className={`h-10 w-full rounded-lg border-2 bg-white px-2.5 text-sm font-semibold text-[#0f1113] shadow-[2px_2px_0_#0f1113] focus:outline-none ${
+                    sessionDateError ? "border-destructive" : "border-[#0f1113] focus:border-[#1875ee]"
+                  }`}
                 />
               </label>
-              <label className="space-y-1 text-xs">
-                <span className="font-medium text-foreground">
+              <label className="space-y-1.5 text-xs">
+                <span className="font-bold text-[#0f1113]">
                   Extra minutes
                 </span>
                 <input
@@ -569,14 +598,29 @@ export function PlanWorkspace({
                   max={240}
                   value={extraMins}
                   onChange={(e) => setExtraMins(Number(e.target.value) || 0)}
-                  className="h-9 w-full rounded-md border border-border bg-card px-2 text-sm"
+                  className="h-10 w-full rounded-lg border-2 border-[#0f1113] bg-white px-2.5 text-sm font-semibold text-[#0f1113] shadow-[2px_2px_0_#0f1113] focus:border-[#1875ee] focus:outline-none"
                 />
               </label>
               <div className="flex items-end">
-                <Button size="sm" type="submit" disabled={busy} className="w-full">
-                  Add Session
+                <Button
+                  size="sm"
+                  type="submit"
+                  disabled={busy || Boolean(sessionDateError)}
+                  className="h-10 w-full"
+                >
+                  {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+                  {busy ? "Adding..." : "Add Session"}
                 </Button>
               </div>
+              {sessionDateError && (
+                <p
+                  role="alert"
+                  className="col-span-full flex items-center gap-2 rounded-lg border-2 border-[#0f1113] bg-[#ffe4e6] px-3 py-2 text-xs font-bold text-[#881337] shadow-[2px_2px_0_#0f1113]"
+                >
+                  <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  {sessionDateError}
+                </p>
+              )}
             </form>
           </CardContent>
         </Card>

@@ -11,6 +11,7 @@ import {
   UserCircle2,
 } from "lucide-react";
 import type { ProfileSummary } from "@/lib/auth/session";
+import { UI_COPY, useLocale } from "@/lib/i18n/locale-context";
 
 interface BottomNavItem {
   href: string;
@@ -39,9 +40,24 @@ export function MobileBottomNav({
   profile: ProfileSummary | null;
 }) {
   const pathname = usePathname() ?? "/";
+  const { locale } = useLocale();
+  const t = UI_COPY[locale].mobile;
   if (!profile || profile.role === "ADMIN") return null;
 
-  const items = profile.role === "STUDENT" ? STUDENT_ITEMS : SCRIBE_ITEMS;
+  const items = (profile.role === "STUDENT" ? STUDENT_ITEMS : SCRIBE_ITEMS).map(
+    (item) => {
+      const labelMap: Record<string, string> = {
+        "/student": t.plans,
+        "/messages": t.messages,
+        "/assistant": t.assistant,
+        "/student/profile": t.profile,
+        "/scribe": t.invites,
+        "/scribe/availability": t.schedule,
+        "/scribe/profile": t.profile,
+      };
+      return { ...item, label: labelMap[item.href] ?? item.label };
+    },
+  );
 
   return (
     <nav

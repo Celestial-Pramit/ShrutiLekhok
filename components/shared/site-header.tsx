@@ -10,6 +10,7 @@ import { signOut } from "@/app/auth/actions";
 import { NotificationBell } from "@/components/shared/notification-bell";
 import type { ProfileSummary } from "@/lib/auth/session";
 import { formatRole, getInitials } from "@/lib/i18n/labels";
+import { UI_COPY, useLocale } from "@/lib/i18n/locale-context";
 import { formatUnreadBadge } from "@/lib/supabase/notifications-rpc";
 
 interface NavLink {
@@ -121,6 +122,8 @@ export function SiteHeader({
   profile: ProfileSummary | null;
 }) {
   const pathname = usePathname() ?? "/";
+  const { locale, setLocale } = useLocale();
+  const t = UI_COPY[locale];
   const [openPath, setOpenPath] = React.useState<string | null>(null);
   const [menuPath, setMenuPath] = React.useState<string | null>(null);
   const [unreadMessages, setUnreadMessages] = React.useState(0);
@@ -163,7 +166,22 @@ export function SiteHeader({
     setMenuPath(value ? pathname : null);
   };
 
-  const navLinks = getNavLinks(profile);
+  const navLinks = getNavLinks(profile).map((link) => {
+    const labelMap: Record<string, string> = {
+      "/policy": t.nav.policy,
+      "/heatmap": t.nav.heatmap,
+      "/privacy": t.nav.privacy,
+      "/student": t.nav.examPlans,
+      "/messages": t.nav.messages,
+      "/assistant": t.nav.assistant,
+      "/scribe": t.nav.invitations,
+      "/scribe/availability": t.nav.availability,
+      "/admin/verification": t.nav.verification,
+      "/admin/reports": t.nav.reports,
+      "/admin/audit": t.nav.audit,
+    };
+    return { ...link, label: labelMap[link.href] ?? link.label };
+  });
   const initials = profile ? getInitials(profile.displayName) : "";
   const roleLabel = profile ? formatRole(profile.role) : "";
   const dashboardHref = profile ? getDashboardHref(profile) : "/";
@@ -202,7 +220,7 @@ export function SiteHeader({
               <PenTool className="h-4 w-4" aria-hidden="true" />
             </span>
             <span className="font-display text-[17px] font-bold tracking-[-0.03em] text-foreground">
-              {profile?.role === "ADMIN" ? "Administration" : "ShrutiLekhok"}
+              {profile?.role === "ADMIN" ? t.adminBrand : t.brand}
             </span>
           </Link>
 
@@ -245,6 +263,36 @@ export function SiteHeader({
 
         {profile ? (
           <div className="relative hidden items-center gap-2 md:flex" ref={menuRef}>
+            <div
+              role="group"
+              aria-label="Language"
+              className="inline-flex rounded-xl border-2 border-[#0f1113] bg-white p-0.5 shadow-[2px_2px_0_#0f1113]"
+            >
+              <button
+                type="button"
+                onClick={() => setLocale("en")}
+                aria-pressed={locale === "en"}
+                className={`rounded-lg px-2 py-1 text-[11px] font-bold transition-colors ${
+                  locale === "en"
+                    ? "bg-[#1875ee] text-white"
+                    : "text-[#4b5563] hover:text-[#0f1113]"
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => setLocale("bn")}
+                aria-pressed={locale === "bn"}
+                className={`rounded-lg px-2 py-1 text-[11px] font-bold transition-colors ${
+                  locale === "bn"
+                    ? "bg-[#1875ee] text-white"
+                    : "text-[#4b5563] hover:text-[#0f1113]"
+                }`}
+              >
+                বাংলা
+              </button>
+            </div>
             <NotificationBell
               unreadCount={effectiveUnreadNotifications}
               onCountChange={setUnreadNotifications}
@@ -353,22 +401,60 @@ export function SiteHeader({
           </div>
         ) : (
           <div className="hidden items-center gap-2.5 md:flex">
+            <div
+              role="group"
+              aria-label="Language"
+              className="inline-flex rounded-xl border-2 border-[#0f1113] bg-white p-0.5 shadow-[2px_2px_0_#0f1113]"
+            >
+              <button
+                type="button"
+                onClick={() => setLocale("en")}
+                aria-pressed={locale === "en"}
+                className={`rounded-lg px-2 py-1 text-[11px] font-bold transition-colors ${
+                  locale === "en"
+                    ? "bg-[#1875ee] text-white"
+                    : "text-[#4b5563] hover:text-[#0f1113]"
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => setLocale("bn")}
+                aria-pressed={locale === "bn"}
+                className={`rounded-lg px-2 py-1 text-[11px] font-bold transition-colors ${
+                  locale === "bn"
+                    ? "bg-[#1875ee] text-white"
+                    : "text-[#4b5563] hover:text-[#0f1113]"
+                }`}
+              >
+                বাংলা
+              </button>
+            </div>
             <Link
               href="/auth/sign-in"
-              className="rounded-[7px] px-2.5 py-1.5 text-[13.5px] font-medium text-muted-foreground transition-colors hover:bg-[#f4f4f6] hover:text-foreground"
+              className="rounded-[7px] px-2.5 py-1.5 text-[13.5px] font-bold text-[#4b5563] transition-colors hover:bg-[#f4f4f6] hover:text-[#0f1113]"
             >
-              Sign in
+              {t.nav.signIn}
             </Link>
             <Link
               href="/auth/sign-up"
-              className="cw-btn-primary inline-flex h-9 items-center justify-center rounded-md px-3.5 text-[13.5px]"
+              className="cw-btn-primary inline-flex h-9 items-center justify-center rounded-lg px-3.5 text-[13.5px]"
             >
-              Get started
+              {t.nav.getStarted}
             </Link>
           </div>
         )}
 
         <div className="flex items-center gap-2 md:hidden">
+          <button
+            type="button"
+            onClick={() => setLocale(locale === "en" ? "bn" : "en")}
+            aria-label={locale === "en" ? "Switch to Bangla" : "Switch to English"}
+            className="inline-flex h-9 items-center justify-center rounded-lg border-2 border-[#0f1113] bg-white px-2 text-xs font-bold text-[#0f1113] shadow-[2px_2px_0_#0f1113]"
+          >
+            {locale === "en" ? "বাংলা" : "EN"}
+          </button>
           {profile ? (
             <>
               <NotificationBell

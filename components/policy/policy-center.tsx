@@ -18,13 +18,8 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { StyledSelect } from "@/components/ui/styled-select";
 import {
   OFFICIAL_RESOURCES,
   VERIFIED_SOURCES,
@@ -43,6 +38,7 @@ import {
   suggestFaqs,
   type PolicyLocale,
 } from "@/lib/assistant/policy-faq";
+import { useLocale } from "@/lib/i18n/locale-context";
 
 const LEVEL_LABELS: Record<
   CandidateLevel | EducationLevel,
@@ -153,21 +149,8 @@ function formatNumber(value: number | string, locale: PolicyLocale): string {
   return str.replace(/\d/g, (d) => BN_DIGITS[Number(d)] ?? d);
 }
 
-function formatCitation(section: string, locale: PolicyLocale): string {
-  if (locale !== "bn") return section;
-  return formatNumber(
-    section
-      .replace(/\bSchedule\b/gi, "তফসিল")
-      .replace(/\bSection\b/gi, "ধারা")
-      .replace(/§\s*/g, "ধারা ")
-      .replace(/\bpp\.\s*/gi, "পৃ. ")
-      .replace(/\bp\.\s*/gi, "পৃ. "),
-    "bn",
-  );
-}
-
 export function PolicyCenter() {
-  const [locale, setLocale] = React.useState<PolicyLocale>("en");
+  const { locale, setLocale } = useLocale();
   const [query, setQuery] = React.useState("");
   const [candidateLevel, setCandidateLevel] =
     React.useState<CandidateLevel>("SSC");
@@ -321,43 +304,35 @@ export function PolicyCenter() {
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block text-xs font-medium text-foreground">
+              <div className="block text-xs font-medium text-foreground">
                 <span className="mb-1.5 block">
                   {locale === "bn" ? "পরীক্ষার্থীর স্তর" : "Exam level"}
                 </span>
-                <select
+                <StyledSelect
+                  ariaLabel={locale === "bn" ? "পরীক্ষার্থীর স্তর" : "Exam level"}
                   value={candidateLevel}
-                  onChange={(e) =>
-                    setCandidateLevel(e.target.value as CandidateLevel)
-                  }
-                  className="h-10 w-full rounded-md border border-border bg-background px-2.5 text-sm font-normal text-foreground"
-                >
-                  {CANDIDATE_LEVELS.map((lvl) => (
-                    <option key={lvl} value={lvl}>
-                      {LEVEL_LABELS[lvl][locale]}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  onChange={(val) => setCandidateLevel(val as CandidateLevel)}
+                  options={CANDIDATE_LEVELS.map((lvl) => ({
+                    value: lvl,
+                    label: LEVEL_LABELS[lvl][locale],
+                  }))}
+                />
+              </div>
 
-              <label className="block text-xs font-medium text-foreground">
+              <div className="block text-xs font-medium text-foreground">
                 <span className="mb-1.5 block">
                   {locale === "bn" ? "শ্রুতিলেখকের যোগ্যতা" : "Scribe level"}
                 </span>
-                <select
+                <StyledSelect
+                  ariaLabel={locale === "bn" ? "শ্রুতিলেখকের যোগ্যতা" : "Scribe level"}
                   value={scribeLevel}
-                  onChange={(e) =>
-                    setScribeLevel(e.target.value as EducationLevel)
-                  }
-                  className="h-10 w-full rounded-md border border-border bg-background px-2.5 text-sm font-normal text-foreground"
-                >
-                  {EDUCATION_LEVELS.map((lvl) => (
-                    <option key={lvl} value={lvl}>
-                      {LEVEL_LABELS[lvl][locale]}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  onChange={(val) => setScribeLevel(val as EducationLevel)}
+                  options={EDUCATION_LEVELS.map((lvl) => ({
+                    value: lvl,
+                    label: LEVEL_LABELS[lvl][locale],
+                  }))}
+                />
+              </div>
             </div>
 
             <div
@@ -500,18 +475,10 @@ export function PolicyCenter() {
               <details key={topic.id} className="group">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3.5 text-sm font-medium text-foreground transition-colors hover:bg-muted/40">
                   <span>{topic.question}</span>
-                  <span className="flex shrink-0 items-center gap-2">
-                    <Badge
-                      variant="secondary"
-                      className="hidden text-[10px] sm:inline-flex"
-                    >
-                      {formatCitation(topic.section, locale)}
-                    </Badge>
-                    <ChevronDown
-                      className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180"
-                      aria-hidden="true"
-                    />
-                  </span>
+                  <ChevronDown
+                    className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+                    aria-hidden="true"
+                  />
                 </summary>
                 <div className="border-t border-border/60 bg-muted/20 px-4 py-3 text-sm leading-relaxed text-muted-foreground">
                   {topic.answer}

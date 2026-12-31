@@ -8,6 +8,7 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
 } from "@/app/actions/notifications";
+import { UI_COPY, useLocale } from "@/lib/i18n/locale-context";
 import {
   formatUnreadBadge,
   type NotificationItem,
@@ -22,6 +23,8 @@ export function NotificationBell({
   unreadCount,
   onCountChange,
 }: NotificationBellProps) {
+  const { locale } = useLocale();
+  const t = UI_COPY[locale].notifications;
   const [open, setOpen] = React.useState(false);
   const [items, setItems] = React.useState<NotificationItem[]>([]);
   const [loading, setLoading] = React.useState(false);
@@ -122,7 +125,7 @@ export function NotificationBell({
         >
           <div className="flex items-center justify-between border-b border-border px-3.5 py-2.5">
             <span className="text-sm font-semibold text-foreground">
-              Notifications
+              {t.title}
             </span>
             {unreadCount > 0 && (
               <button
@@ -131,7 +134,7 @@ export function NotificationBell({
                 className="inline-flex items-center gap-1 text-xs font-medium text-[#1875ee] hover:underline"
               >
                 <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                Mark all read
+                {t.markAllRead}
               </button>
             )}
           </div>
@@ -139,7 +142,7 @@ export function NotificationBell({
           <div className="max-h-80 overflow-y-auto">
             {loading ? (
               <p className="p-4 text-center text-xs text-muted-foreground">
-                Loading notifications…
+                {t.loading}
               </p>
             ) : error ? (
               <div className="space-y-2 p-4 text-center text-xs">
@@ -149,12 +152,12 @@ export function NotificationBell({
                   onClick={() => void loadList()}
                   className="font-medium text-[#1875ee] hover:underline"
                 >
-                  Retry
+                  {t.retry}
                 </button>
               </div>
             ) : items.length === 0 ? (
               <p className="p-6 text-center text-xs text-muted-foreground">
-                You&apos;re all caught up — no notifications yet.
+                {t.empty}
               </p>
             ) : (
               <ul className="divide-y divide-border">

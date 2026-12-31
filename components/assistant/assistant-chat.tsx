@@ -3,14 +3,13 @@
 import * as React from "react";
 import Link from "next/link";
 import {
-  ChevronDown,
-  ExternalLink,
   Loader2,
   RotateCcw,
   Send,
   ShieldCheck,
   SlidersHorizontal,
 } from "lucide-react";
+import { StyledSelect } from "@/components/ui/styled-select";
 import { CANDIDATE_LEVELS, EDUCATION_LEVELS } from "@/config/policy-2025";
 import type { AssistantResponsePayload } from "@/lib/assistant/deterministic";
 import {
@@ -18,6 +17,7 @@ import {
   formatEducationLevel,
 } from "@/lib/assistant/labels";
 import type { UserRole } from "@/lib/supabase/types-contract";
+import { useLocale } from "@/lib/i18n/locale-context";
 
 interface PlanOption {
   id: string;
@@ -132,16 +132,13 @@ export function AssistantChat({
   role: UserRole;
   plans: PlanOption[];
 }) {
-  const [locale, setLocale] = React.useState<"en" | "bn">("en");
+  const { locale, setLocale } = useLocale();
   const [selectedPlanId, setSelectedPlanId] = React.useState<string>("");
   const [candidateLevel, setCandidateLevel] = React.useState<string>("");
   const [scribeEducationLevel, setScribeEducationLevel] =
     React.useState<string>("");
   const [showChecker, setShowChecker] = React.useState(false);
   const [showPrompts, setShowPrompts] = React.useState(false);
-  const [openSources, setOpenSources] = React.useState<Record<string, boolean>>(
-    {},
-  );
   const [input, setInput] = React.useState("");
   const [messages, setMessages] = React.useState<ChatMessage[]>([]);
   const [loading, setLoading] = React.useState(false);
@@ -268,7 +265,6 @@ export function AssistantChat({
   function clearConversation() {
     setMessages([]);
     setError(null);
-    setOpenSources({});
     setShowPrompts(false);
     setCandidateLevel("");
     setScribeEducationLevel("");
@@ -372,31 +368,35 @@ export function AssistantChat({
             >
               {locale === "bn" ? "সংযুক্ত পরীক্ষার প্ল্যান" : "Active Exam Plan"}
             </label>
-            <select
+            <StyledSelect
               id="assistant-plan-select"
               value={selectedPlanId}
-              onChange={(e) => {
-                const nextId = e.target.value;
+              onChange={(nextId) => {
                 setSelectedPlanId(nextId);
                 if (nextId !== selectedPlanId && messages.length > 0) {
                   setMessages([]);
-                  setOpenSources({});
                   setError(null);
                 }
               }}
-              className="h-9 w-full rounded-md border border-[#d9dbe0] bg-white px-2.5 text-xs text-[#1c2024]"
-            >
-              <option value="">
-                {locale === "bn"
+              placeholder={
+                locale === "bn"
                   ? "নির্বাচন নেই (সাধারণ নীতিমালা)"
-                  : "None (general policy)"}
-              </option>
-              {plans.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.examName} ({formatCandidateLevel(p.candidateLevel, locale)})
-                </option>
-              ))}
-            </select>
+                  : "None (general policy)"
+              }
+              options={[
+                {
+                  value: "",
+                  label:
+                    locale === "bn"
+                      ? "নির্বাচন নেই (সাধারণ নীতিমালা)"
+                      : "None (general policy)",
+                },
+                ...plans.map((p) => ({
+                  value: p.id,
+                  label: `${p.examName} (${formatCandidateLevel(p.candidateLevel, locale)})`,
+                })),
+              ]}
+            />
           </div>
         )}
 
@@ -408,38 +408,30 @@ export function AssistantChat({
                 ? "দ্রুত যোগ্যতা যাচাই (তফসিল ১)"
                 : "Quick Eligibility Check (Schedule 1)"}
             </p>
-            <select
-              aria-label={locale === "bn" ? "পরীক্ষার্থীর স্তর" : "Candidate level"}
+            <StyledSelect
+              ariaLabel={locale === "bn" ? "পরীক্ষার্থীর স্তর" : "Candidate level"}
               value={candidateLevel}
-              onChange={(e) => setCandidateLevel(e.target.value)}
-              className="h-9 rounded-md border border-[#d9dbe0] bg-white px-2.5 text-xs text-[#1c2024]"
-            >
-              <option value="">
-                {locale === "bn" ? "পরীক্ষার্থীর স্তর" : "Exam level"}
-              </option>
-              {CANDIDATE_LEVELS.map((lvl) => (
-                <option key={lvl} value={lvl}>
-                  {formatCandidateLevel(lvl, locale)}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label={
+              onChange={setCandidateLevel}
+              placeholder={locale === "bn" ? "পরীক্ষার্থীর স্তর" : "Exam level"}
+              options={CANDIDATE_LEVELS.map((lvl) => ({
+                value: lvl,
+                label: formatCandidateLevel(lvl, locale),
+              }))}
+            />
+            <StyledSelect
+              ariaLabel={
                 locale === "bn" ? "শ্রুতিলেখকের যোগ্যতা" : "Scribe education"
               }
               value={scribeEducationLevel}
-              onChange={(e) => setScribeEducationLevel(e.target.value)}
-              className="h-9 rounded-md border border-[#d9dbe0] bg-white px-2.5 text-xs text-[#1c2024]"
-            >
-              <option value="">
-                {locale === "bn" ? "শ্রুতিলেখকের যোগ্যতা" : "Scribe level"}
-              </option>
-              {EDUCATION_LEVELS.map((lvl) => (
-                <option key={lvl} value={lvl}>
-                  {formatEducationLevel(lvl, locale)}
-                </option>
-              ))}
-            </select>
+              onChange={setScribeEducationLevel}
+              placeholder={
+                locale === "bn" ? "শ্রুতিলেখকের যোগ্যতা" : "Scribe level"
+              }
+              options={EDUCATION_LEVELS.map((lvl) => ({
+                value: lvl,
+                label: formatEducationLevel(lvl, locale),
+              }))}
+            />
             <button
               type="button"
               disabled={loading || !candidateLevel || !scribeEducationLevel}
@@ -527,9 +519,6 @@ export function AssistantChat({
             </div>
           ) : (
             messages.map((msg) => {
-              const hasCitations = Boolean(msg.meta?.citations?.length);
-              const srcOpen = Boolean(openSources[msg.id]);
-
               if (msg.role === "user") {
                 return (
                   <div key={msg.id} className="flex flex-col items-end">
@@ -576,61 +565,10 @@ export function AssistantChat({
                     )}
                   </div>
 
-                  {/* Optional guardrail note + collapsible Sources */}
-                  <div className="flex w-full max-w-[96%] flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-0.5 sm:max-w-[92%]">
-                    {verification ? (
-                      <p className="flex items-center gap-1.5 text-xs font-medium text-[#4b5563]">
-                        <span>{verification.text}</span>
-                      </p>
-                    ) : <span />}
-
-                    {hasCitations && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setOpenSources((prev) => ({
-                            ...prev,
-                            [msg.id]: !prev[msg.id],
-                          }))
-                        }
-                        aria-expanded={srcOpen}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#2c1d52] transition-colors hover:text-[#7e5bdc]"
-                      >
-                        <span>
-                          {locale === "bn"
-                            ? `তথ্যসূত্র (${msg.meta!.citations.length})`
-                            : `Sources (${msg.meta!.citations.length})`}
-                        </span>
-                        <ChevronDown
-                          className={`h-3.5 w-3.5 transition-transform ${
-                            srcOpen ? "rotate-180" : ""
-                          }`}
-                          aria-hidden="true"
-                        />
-                      </button>
-                    )}
-                  </div>
-
-                  {hasCitations && srcOpen && (
-                    <div className="w-full max-w-[96%] rounded-md border border-[#ededf0] bg-white px-3.5 py-2.5 sm:max-w-[92%]">
-                      <div className="flex flex-col gap-1.5">
-                        {msg.meta!.citations.map((c) => (
-                          <a
-                            key={`${c.url}-${c.section}`}
-                            href={c.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 text-xs text-[#60646c] hover:text-[#1875ee] hover:underline"
-                          >
-                            <span>{c.section}</span>
-                            <ExternalLink
-                              className="h-3 w-3 shrink-0"
-                              aria-hidden="true"
-                            />
-                          </a>
-                        ))}
-                      </div>
-                    </div>
+                  {verification && (
+                    <p className="px-0.5 text-xs font-medium text-[#4b5563]">
+                      {verification.text}
+                    </p>
                   )}
 
                   {msg.meta?.followUps && msg.meta.followUps.length > 0 && (
