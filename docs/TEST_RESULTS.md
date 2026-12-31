@@ -45,3 +45,12 @@ node tests/e2e/public-smoke.mjs https://shrutilekhok.vercel.app
 - Admin verification journey for a newly registered synthetic scribe (`NEEDS_MORE_INFO` → resubmit → `VERIFIED`) requires controlled email verification inbox or test environment.
 - Human visual sign-off on the **40** FAQ entries remains **0/40** (AI visual PDF scan comparison recorded in `docs/FINAL_POLICY_AUDIT.md`).
 - Production redeploy of the new `feat/product-integration` commits awaits explicit release authorization (`vercel --prod`).
+
+
+## Latest Verification Snapshot (`feat/judge-ready-finalization`)
+- `npm run lint` — PASS (0 errors)
+- `npm run typecheck` — PASS (0 errors)
+- `npm test` — PASS (**388/388** across **24** suites, including `tests/unit/heatmap.test.ts` and `tests/unit/notifications.test.ts`)
+- `npm run build` — PASS (**28/28** pages)
+- **Migrations:** `001`–`021` deployed in Supabase; **Migration `022`** (`20261231150000_notifications_and_read_state.sql`) verified statically and awaiting isolated PostgreSQL test + `supabase db push`.
+- **Policy human review:** Honestly **0/40** (`bd-2025-12-10-v2` draft reference).
