@@ -3,23 +3,24 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils/cn";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-bold transition-colors disabled:pointer-events-none disabled:opacity-50 active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0_#0f1113]",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
+        default:
+          "border-2 border-[#0f1113] bg-primary text-primary-foreground shadow-[2px_2px_0_#0f1113] hover:bg-[#2781f6]",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+          "border-2 border-[#0f1113] bg-[#f4f6fa] text-[#0f1113] shadow-[2px_2px_0_#0f1113] hover:bg-[#e8edf5]",
         outline:
-          "border border-border bg-card text-foreground hover:bg-muted",
-        ghost: "hover:bg-muted hover:text-foreground",
+          "border-2 border-[#0f1113] bg-white text-[#0f1113] shadow-[2px_2px_0_#0f1113] hover:bg-[#f4f6fa]",
+        ghost: "hover:bg-[#f4f4f6] hover:text-foreground active:translate-x-0 active:translate-y-0 active:shadow-none",
         destructive:
-          "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+          "border-2 border-[#0f1113] bg-destructive text-destructive-foreground shadow-[2px_2px_0_#0f1113] hover:bg-destructive/90",
       },
       size: {
         default: "h-10 px-4 py-2",
-        sm: "h-9 rounded-md px-3",
-        lg: "h-11 rounded-md px-6",
+        sm: "h-9 rounded-lg px-3",
+        lg: "h-11 rounded-lg px-6",
         icon: "h-10 w-10",
       },
     },

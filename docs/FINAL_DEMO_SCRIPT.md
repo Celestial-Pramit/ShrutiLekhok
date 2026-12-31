@@ -1,51 +1,52 @@
-# ShrutiLekhok — Final 3-Minute Demo Video Script
+# ShrutiLekhok — Final 3-Minute Demo Storyboard & Recording Script
 
-**Maximum duration:** **3:00** (including opening title and closing credits)  
-**Audio / Captions:** English or Bangla narration + clear subtitles  
-**Safety rule:** Use synthetic demo accounts only. Mask/never display passwords, API keys, real phone numbers, NIDs, or medical records. Do **not** simulate live AI output or claim government integration.
+**Target duration:** 2:50–2:55 (max 3:00) · **Resolution:** 1920×1080 @ 30fps MP4 (H.264 / AAC)  
+**Tagline:** *Every Voice Deserves to Be Written.*  
+**Policy review status:** `0/40` human-reviewed entries (`bd-2025-12-10-v2` — clearly labeled draft).
 
 ---
 
-## Storyboard & Narration
+## Demonstration Accounts (Synthetic Identities Only)
 
-### `00:00–00:15` — The Accessibility Problem
-- **Visual:** Clean opening card + brief scroll on `/` hero section.
-- **EN Narration:** "Every year in Bangladesh, students with visual impairments, physical disabilities, or sudden injuries struggle to find a policy-eligible exam scribe in time—relying on informal searches that risk missed deadlines, double-bookings, and premature exposure of personal contacts."
-- **BN Caption:** "প্রতি বছর বাংলাদেশে অনেক পরীক্ষার্থী দৃষ্টিপ্রতিবন্ধিতা বা শারীরিক অসুবিধার কারণে সময়মতো যোগ্য শ্রুতিলেখক খুঁজে পেতে ভোগান্তিতে পড়েন।"
+| Role | Display Name | Email | Browser Session |
+|---|---|---|---|
+| Student (Main) | Ayesha Rahman | `sl-student@example.com` | Profile A |
+| Student 2 (Discovery) | Tanvir Hasan | `sl-student2@example.com` | Profile D (optional) |
+| Primary Scribe | Nusrat Jahan | `sl-scribe@example.com` | Profile B |
+| Backup Scribe | Rafi Ahmed | `sl-backup@example.com` | Optional |
+| Administrator | Demo Administrator | `sl-admin@example.com` | Profile C |
 
-### `00:15–00:30` — Introducing ShrutiLekhok
-- **Visual:** Show `/` slogan, architectural frame, SDG 10 · Target 10.2 badge, and role cards.
-- **EN Narration:** "Meet ShrutiLekhok — *Every Voice Deserves to Be Written.* Built for SEU CS SPARK 2026 Domain B under SDG 10.2, it is a privacy-first scribe coordination workspace—strictly supporting students and volunteers without replacing examination authorities."
-- **BN Caption:** "শ্রুতিলেখক — প্রতিটি কণ্ঠস্বরই লিখিত হওয়ার যোগ্য। SDG 10.2-এর আলোকে একটি নিরাপদ ও নীতিমালা-সম্মত সমন্বয় প্ল্যাটফর্ম।"
+*(Never show passwords or real personal numbers in recordings.)*
 
-### `00:30–00:55` — Student Exam Plan & Schedule Confirmation
-- **Visual:** Signed in as `Student` → `/student` → open plan workspace showing sessions, exam level (`HSC` / `SSC`), extra-time note, and schedule confirmation.
-- **EN Narration:** "A student creates an exam plan, selects their exam level and district, adds sessions, and confirms the schedule. ShrutiLekhok checks date conflicts and applies Bangladesh's official qualification limits directly on the server."
+---
 
-### `00:55–01:15` — Eligible Scribe Discovery & Private Invitation
-- **Visual:** `Student2` → `/student/plans/[id]/matches` (`Synthetic HSC discovery`) filtering `PRIMARY`.
-- **EN Narration:** "No public student requests are ever posted. Discovery matches only platform-verified scribes within the Schedule 1 ceiling—such as up to Class 10 for HSC—and sends private, role-scoped invitations for Primary and optional Backup slots."
+## Scene-by-Scene Storyboard
 
-### `01:15–01:35` — Scribe Acceptance & Student Confirmation
-- **Visual:** Separate browser window signed in as `Scribe` → `/scribe` → accept invitation; switch back to `Student` → confirm arrangement.
-- **EN Narration:** "Scribes independently accept or decline. PostgreSQL `btree_gist` exclusion constraints prevent overlapping double-bookings transactionally before the student confirms."
+| Time | Route | Account | Interaction | English Narration | Bangla Subtitle Draft |
+|---|---|---|---|---|---|
+| 00:00–00:10 | `/` | Guest | Open hero cobalt mosaic | "Every year, students across Bangladesh face exams without reliable writing support. ShrutiLekhok connects them privately with verified volunteer scribes." | প্রতি বছর বাংলাদেশে অনেক শিক্ষার্থী নির্ভরযোগ্য শ্রুতিলেখক ছাড়াই পরীক্ষার মুখোমুখি হন। শ্রুতিলেখক তাদের নিরাপদে যাচাইকৃত স্বেচ্ছাসেবকদের সাথে যুক্ত করে। |
+| 00:10–00:20 | `/` → `/auth/sign-in` | Guest | Show 4-tab hero preview, open Sign in | "Every voice deserves to be written — built around SDG 10, bilingual rules, and privacy by design." | প্রতিটি কণ্ঠস্বর লেখার অধিকার রাখে — এসডিজি ১০, দ্বিভাষিক নীতিমালা ও গোপনীয়তাকে কেন্দ্র করে তৈরি। |
+| 00:20–00:38 | `/student` → `/student/plans/[id]` | Ayesha | Open HSC Final Examination 2027, show 3 sessions + extra time | "Ayesha creates her HSC plan in Dhaka with three sessions, automatic Bangladesh time, and proportional extra time." | আয়েশা ঢাকায় তিনটি সেশন, বাংলাদেশ সময় এবং অতিরিক্ত সময়সহ তার এইচএসসি প্ল্যান তৈরি করেন। |
+| 00:38–00:55 | `/student/plans/[id]/matches` | Ayesha | Filter eligible scribes, show private invitation | "Matching enforces policy education ceilings, verification, and conflict-free availability at the database layer." | ডাটাবেস স্তরে শিক্ষাগত যোগ্যতা, যাচাইকরণ ও সময়সূচির সংঘর্ষমুক্ততা নিশ্চিত করে ম্যাচিং সম্পন্ন হয়। |
+| 00:55–01:12 | `/scribe` | Nusrat | Show invitation notification bell & Accept | "In a separate session, Nusrat receives a private invitation notification, reviews effective timings, and accepts." | পৃথক সেশনে নুসরাত ব্যক্তিগত আমন্ত্রণ পেয়ে সময়সূচি দেখে গ্রহণ করেন। |
+| 01:12–01:25 | `/student/plans/[id]` | Ayesha | Show acceptance notification, click Confirm | "Ayesha confirms the arrangement — unlocking mutual coordination only after both sides agree." | উভয় পক্ষ সম্মত হলে আয়েশা মনোনয়ন নিশ্চিত করেন। |
+| 01:25–01:48 | `/messages/[id]` | Ayesha & Nusrat | Exchange EN + BN messages, reveal contact | "Private messaging keeps coordination safe with unread tracking. Contact details stay hidden until mutual confirmation and consent." | ব্যক্তিগত মেসেজিং নিরাপদ সমন্বয় নিশ্চিত করে। পারস্পরিক সম্মতি ছাড়া যোগাযোগের নম্বর প্রকাশ হয় না। |
+| 01:48–01:58 | `/messages/[id]` | Ayesha | Show copy button & synthetic WhatsApp guard | "Synthetic demo numbers are safely blocked from launching external chats; real consenting numbers open WhatsApp directly." | ডেমো নম্বরগুলো সুরক্ষিত থাকে; অনুমোদিত প্রকৃত নম্বরে সরাসরি হোয়াটসঅ্যাপ খোলা যায়। |
+| 01:58–02:14 | `/student/plans/[id]` | Ayesha | Check timeline item, open Schedule 2 link | "Students track the official checklist and record student-reported authority decisions. ShrutiLekhok never submits forms on their behalf." | শিক্ষার্থীরা চেকলিস্ট ও নিজস্ব প্রতিবেদন সংরক্ষণ করেন; অ্যাপ কখনো সরকারি ফর্ম জমা দেয় না। |
+| 02:14–02:29 | `/policy` → `/assistant` | Ayesha | Switch EN/BN, ask HSC ceiling question | "Our policy center and scoped bilingual assistant offer grounded guidance while blocking PII and invented references." | নীতিমালা কেন্দ্র ও দ্বিভাষিক সহায়ক ব্যক্তিগত তথ্য সুরক্ষিত রেখে নির্ভুল নির্দেশনা দেয়। |
+| 02:29–02:42 | `/heatmap` | Guest | Switch Shortage / Demand / Availability modes | "Across all 64 districts, our local Leaflet heatmap highlights shortages while suppressing small groups for privacy." | ৬৪ জেলাজুড়ে আমাদের লোকাল হিটম্যাপ গোপনীয়তা রক্ষা করে ঘাটতি চিহ্নিত করে। |
+| 02:42–02:50 | `/scribe` | Nusrat | Show cobalt impact card & PNG download | "Volunteers receive shareable bilingual impact cards — no public leaderboards or student identifiers." | স্বেচ্ছাসেবকেরা ব্যক্তিগত তথ্য ছাড়া শেয়ারযোগ্য ইমপ্যাক্ট কার্ড পান। |
+| 02:50–02:56 | `/admin` → `/admin/audit` | Admin | Show overview counts & audit trail | "Administrators oversee verification, moderation reports, and immutable audit logs." | অ্যাডমিনরা যাচাইকরণ, রিপোর্ট ও অডিট লগ পরিচালনা করেন। |
+| 02:56–03:00 | `/` | Guest | Fade to logo & tagline | "A physical barrier should never become an educational barrier. ShrutiLekhok — Every Voice Deserves to Be Written." | শারীরিক প্রতিবন্ধকতা যেন শিক্ষার বাধা না হয়। শ্রুতিলেখক — প্রতিটি কণ্ঠস্বর লেখার অধিকার রাখে। |
 
-### `01:35–01:55` — Privacy-Preserving Contact & Messaging
-- **Visual:** `/messages/[conversationId]` showing masked/hidden contact before confirmation, then pair-scoped messaging and consent-based WhatsApp reveal control.
-- **EN Narration:** "Before mutual confirmation, contact details stay hidden. Once confirmed, both sides can message privately, block or report issues, and reveal WhatsApp contact only with active consent."
+---
 
-### `01:55–02:15` — Application Tracking & Preparation Timeline
-- **Visual:** `/student/plans/[id]` showing Schedule 2 external link, 7-day milestone warning, checklist completion, and independent **Student-reported** authority decisions.
-- **EN Narration:** "ShrutiLekhok never fills or submits government forms—it links the original Schedule 2 PDF. Students track their own preparation checklist and record student-reported authority decisions independently for primary and backup scribes."
+## Backup Recording Plan
+- If live AI provider (`Token Harbor`) experiences high latency, show the deterministic eligibility check or platform guide response instead of stalling.
+- If `supabase` network lags, pause, wait for real DB response, and trim wait in editing.
+- Keep `supabase/demo/judge_story.sql` (dry-run verified) as the documented reference fixture.
 
-### `02:15–02:35` — Grounded Bilingual Assistant & Policy Center
-- **Visual:** `/assistant` + `/policy`. Ask SSC qualification limit in English or Bangla, show review-pending badge and PDF page 6 link; show safe refusal for an unrelated math/homework query.
-- **EN Narration:** "The bilingual assistant explains rules with verified citations—and safely refuses unrelated tasks or unreviewed guesses. Human review status is always displayed openly."
-
-### `02:35–02:50` — 64-District Heatmap & Scribe Impact Card
-- **Visual:** `/heatmap` (64 illustrative districts + accessible table toggle), then `/scribe` impact card PNG preview.
-- **EN Narration:** "The public heatmap surfaces privacy-suppressed regional availability bands across all 64 districts, while scribes earn voluntary, zero-PII impact cards."
-
-### `02:50–03:00` — Closing Message & Credits
-- **Visual:** Clean closing card: **ShrutiLekhok** · *Every Voice Deserves to Be Written.* · SEU CS SPARK 2026 · Domain B · SDG 10.2 · Team & open-source credits.
-- **EN Narration:** "ShrutiLekhok. Every Voice Deserves to Be Written."
+## Credits & Attribution
+- **Map boundaries:** geoBoundaries gbOpen BGD ADM2 (BBS, OCHA ROAP), CC BY 3.0 IGO.
+- **Official policy source:** Ministry of Education, Bangladesh (`2025-12-10`, Dhaka Education Board PDF scan).
+- **AI disclosure:** DeepSeek via Token Harbor (configurable; optional Gemini), OpenAI Codex & Google Antigravity development assistance.

@@ -6,6 +6,7 @@ import Link from "next/link";
 import {
   AlertCircle,
   ArrowUpDown,
+  ChevronDown,
   Info,
   MapPin,
   Search,
@@ -29,11 +30,13 @@ import {
   SHORTAGE_META_BY_TIER,
   classifyDistrictBand,
   computeNationwideSummary,
+  formatGapBand,
   getMapStyleForMode,
   type DistrictBandRow,
   type MapMode,
 } from "@/lib/heatmap/classification";
 import { getDistrictMeta, normalizeDistrictCode } from "@/lib/heatmap/districts";
+import { useLocale } from "@/lib/i18n/locale-context";
 
 const BangladeshLeafletMap = dynamic(
   () =>
@@ -58,12 +61,13 @@ export function DistrictHeatmap() {
   const [rows, setRows] = React.useState<DistrictBandRow[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
-  const [locale, setLocale] = React.useState<"en" | "bn">("en");
+  const { locale } = useLocale();
   const [mode, setMode] = React.useState<MapMode>("SHORTAGE");
   const [query, setQuery] = React.useState("");
   const [selectedCode, setSelectedCode] = React.useState<string | null>(null);
   const [sortKey, setSortKey] = React.useState<SortKey>("name");
   const [sortAsc, setSortAsc] = React.useState(true);
+  const [tableOpen, setTableOpen] = React.useState(false);
 
   React.useEffect(() => {
     let active = true;
@@ -116,12 +120,8 @@ export function DistrictHeatmap() {
 
   const summary = React.useMemo(() => computeNationwideSummary(rows), [rows]);
 
-  const shortageDistricts = React.useMemo(() => {
-    return rows.filter((row) => {
-      if (row.suppressed) return false;
-      const { tier } = classifyDistrictBand(row);
-      return tier === "CRITICAL" || tier === "HIGH" || tier === "MODERATE";
-    });
+  const publishedDistricts = React.useMemo(() => {
+    return rows.filter((row) => !row.suppressed);
   }, [rows]);
 
   const filteredAndSorted = React.useMemo(() => {
@@ -233,42 +233,25 @@ export function DistrictHeatmap() {
   return (
     <div className="space-y-6">
       {sampleMeta && (
-        <div className="flex flex-wrap items-start gap-2.5 rounded-lg border border-border bg-muted/60 p-4 text-sm text-muted-foreground">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-          <p>
+        <div className="sl-card flex flex-wrap items-center justify-between gap-2 bg-[#fefce8] px-4 py-3 text-xs font-medium text-[#3c2b10]">
+          <p className="flex items-center gap-2">
+            <Info className="h-4 w-4 shrink-0 text-[#b45309]" />
             {locale === "bn" ? (
-              <>
-                <strong className="text-foreground">১৪ দিনের সময়কাল:</strong>{" "}
-                {sampleMeta.window_start} থেকে {sampleMeta.window_end} ·{" "}
-                <strong className="text-foreground">উৎস:</strong>{" "}
-                <Badge variant="outline" className="ml-1 align-middle">
-                  {sampleMeta.source_mode}
-                </Badge>{" "}
-                {sampleMeta.source_mode.toUpperCase().includes("SYNTHETIC") &&
-                  "— শুধুমাত্র প্রদর্শনমূলক সিন্থেটিক ডেটা (সরকারি জাতীয় পরিসংখ্যান নয়)। "}
-                ছোট শূন্য-নয় এমন গোষ্ঠী (১–৪ জন স্বতন্ত্র অবদানকারী) গোপনীয়তার
-                জন্য সার্ভার থেকে লুকানো থাকে। লুকানো মানে শূন্য শ্রুতিলেখক নয়।
-              </>
+              <span>
+                <strong>১৪ দিনের নমুনা:</strong> {sampleMeta.window_start} – {sampleMeta.window_end} · সিন্থেটিক ডেটা (লুকানো মানে শূন্য নয়)।
+              </span>
             ) : (
-              <>
-                <strong className="text-foreground">14-day window:</strong>{" "}
-                {sampleMeta.window_start} to {sampleMeta.window_end} ·{" "}
-                <strong className="text-foreground">Source mode:</strong>{" "}
-                <Badge variant="outline" className="ml-1 align-middle">
-                  {sampleMeta.source_mode}
-                </Badge>{" "}
-                {sampleMeta.source_mode.toUpperCase().includes("SYNTHETIC") &&
-                  "— Illustrative demonstration data only (not official national statistics). "}
-                Small nonzero groups (1–4 distinct contributors) are suppressed
-                server-side. Suppressed never implies zero scribes.
-              </>
+              <span>
+                <strong>14-day window:</strong> {sampleMeta.window_start} – {sampleMeta.window_end} · Synthetic demo data (suppressed ≠ zero scribes).
+              </span>
             )}
           </p>
+          <Badge variant="secondary">{sampleMeta.source_mode}</Badge>
         </div>
       )}
 
       {/* Nationwide Aggregate Statistics */}
-      <section aria-label={locale === "bn" ? "সারাদেশের সারসংক্ষেপ" : "Nationwide aggregate statistics"} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <section aria-label={locale === "bn" ? "সারাদেশের সারসংক্ষেপ" : "Nationwide aggregate statistics"} className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Card>
           <CardContent className="p-4">
             <p className="text-xs font-medium text-muted-foreground">
@@ -347,31 +330,6 @@ export function DistrictHeatmap() {
               </Button>
             ))}
           </div>
-
-          <div
-            className="inline-flex rounded-md border border-border bg-card p-0.5"
-            role="group"
-            aria-label="District label language"
-          >
-            <Button
-              size="sm"
-              className="h-7 px-2.5 text-xs"
-              variant={locale === "en" ? "secondary" : "ghost"}
-              onClick={() => setLocale("en")}
-              aria-pressed={locale === "en"}
-            >
-              EN
-            </Button>
-            <Button
-              size="sm"
-              className="h-7 px-2.5 text-xs"
-              variant={locale === "bn" ? "secondary" : "ghost"}
-              onClick={() => setLocale("bn")}
-              aria-pressed={locale === "bn"}
-            >
-              বাংলা
-            </Button>
-          </div>
         </div>
 
         <label className="relative block w-full lg:max-w-xs">
@@ -402,23 +360,31 @@ export function DistrictHeatmap() {
             onSelectDistrict={setSelectedCode}
           />
 
-          {/* Shortage quick-jump pills */}
-          {shortageDistricts.length > 0 && (
+          {/* Published / active sample quick-jump pills */}
+          {publishedDistricts.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-3 text-xs">
               <span className="font-semibold text-foreground">
-                {locale === "bn" ? "ঘাটতিপূর্ণ জেলা:" : "Shortage districts:"}
+                {locale === "bn"
+                  ? "সক্রিয় নমুনা জেলা:"
+                  : "Active sample districts:"}
               </span>
-              {shortageDistricts.map((row) => {
+              {publishedDistricts.map((row) => {
                 const meta = getDistrictMeta(row.district_code);
+                const { tier } = classifyDistrictBand(row);
+                const isShortage =
+                  tier === "CRITICAL" || tier === "HIGH" || tier === "MODERATE";
+                const isSelected = row.district_code === selectedCode;
                 return (
                   <button
                     key={row.district_code}
                     type="button"
                     onClick={() => setSelectedCode(row.district_code)}
                     className={`rounded-full border px-2.5 py-0.5 font-medium transition-colors ${
-                      row.district_code === selectedCode
-                        ? "border-red-500 bg-red-600 text-white"
-                        : "border-red-200 bg-red-50 text-red-900 hover:bg-red-100"
+                      isSelected
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : isShortage
+                          ? "border-red-200 bg-red-50 text-red-900 hover:bg-red-100"
+                          : "border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100"
                     }`}
                   >
                     {locale === "bn"
@@ -481,39 +447,59 @@ export function DistrictHeatmap() {
 
                 <dl className="divide-y divide-border rounded-md border border-border">
                   <div className="flex items-center justify-between px-3 py-2">
-                    <dt className="text-muted-foreground">District code</dt>
+                    <dt className="text-muted-foreground">
+                      {locale === "bn" ? "জেলা কোড" : "District code"}
+                    </dt>
                     <dd className="font-mono text-xs font-medium text-foreground">
                       {selected.district_code}
                     </dd>
                   </div>
                   <div className="flex items-center justify-between px-3 py-2">
-                    <dt className="text-muted-foreground">Demand band</dt>
+                    <dt className="text-muted-foreground">
+                      {locale === "bn" ? "চাহিদার ব্যান্ড" : "Demand band"}
+                    </dt>
                     <dd className="font-semibold text-foreground">
                       {selected.suppressed
-                        ? "Suppressed"
-                        : (selected.demand_band ?? "Unavailable")}
+                        ? locale === "bn"
+                          ? "গোপনীয়তার জন্য লুকানো"
+                          : "Suppressed"
+                        : (selected.demand_band ??
+                          (locale === "bn" ? "তথ্য নেই" : "Unavailable"))}
                     </dd>
                   </div>
                   <div className="flex items-center justify-between px-3 py-2">
-                    <dt className="text-muted-foreground">Supply band</dt>
+                    <dt className="text-muted-foreground">
+                      {locale === "bn" ? "সরবরাহের ব্যান্ড" : "Supply band"}
+                    </dt>
                     <dd className="font-semibold text-foreground">
                       {selected.suppressed
-                        ? "Suppressed"
-                        : (selected.supply_band ?? "Unavailable")}
+                        ? locale === "bn"
+                          ? "গোপনীয়তার জন্য লুকানো"
+                          : "Suppressed"
+                        : (selected.supply_band ??
+                          (locale === "bn" ? "তথ্য নেই" : "Unavailable"))}
                     </dd>
                   </div>
                   <div className="flex items-center justify-between px-3 py-2">
-                    <dt className="text-muted-foreground">Gap classification</dt>
+                    <dt className="text-muted-foreground">
+                      {locale === "bn" ? "ঘাটতির ধরন" : "Gap classification"}
+                    </dt>
                     <dd className="font-medium text-foreground">
                       {selected.suppressed
-                        ? "Suppressed"
-                        : (selected.gap_band ?? "Unavailable")}
+                        ? locale === "bn"
+                          ? "গোপনীয়তার জন্য লুকানো"
+                          : "Suppressed"
+                        : formatGapBand(selected.gap_band, locale)}
                     </dd>
                   </div>
                   <div className="flex items-center justify-between px-3 py-2">
-                    <dt className="text-muted-foreground">Last updated</dt>
+                    <dt className="text-muted-foreground">
+                      {locale === "bn" ? "সর্বশেষ হালনাগাদ" : "Last updated"}
+                    </dt>
                     <dd className="text-xs text-foreground">
-                      {new Date(selected.calculated_at).toLocaleDateString()}
+                      {new Date(selected.calculated_at).toLocaleDateString(
+                        locale === "bn" ? "bn-BD" : "en-GB",
+                      )}
                     </dd>
                   </div>
                 </dl>
@@ -545,16 +531,18 @@ export function DistrictHeatmap() {
                 <div className="flex flex-wrap gap-2 pt-1">
                   <Link
                     href="/student"
-                    className="cw-btn-primary inline-flex h-9 items-center justify-center rounded-md px-3.5 text-xs"
+                    className="cw-btn-primary inline-flex h-9 items-center justify-center rounded-lg px-3.5 text-xs"
                   >
-                    Find a Scribe
+                    {locale === "bn" ? "শ্রুতিলেখক খুঁজুন" : "Find a Scribe"}
                   </Link>
                   <Link
                     href="/scribe"
-                    className="cw-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 rounded-md px-3.5 text-xs"
+                    className="cw-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3.5 text-xs"
                   >
                     <Users className="h-3.5 w-3.5" />
-                    Volunteer / Update Availability
+                    {locale === "bn"
+                      ? "স্বেচ্ছাসেবক হোন / সময়সূচি দিন"
+                      : "Volunteer / Update Availability"}
                   </Link>
                 </div>
               </>
@@ -571,14 +559,20 @@ export function DistrictHeatmap() {
       {/* Mode-Specific Legend */}
       <section
         aria-label="Map legend"
-        className="rounded-lg border border-border bg-card p-4"
+        className="sl-card p-4"
       >
         <h2 className="text-sm font-semibold text-foreground">
-          {mode === "SHORTAGE"
-            ? "Shortage Map Legend (Supply-to-Demand Ratio)"
-            : mode === "DEMAND"
-              ? "Student Demand Map Legend"
-              : "Scribe Availability Map Legend"}
+          {locale === "bn"
+            ? mode === "SHORTAGE"
+              ? "ঘাটতি মানচিত্রের নির্দেশিকা"
+              : mode === "DEMAND"
+                ? "শিক্ষার্থীর চাহিদার নির্দেশিকা"
+                : "শ্রুতিলেখক উপলব্ধতার নির্দেশিকা"
+            : mode === "SHORTAGE"
+              ? "Shortage Map Legend (Supply-to-Demand Ratio)"
+              : mode === "DEMAND"
+                ? "Student Demand Map Legend"
+                : "Scribe Availability Map Legend"}
         </h2>
         <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
           {activeLegend.map((item) => (
@@ -599,20 +593,38 @@ export function DistrictHeatmap() {
         </div>
       </section>
 
-      {/* Sortable & Accessible District Comparison Table */}
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xl font-semibold text-foreground">
-            {locale === "bn"
-              ? `সকল জেলার তুলনামূলক তালিকা (${filteredAndSorted.length})`
-              : `Accessible District Comparison Table (${filteredAndSorted.length})`}
-          </h2>
-          <p className="text-xs text-muted-foreground">
-            Click any column heading to sort or select a district row to inspect.
-          </p>
-        </div>
+      {/* Collapsible 64-District Comparison Dropdown */}
+      <section className="sl-card overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setTableOpen((v) => !v)}
+          aria-expanded={tableOpen}
+          className="flex w-full items-center justify-between gap-3 bg-white px-5 py-4 text-left transition-colors hover:bg-[#f4f6fa]"
+        >
+          <div>
+            <h2 className="text-base font-extrabold text-[#0f1113] sm:text-lg">
+              {locale === "bn"
+                ? `সকল জেলার তালিকা (${filteredAndSorted.length})`
+                : `Browse All Districts (${filteredAndSorted.length})`}
+            </h2>
+            <p className="text-xs font-medium text-muted-foreground">
+              {locale === "bn"
+                ? "খুলে সব ৬৪ জেলার তুলনা দেখুন বা যেকোনো জেলা নির্বাচন করুন।"
+                : "Expand to compare, sort, or select any of the 64 districts."}
+            </p>
+          </div>
+          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-2 border-[#0f1113] bg-[#dbeafe] text-[#0f2459] shadow-[2px_2px_0_#0f1113]">
+            <ChevronDown
+              className={`h-4 w-4 transition-transform ${
+                tableOpen ? "rotate-180" : ""
+              }`}
+              aria-hidden="true"
+            />
+          </span>
+        </button>
 
-        <div className="overflow-x-auto rounded-lg border border-border bg-card">
+        {tableOpen && (
+          <div className="overflow-x-auto border-t-2 border-[#0f1113]">
           <table className="w-full text-left text-sm">
             <caption className="sr-only">
               Published 14-day district scribe availability and demand bands
@@ -621,13 +633,21 @@ export function DistrictHeatmap() {
             <thead className="border-b border-border bg-muted/60 text-foreground">
               <tr>
                 {(
-                  [
-                    ["name", "District"],
-                    ["division", "Division"],
-                    ["demand", "Demand band"],
-                    ["supply", "Supply band"],
-                    ["status", "Status"],
-                  ] as const
+                  locale === "bn"
+                    ? ([
+                        ["name", "জেলা"],
+                        ["division", "বিভাগ"],
+                        ["demand", "চাহিদা"],
+                        ["supply", "উপলব্ধতা"],
+                        ["status", "অবস্থা"],
+                      ] as const)
+                    : ([
+                        ["name", "District"],
+                        ["division", "Division"],
+                        ["demand", "Demand band"],
+                        ["supply", "Supply band"],
+                        ["status", "Status"],
+                      ] as const)
                 ).map(([key, label]) => (
                   <th key={key} scope="col" className="px-4 py-3 font-medium">
                     <button
@@ -695,7 +715,8 @@ export function DistrictHeatmap() {
               })}
             </tbody>
           </table>
-        </div>
+          </div>
+        )}
       </section>
     </div>
   );

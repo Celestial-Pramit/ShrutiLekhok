@@ -1,6 +1,11 @@
+import type { Metadata } from "next";
 import { listMyExamPlans } from "@/app/actions/plans";
 import { AssistantChat } from "@/components/assistant/assistant-chat";
 import { requireProfile } from "@/lib/auth/session";
+
+export const metadata: Metadata = {
+  title: "Policy Assistant — ShrutiLekhok",
+};
 
 export default async function AssistantPage() {
   const profile = await requireProfile();
